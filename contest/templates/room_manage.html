@@ -13,7 +13,12 @@
     .tagchip { border: 1px solid rgba(108,92,231,.35); background: transparent; color: inherit; border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .tagchip .n { opacity: .55; font-weight: 500; margin-left: 3px; }
     .tagchip.on { background: #6c5ce7; border-color: #6c5ce7; color: #fff; }
-    .ctree { max-height: 260px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 12px; padding: 8px 12px; background: #fff; }
+    .ctree { max-height: 260px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 12px; padding: 8px 12px; background: #fff; color: #1a1a4b; }
+    [data-bs-theme="dark"] .ctree { background: #161b2e; border-color: #3d4566; color: #e5e7f5; }
+    [data-bs-theme="dark"] .ctree-t { border-bottom-color: #2c3352; }
+    [data-bs-theme="dark"] .ctree .text-muted { color: #9aa1c4 !important; }
+    .ctree label:has(input:checked) { color: #6c5ce7; font-weight: 600; }
+    [data-bs-theme="dark"] .ctree label:has(input:checked) { color: #a29bfe; }
     .ctree-t { padding: 4px 0; border-bottom: 1px dashed #eee; } .ctree-t:last-child { border-bottom: 0; }
     .ctree label { cursor: pointer; font-size: 14px; display: block; padding: 2px 0; }
     .ctree-s { margin-left: 22px; }
