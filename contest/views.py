@@ -2377,19 +2377,16 @@ def favicon(request):
     return redirect(static('icons/favicon.ico'))
 
 
-GRANT_MAX = 50   # сколько монет учитель может выдать ученику за один раз
+GRANT_MAX = 10000   # сколько монет учитель может выдать ученику за один раз (награда за идею — до 10 000)
 
 
 @staff_member_required
 def student_coins(request, student_id):
-    """Учитель сам выдаёт монеты конкретному ученику (1–50 за раз), с причиной. Ученик видит уведомление."""
+    """Учитель выдаёт монеты любому ученику сайта (1–10 000 за раз), с причиной. Ученик видит уведомление."""
     import uuid
     from . import coins as coin_module
     from .models import CoinTransaction, StudentNotice
-    student = _managed_student_or_none(request, student_id)
-    if student is None:
-        messages.error(request, 'Это ученик не из ваших классов.')
-        return redirect('student_list')
+    student = get_object_or_404(Student, id=student_id)
     if request.method == 'POST':
         try:
             amount = int(request.POST.get('amount', ''))
@@ -2397,7 +2394,7 @@ def student_coins(request, student_id):
             amount = 0
         reason = (request.POST.get('reason') or '').strip()[:120]
         if not 1 <= amount <= GRANT_MAX:
-            messages.error(request, f'Можно выдать от 1 до {GRANT_MAX} монет за раз.')
+            messages.error(request, f'Можно выдать от 1 до {GRANT_MAX:,} монет за раз.'.replace(',', ' '))
         else:
             teacher = getattr(request.user, 'teacher', None)
             who = teacher.full_name if teacher else request.user.get_full_name() or request.user.username
@@ -2414,6 +2411,18 @@ def student_coins(request, student_id):
     return render(request, 'student_coins.html', {
         'student': student, 'balance': coin_module.balance(student), 'grants': grants, 'max': GRANT_MAX,
     })
+
+
+@staff_member_required
+def coin_grant_search(request):
+    """«Выдать монеты»: учитель находит любого ученика сайта (по имени, логину или классу)."""
+    from django.db.models import Q
+    q = (request.GET.get('q') or '').strip()
+    found = []
+    if len(q) >= 2:
+        f = Q(full_name__icontains=q) | Q(user__username__icontains=q) | Q(school_class__iexact=q.upper())
+        found = list(Student.objects.filter(f).select_related('user').order_by('school_class', 'full_name')[:60])
+    return render(request, 'coin_grant_search.html', {'q': q, 'found': found, 'max': GRANT_MAX})
 
 
 @login_required

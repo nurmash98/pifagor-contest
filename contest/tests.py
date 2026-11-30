@@ -3038,7 +3038,7 @@ class AvatarShopTests(TestCase):
 
 
 class TeacherGrantCoinsTests(TestCase):
-    """Учитель сам даёт монеты ученику своего класса: от 1 до 50 за раз, ученик получает уведомление."""
+    """Учитель даёт монеты любому ученику: от 1 до 10 000 за раз, ученик получает уведомление."""
 
     def setUp(self):
         self.tu = User.objects.create_user('gr_t', password='p', is_staff=True)
@@ -3063,14 +3063,19 @@ class TeacherGrantCoinsTests(TestCase):
 
     def test_limits_and_permissions(self):
         from .coins import balance
-        for bad in (0, 51, -5, 'abc'):
+        for bad in (0, 10001, -5, 'abc'):
             self.client.post(reverse('student_coins', args=[self.st.id]), {'amount': bad})
         self.assertEqual(balance(self.st), 0)
-        self.client.post(reverse('student_coins', args=[self.foreign.id]), {'amount': 10})
-        self.assertEqual(balance(self.foreign), 0)                 # чужой класс
+        self.client.post(reverse('student_coins', args=[self.foreign.id]), {'amount': 10000})
+        self.assertEqual(balance(self.foreign), 10000)             # любой ученик сайта, до 10 000 за раз
+        page = self.client.get(reverse('coin_grant_search'), {'q': 'Чуж'})
+        self.assertContains(page, reverse('student_coins', args=[self.foreign.id]))
+        self.assertContains(self.client.get(reverse('coin_grant_search'), {'q': '9z'}), 'Чужой')
+        self.assertContains(self.client.get(reverse('teacher_dashboard')), reverse('coin_grant_search'))
         self.client.login(username='gr_s', password='p')
         self.client.post(reverse('student_coins', args=[self.st.id]), {'amount': 50})
         self.assertEqual(balance(self.st), 0)                      # ученик сам себе не может
+        self.assertNotEqual(self.client.get(reverse('coin_grant_search')).status_code, 200)
 
     def test_button_in_student_list(self):
         self.assertContains(self.client.get(reverse('student_list')), reverse('student_coins', args=[self.st.id]))
