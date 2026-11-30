@@ -1467,6 +1467,12 @@ def course_analytics(request, course_id):
     topic_task_ids = [(topic, topic.effective_task_ids()) for topic in topics]
     for topic, ids in topic_task_ids:
         topic.task_total = len(ids)
+        # подтемы (если есть) — отдельные колонки внутри темы
+        topic.subs = [(sub, list(dict.fromkeys(t.id for t in sub.tasks.all()))) for sub in topic.subtopics.all()]
+        for sub, sids in topic.subs:
+            sub.task_total = len(sids)
+        topic.sub_list = [sub for sub, _ in topic.subs]
+    has_subs = any(t.sub_list for t in topics)
 
     students = []
     if selected_class:
@@ -1483,7 +1489,9 @@ def course_analytics(request, course_id):
             overall_done = overall_total = 0
             for topic, task_ids in topic_task_ids:
                 done = sum(1 for tid in task_ids if (student.id, tid) in perfect)
-                cells.append({'topic': topic, 'done': done, 'total': len(task_ids)})
+                subs = [{'done': sum(1 for tid in sids if (student.id, tid) in perfect), 'total': len(sids)}
+                        for _sub, sids in topic.subs]
+                cells.append({'topic': topic, 'done': done, 'total': len(task_ids), 'subs': subs})
                 overall_done += done
                 overall_total += len(task_ids)
             students.append({
@@ -1499,6 +1507,8 @@ def course_analytics(request, course_id):
         'selected_class': selected_class,
         'topics': topics,
         'students': students,
+        'has_subs': has_subs,
+        'col_count': 2 + sum(len(t.sub_list) + 1 for t in topics),
     }
     return render(request, 'course_analytics.html', context)
 

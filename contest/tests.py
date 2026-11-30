@@ -2295,6 +2295,9 @@ class SubtopicTasksTests(TestCase):
         page = self.client.get(reverse('course_analytics', args=[self.course.id]))
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, 'задач: 1')
+        self.assertContains(page, 'вся тема')                          # подтема — отдельная колонка
+        self.assertContains(page, self.sub.name)
+        self.assertContains(page, 'Показывать подтемы')
 
 
 class DeleteCourseTopicTests(TestCase):

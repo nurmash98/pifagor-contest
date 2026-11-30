@@ -31,17 +31,32 @@
     </div>
 </div>
 
+<style>
+    .sub-h, .sub-c { font-size: .85rem; } .sub-h { max-width: 130px; white-space: normal; }
+    .topic-sum { border-left: 2px solid rgba(128,128,160,.35) !important; }
+    .topic-h { border-left: 2px solid rgba(128,128,160,.35); }
+    table.no-subs .sub-h, table.no-subs .sub-c, table.no-subs .sub-row { display: none; }
+</style>
+{% if has_subs %}<div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="subs-toggle" checked onchange="anSubs(this.checked)"><label class="form-check-label small" for="subs-toggle">Показывать подтемы</label></div>{% endif %}
 <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
     <div class="table-responsive">
-        <table class="table table-hover mb-0 align-middle">
+        <table class="table table-hover mb-0 align-middle" id="an-table">
             <thead class="table-light">
                 <tr>
-                    <th class="ps-3">Ученик</th>
+                    <th class="ps-3" {% if has_subs %}rowspan="2"{% endif %}>Ученик</th>
                     {% for topic in topics %}
-                        <th class="text-center">{{ topic.name }}<div class="text-muted small fw-normal">задач: {{ topic.task_total }}</div></th>
+                        <th class="text-center topic-h" {% if topic.sub_list %}colspan="{{ topic.sub_list|length|add:1 }}" data-span="{{ topic.sub_list|length|add:1 }}"{% elif has_subs %}rowspan="2"{% endif %}>{{ topic.name }}<div class="text-muted small fw-normal">задач: {{ topic.task_total }}</div></th>
                     {% endfor %}
-                    <th class="text-center">Всего на 10</th>
+                    <th class="text-center" {% if has_subs %}rowspan="2"{% endif %}>Всего на 10</th>
                 </tr>
+                {% if has_subs %}
+                <tr class="sub-row">
+                    {% for topic in topics %}{% if topic.sub_list %}
+                        {% for sub in topic.sub_list %}<th class="text-center sub-h small fw-normal">{{ sub.name }}<div class="text-muted">{{ sub.task_total }}</div></th>{% endfor %}
+                        <th class="text-center small topic-sum">вся тема</th>
+                    {% endif %}{% endfor %}
+                </tr>
+                {% endif %}
             </thead>
             <tbody>
                 {% for row in students %}
@@ -51,7 +66,8 @@
                         <div class="text-muted small">{{ row.student.user.username }}</div>
                     </td>
                     {% for cell in row.cells %}
-                        <td class="text-center fw-bold {% if cell.total and cell.done == cell.total %}text-success{% elif cell.done %}text-warning{% else %}text-muted{% endif %}">
+                        {% for sc in cell.subs %}<td class="text-center sub-c {% if sc.total and sc.done == sc.total %}text-success{% elif sc.done %}text-warning{% else %}text-muted{% endif %}">{{ sc.done }}/{{ sc.total }}</td>{% endfor %}
+                        <td class="text-center fw-bold {% if cell.subs %}topic-sum{% endif %} {% if cell.total and cell.done == cell.total %}text-success{% elif cell.done %}text-warning{% else %}text-muted{% endif %}">
                             {{ cell.done }}/{{ cell.total }}
                         </td>
                     {% endfor %}
@@ -59,7 +75,7 @@
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="{{ topics|length|add:2 }}" class="p-4 text-center text-muted">
+                    <td colspan="{{ col_count }}" class="p-4 text-center text-muted">
                         {% if selected_class %}В классе «{{ selected_class }}» пока нет учеников.{% else %}Классы не найдены.{% endif %}
                     </td>
                 </tr>
@@ -72,4 +88,14 @@
 {% if not topics %}
 <div class="text-muted small mt-3">В этом курсе пока нет тем.</div>
 {% endif %}
+<script>
+function anSubs(on) {   // скрыть/показать колонки подтем, не ломая шапку таблицы
+    var t = document.getElementById('an-table');
+    t.classList.toggle('no-subs', !on);
+    t.querySelectorAll('th[data-span]').forEach(function (th) { th.colSpan = on ? +th.getAttribute('data-span') : 1; });
+    try { localStorage.setItem('an-subs', on ? '1' : '0'); } catch (e) {}
+}
+(function () { var b = document.getElementById('subs-toggle'); var v = null; try { v = localStorage.getItem('an-subs'); } catch (e) {}
+    if (b && v === '0') { b.checked = false; anSubs(false); } })();
+</script>
 {% endblock %}
