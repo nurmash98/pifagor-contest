@@ -5484,7 +5484,15 @@ class StudyRoomTests(TestCase):
         room = StudyRoom.objects.get()
         self.assertEqual(set(room.tasks.all()), {x, y, z, w})
         self.assertEqual(room.title, 'input() + for + Списки')
-        self.assertEqual(room.task_order, [x.id, y.id, z.id, w.id])     # сначала тема «Ввод», потом «Циклы», потом «Списки» (A → B)
+        self.assertEqual(room.task_order, [x.id, y.id, z.id, w.id])
+        # теория: только выбранные подтемы (+ вся тема «Списки»), а не все подтемы темы
+        extra = Subtopic.objects.create(topic=t2, name='while', theory_html='<p>while</p>')
+        for o in (s1, s2, s3):
+            o.theory_html = f'<p>{o.name}</p>'; o.save()
+        from .room_views import _theory_items
+        titles = [i['title'] for i in _theory_items(StudyRoom.objects.get(pk=room.pk))]
+        self.assertEqual(titles, ['input()', 'for', 'append'])
+        self.assertNotIn(extra.name, titles)     # сначала тема «Ввод», потом «Циклы», потом «Списки» (A → B)
 
     def test_company_from_course_subtopic_assistants_and_hints(self):
         """Учитель выбирает курс → тему → подтему: задачи подтемы, название компании — класс, ассистенты подсказывают."""

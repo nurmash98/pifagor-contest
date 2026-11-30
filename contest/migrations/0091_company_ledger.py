@@ -11,9 +11,11 @@ def backfill(apps, schema_editor):
         from contest.room import credit_salaries
     except Exception:
         return
-    for room in StudyRoom.objects.filter(top_awarded=True).order_by('id'):
+    Hist = apps.get_model('contest', 'StudyRoom')          # только поля, которые есть на момент этой миграции
+    fields = [f.attname for f in Hist._meta.concrete_fields]
+    for rid in Hist.objects.filter(top_awarded=True).order_by('id').values_list('id', flat=True):
         try:
-            credit_salaries(room)
+            credit_salaries(StudyRoom.objects.only(*fields).get(id=rid))
         except Exception:
             pass
 

@@ -181,6 +181,8 @@ def room_manage(request):
         title = (request.POST.get('title') or '').strip()[:120] or ' + '.join(names) or (topic.name if topic else '')
         room = StudyRoom.objects.create(school_class=cls, owner=request.user, title=title[:120],
                                         ends_at=now + timedelta(minutes=minutes), theory_topic=topic, theory_subtopic=sub,
+                                        theory_sel={'subs': [x.id for x in subs if x.topic_id not in {t.id for t in tops}],
+                                                    'tops': [t.id for t in tops]} if (subs or tops) else {},
                                         theory_text=(request.POST.get('theory_text') or '').strip()[:20000])
         room.tasks.set(tasks)
         valid = {t.id for t in tasks}
@@ -274,26 +276,51 @@ def room_enter(request):
     return redirect('room_play', room_id=rid)
 
 
+def _theory_sources(room):
+    """Темы и подтемы, чья теория показывается в уроке: только выбранные учителем
+    (несколько подтем — только их теория, а не все подтемы темы)."""
+    from .models import Subtopic, Topic
+    sel = room.theory_sel or {}
+    if sel.get('subs') or sel.get('tops'):
+        subs = list(Subtopic.objects.select_related('topic').filter(id__in=sel.get('subs') or []).order_by('topic__order', 'order', 'id'))
+        tops = list(Topic.objects.filter(id__in=sel.get('tops') or []).order_by('order', 'id'))
+        items = []                                         # [(тип, объект)] в порядке курса
+        seen_topics = set()
+        for tp in sorted({x.topic for x in subs} | set(tops), key=lambda t: (t.order, t.id)):
+            whole = tp in tops
+            if tp.theory_html:
+                items.append(('topic', tp))
+            for x in (tp.subtopics.all() if whole else [x for x in subs if x.topic_id == tp.id]):
+                items.append(('sub', x))
+            if whole and tp.youtube_embed_url():
+                items.append(('video', tp))
+            seen_topics.add(tp.id)
+        return items
+    tp, sub = room.theory_topic, room.theory_subtopic     # старые уроки: одна тема / подтема
+    items = []
+    if sub is not None:
+        items.append(('sub', sub))
+        if tp is not None and tp.theory_html:
+            items.append(('topic', tp))
+    elif tp is not None:
+        if tp.theory_html:
+            items.append(('topic', tp))
+        items += [('sub', x) for x in tp.subtopics.all()]
+        if tp.youtube_embed_url():
+            items.append(('video', tp))
+    return items
+
+
 def _theory_items(room):
     """Теория урока для боковой панели: [{'title', 'url', 'kind'}]."""
     out = []
     if room.theory_text:
         out.append({'title': 'Заметки учителя', 'url': reverse('room_theory', args=[room.id, 'text', 0]), 'kind': 'text'})
-    tp = room.theory_topic
-    sub = room.theory_subtopic
-    if sub is not None:
-        if sub.theory_html:
-            out.append({'title': sub.name, 'url': reverse('room_theory', args=[room.id, 'sub', sub.id]), 'kind': 'html'})
-        if tp is not None and tp.theory_html:
-            out.append({'title': tp.name, 'url': reverse('room_theory', args=[room.id, 'topic', tp.id]), 'kind': 'html'})
-    elif tp is not None:
-        if tp.theory_html:
-            out.append({'title': tp.name, 'url': reverse('room_theory', args=[room.id, 'topic', tp.id]), 'kind': 'html'})
-        for st in tp.subtopics.all():
-            if st.theory_html:
-                out.append({'title': st.name, 'url': reverse('room_theory', args=[room.id, 'sub', st.id]), 'kind': 'html'})
-        if tp.youtube_embed_url():
-            out.append({'title': '▶ ' + tp.name, 'url': tp.youtube_embed_url(), 'kind': 'video'})
+    for kind, obj in _theory_sources(room):
+        if kind == 'video':
+            out.append({'title': '▶ ' + obj.name, 'url': obj.youtube_embed_url(), 'kind': 'video'})
+        elif obj.theory_html:
+            out.append({'title': obj.name, 'url': reverse('room_theory', args=[room.id, kind, obj.id]), 'kind': 'html'})
     return out
 
 
@@ -302,15 +329,13 @@ def room_theory(request, room_id, kind, item_id):
     """Теория урока в зале: заметки учителя или HTML-теория темы курса (в песочнице, как на странице курса)."""
     from django.http import HttpResponse
     room, st, teacher = _access(request, room_id)
-    tp = room.theory_topic
     if kind == 'text' and room.theory_text:
         return render(request, 'room_theory_text.html', {'room': room})
     html = ''
-    if kind == 'topic' and tp is not None and tp.id == item_id:
-        html = tp.theory_html
-    elif kind == 'sub' and tp is not None:
-        sub = tp.subtopics.filter(id=item_id).first()
-        html = sub.theory_html if sub else ''
+    for k, obj in _theory_sources(room):
+        if k == kind and obj.id == item_id:
+            html = obj.theory_html
+            break
     if not html:
         raise Http404
     response = HttpResponse(html, content_type='text/html; charset=utf-8')

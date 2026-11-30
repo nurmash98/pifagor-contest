@@ -640,6 +640,7 @@ class StudyRoom(models.Model):
     tasks = models.ManyToManyField('Task', blank=True, verbose_name="Задачи урока")
     theory_topic = models.ForeignKey('Topic', null=True, blank=True, on_delete=models.SET_NULL, verbose_name="Теория из курса")
     theory_subtopic = models.ForeignKey('Subtopic', null=True, blank=True, on_delete=models.SET_NULL, verbose_name="Подтема курса")
+    theory_sel = models.JSONField(default=dict, blank=True, verbose_name="Выбранные темы/подтемы (для теории)")
     theory_text = models.TextField(blank=True, verbose_name="Теория / заметки учителя")
     task_order = models.JSONField(default=list, blank=True, verbose_name="Порядок выдачи задач (id)")
     started_at = models.DateTimeField(auto_now_add=True)
