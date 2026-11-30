@@ -5462,6 +5462,34 @@ class StudyRoomTests(TestCase):
         me = self.client.get(reverse('room_state', args=[room.id])).json()['me']
         self.assertTrue(me['try'][1])
 
+    def test_teacher_changes_running_day_settings(self):
+        from . import room as rm
+        from .models import RoomAssignment
+        a, b, c = self.tasks[0], self.tasks[1], self.tasks[2]
+        room = self._post_open([a, b], [a, b])
+        st = self.sts[0]
+        self.client.force_login(st.user)
+        self.client.get(reverse('room_play', args=[room.id]))
+        self.client.post(reverse('room_act', args=[room.id]), {'a': 'take'})
+        first = rm.company(room, fresh=True)[st.id]['cur']
+        self.client.force_login(self.tu)
+        page = self.client.get(reverse('room_manage'), {'edit': room.id})
+        self.assertContains(page, 'Сохранить настройки'); self.assertContains(page, '⚙️ Настройки')
+        self.client.post(reverse('room_manage'), {'edit': room.id, 'minutes': 90, 'title': ''})     # только длительность
+        room.refresh_from_db()
+        self.assertEqual(round((room.ends_at - room.started_at).total_seconds() / 60), 90)
+        self.assertEqual(set(room.tasks.values_list('id', flat=True)), {a.id, b.id})              # задачи не тронуты
+        self.client.post(reverse('room_manage'), {'edit': room.id, 'minutes': 90, 'tasks': [c.id], 'title': 'Новая тема'})
+        room.refresh_from_db()
+        self.assertEqual(room.title, 'Новая тема')
+        self.assertEqual(room.task_order, [c.id])
+        self.assertIn(first, set(room.tasks.values_list('id', flat=True)))                         # выданное осталось
+        self.assertEqual(RoomAssignment.objects.filter(room=room).count(), 1)
+        Submission.objects.create(student=st, task_id=first, status='DONE', is_graded=True, score=10)
+        self.client.force_login(st.user)
+        self.client.post(reverse('room_act', args=[room.id]), {'a': 'take'})
+        self.assertEqual(rm.company(room, fresh=True)[st.id]['cur'], c.id)                       # дальше — новая тема
+
     def test_company_from_several_topics(self):
         """Можно отметить несколько тем и подтем: задачи объединяются, «вся тема» включает задачи подтем."""
         from .models import Course, Subtopic, Topic

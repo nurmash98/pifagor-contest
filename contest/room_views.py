@@ -120,50 +120,105 @@ def _teacher_look(request):
 
 # ------------------------------------------------------------------ учитель
 
+def _collect_tasks(request):
+    """Задачи урока из формы: отмеченные темы/подтемы курса (по порядку курса) или задачи вручную.
+    Возвращает (tasks, by_level, subs, tops, topic, sub)."""
+    from .models import Subtopic, Topic
+    # несколько тем / подтем курса (галочки); старые формы присылают одну topic / subtopic
+    sub_ids = [int(x) for x in request.POST.getlist('subtopics') + [request.POST.get('subtopic') or ''] if str(x).isdigit()]
+    top_ids = [int(x) for x in request.POST.getlist('topics') + [request.POST.get('topic') or ''] if str(x).isdigit()]
+    subs = list(Subtopic.objects.select_related('topic').filter(id__in=sub_ids).order_by('topic__order', 'order', 'id'))
+    if request.POST.get('subtopic') and not request.POST.getlist('topics'):
+        top_ids = [i for i in top_ids if i not in {x.topic_id for x in subs}]   # одна подтема = только она, не вся тема
+    tops = list(Topic.objects.filter(id__in=top_ids).order_by('order', 'id'))
+    sub = subs[0] if len(subs) == 1 and not tops else None
+    topic = sub.topic if sub else (tops[0] if tops else (subs[0].topic if subs else None))
+    ids = [int(x) for x in request.POST.getlist('tasks') if x.isdigit()]
+    if ids:                                            # старый способ: задачи отмечены вручную
+        tasks = list(Task.objects.filter(id__in=ids, hidden=False))
+        by_level = True
+    else:                                              # задачи выбранных подтем и тем курса
+        seen, tasks = set(), []
+        # порядок как в курсе: сначала вся первая тема (A → B → C), потом вторая и т.д.
+        srcs = []
+        for tp in tops:                                # «вся тема» = её задачи + задачи всех подтем
+            srcs.append(((tp.course_id, tp.order, tp.id, -1, 0), tp))
+            srcs += [((tp.course_id, tp.order, tp.id, x.order, x.id), x) for x in tp.subtopics.all()]
+        srcs += [((x.topic.course_id, x.topic.order, x.topic_id, x.order, x.id), x) for x in subs]
+        srcs.sort(key=lambda p: p[0])
+        by_topic = []                                  # [(ключ темы, [задачи])]
+        for key, src in srcs:
+            if not by_topic or by_topic[-1][0] != key[:3]:
+                by_topic.append((key[:3], []))
+            for t in src.tasks.filter(hidden=False):
+                if t.id not in seen:
+                    seen.add(t.id); by_topic[-1][1].append(t)
+        for _, group in by_topic:
+            tasks += sorted(group, key=lambda t: (t.level, t.id))
+        by_level = False
+    return tasks, by_level, subs, tops, topic, sub
+
+
+def _room_edit_save(request):
+    """Поменять настройки уже открытого рабочего дня: длительность, название, темы/задачи, заметки.
+    Уже выданные и выполненные задания остаются; новые темы — для следующих заданий."""
+    from .models import RoomAssignment
+    room = StudyRoom.objects.filter(id=int(request.POST['edit']) if request.POST['edit'].isdigit() else 0).first()
+    now = timezone.now()
+    if room is None or not _can_teach(request.user, room) or not room.is_open(now):
+        messages.error(request, 'Этот рабочий день уже закончился.')
+        return redirect('room_manage')
+    fields = []
+    try:
+        minutes = max(5, min(240, int(request.POST.get('minutes') or 0)))
+        ends = max(room.started_at + timedelta(minutes=minutes), now + timedelta(minutes=1))
+        if ends != room.ends_at:
+            room.ends_at = ends; fields.append('ends_at')
+    except ValueError:
+        pass
+    if 'theory_text' in request.POST:
+        room.theory_text = (request.POST.get('theory_text') or '').strip()[:20000]; fields.append('theory_text')
+    tasks, by_level, subs, tops, topic, sub = _collect_tasks(request)
+    if tasks:                                          # темы поменяли (ничего не отмечено — задачи прежние)
+        given = set(RoomAssignment.objects.filter(room=room).values_list('task_id', flat=True))
+        room.tasks.set(list({t.id: t for t in tasks}.keys() | given))
+        valid = {t.id for t in tasks}
+        order = []
+        for x in (request.POST.get('order') or '').split(','):
+            if x.strip().isdigit() and int(x) in valid and int(x) not in order:
+                order.append(int(x))
+        room.task_order = order + [t.id for t in (sorted(tasks, key=lambda t: (t.level, t.id)) if by_level else tasks) if t.id not in order]
+        room.theory_topic, room.theory_subtopic = topic, sub
+        room.theory_sel = {'subs': [x.id for x in subs if x.topic_id not in {t.id for t in tops}], 'tops': [t.id for t in tops]} if (subs or tops) else {}
+        names = [x.name for x in subs if x.topic_id not in {t.id for t in tops}] + [t.name for t in tops]
+        if not (request.POST.get('title') or '').strip() and names:
+            room.title = ' + '.join(names)[:120]; fields.append('title')
+        fields += ['task_order', 'theory_topic', 'theory_subtopic', 'theory_sel']
+    if (request.POST.get('title') or '').strip():
+        room.title = request.POST['title'].strip()[:120]; fields.append('title')
+    if fields:
+        room.save(update_fields=sorted(set(fields)))
+    cache.delete(f'room:{room.id}:co')
+    _forget_open(room.school_class)
+    messages.success(request, 'Настройки рабочего дня сохранены' + (' — новые темы пойдут со следующего задания.' if tasks else '.'))
+    return redirect('room_play', room_id=room.id)
+
+
 @staff_member_required
 def room_manage(request):
     from .codegame_views import _my_classes
     from .scratch_levels import is_junior_class
     classes = [(c, n) for c, n in _my_classes(request.user) if not is_junior_class(c)]
     mine = {c for c, _ in classes}
+    if request.method == 'POST' and request.POST.get('edit'):
+        return _room_edit_save(request)
     if request.method == 'POST':
         cls = request.POST.get('school_class')
         if cls not in mine:
             messages.error(request, 'Выберите свой класс.')
             return redirect('room_manage')
-        from .models import Subtopic, Topic
-        # несколько тем / подтем курса (галочки); старые формы присылают одну topic / subtopic
-        sub_ids = [int(x) for x in request.POST.getlist('subtopics') + [request.POST.get('subtopic') or ''] if str(x).isdigit()]
-        top_ids = [int(x) for x in request.POST.getlist('topics') + [request.POST.get('topic') or ''] if str(x).isdigit()]
-        subs = list(Subtopic.objects.select_related('topic').filter(id__in=sub_ids).order_by('topic__order', 'order', 'id'))
-        if request.POST.get('subtopic') and not request.POST.getlist('topics'):
-            top_ids = [i for i in top_ids if i not in {x.topic_id for x in subs}]   # одна подтема = только она, не вся тема
-        tops = list(Topic.objects.filter(id__in=top_ids).order_by('order', 'id'))
-        sub = subs[0] if len(subs) == 1 and not tops else None
-        topic = sub.topic if sub else (tops[0] if tops else (subs[0].topic if subs else None))
-        ids = [int(x) for x in request.POST.getlist('tasks') if x.isdigit()]
-        if ids:                                            # старый способ: задачи отмечены вручную
-            tasks = list(Task.objects.filter(id__in=ids, hidden=False))
-            by_level = True
-        else:                                              # задачи выбранных подтем и тем курса
-            seen, tasks = set(), []
-            # порядок как в курсе: сначала вся первая тема (A → B → C), потом вторая и т.д.
-            srcs = []
-            for tp in tops:                                # «вся тема» = её задачи + задачи всех подтем
-                srcs.append(((tp.course_id, tp.order, tp.id, -1, 0), tp))
-                srcs += [((tp.course_id, tp.order, tp.id, x.order, x.id), x) for x in tp.subtopics.all()]
-            srcs += [((x.topic.course_id, x.topic.order, x.topic_id, x.order, x.id), x) for x in subs]
-            srcs.sort(key=lambda p: p[0])
-            by_topic = []                                  # [(ключ темы, [задачи])]
-            for key, src in srcs:
-                if not by_topic or by_topic[-1][0] != key[:3]:
-                    by_topic.append((key[:3], []))
-                for t in src.tasks.filter(hidden=False):
-                    if t.id not in seen:
-                        seen.add(t.id); by_topic[-1][1].append(t)
-            for _, group in by_topic:
-                tasks += sorted(group, key=lambda t: (t.level, t.id))
-            by_level = False
+        from .models import Topic
+        tasks, by_level, subs, tops, topic, sub = _collect_tasks(request)
         if not tasks:
             messages.error(request, 'Выберите хотя бы одну задачу на урок.')
             return redirect('room_manage')
@@ -240,7 +295,14 @@ def room_manage(request):
             mine_c = bool(c.created_by_id) and c.created_by.user_id == request.user.id
             tree.append({'id': c.id, 'name': ('⭐ ' if mine_c else '') + c.name, 'topics': tps, 'mine': mine_c})
     tree.sort(key=lambda x: not x['mine'])                 # свои курсы учителя — первыми и выбраны по умолчанию
-    return render(request, 'room_manage.html', {'classes': classes, 'rooms': rooms, 'companies': companies, 'tasks': tasks, 'tags': tags,
+    edit = None                                         # ⚙️ настройки идущего рабочего дня
+    if (request.GET.get('edit') or '').isdigit():
+        er = StudyRoom.objects.filter(id=int(request.GET['edit'])).first()
+        if er is not None and _can_teach(request.user, er) and er.is_open(now):
+            edit = {'room': er, 'minutes': max(5, round((er.ends_at - er.started_at).total_seconds() / 60)),
+                    'left': max(0, round((er.ends_at - now).total_seconds() / 60)),
+                    'presel': json.dumps(er.theory_sel or {})}
+    return render(request, 'room_manage.html', {'edit': edit, 'classes': classes, 'rooms': rooms, 'companies': companies, 'tasks': tasks, 'tags': tags,
                                                 'topics': topics, 'topics_json': json.dumps({t['id']: t['tasks'] for t in topics}),
                                                 'tree_json': json.dumps(tree, ensure_ascii=False)})
 

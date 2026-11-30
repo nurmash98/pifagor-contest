@@ -37,6 +37,7 @@
             <span class="text-muted small">уроков: {{ c.lessons }} · касса: {{ c.kassa|floatformat:0 }} ₸ · {% if r.open_now %}сейчас{% else %}последний{% endif %}: {{ r.title|default:"—" }} ({{ r.started_at|date:"d.m H:i" }}){% if r.open_now %} · в зале: {{ r.online }}{% endif %}</span>
             <span class="ms-auto d-flex gap-2">
                 <a href="{% url 'room_play' r.id %}" class="btn btn-sm btn-pifagor-green rounded-pill px-3">{% if r.open_now %}▶ В офис{% else %}Итоги{% endif %}</a>
+                {% if r.open_now %}<a href="?edit={{ r.id }}#form" class="btn btn-sm btn-outline-secondary rounded-pill px-3">⚙️ Настройки</a>{% endif %}
                 {% if r.open_now %}<form method="post" action="{% url 'room_close' r.id %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger rounded-pill px-3">Закончить день</button></form>{% endif %}
             </span>
         </div>
@@ -48,16 +49,22 @@
 </div>
 {% endif %}
 
-<form method="post" class="card border-0 shadow-sm rounded-4 p-4">{% csrf_token %}
-    <h5 class="fw-bold mb-3">Начать рабочий день <span class="small text-muted fw-normal">(продолжение компании класса)</span></h5>
+<form method="post" class="card border-0 shadow-sm rounded-4 p-4{% if edit %} border border-2 border-warning{% endif %}" id="form">{% csrf_token %}
+    {% if edit %}<input type="hidden" name="edit" value="{{ edit.room.id }}">
+    <h5 class="fw-bold mb-1">⚙️ Настройки идущего дня: {{ edit.room.school_class }} · {{ edit.room.title|default:"—" }}</h5>
+    <p class="small text-muted mb-3">Осталось ≈ {{ edit.left }} мин. Уже выданные и выполненные задания сохранятся; новые темы пойдут со следующего задания.
+        Если темы не трогать — задачи останутся прежними. <a href="{% url 'room_manage' %}">Отмена</a></p>
+    {% else %}
+    <h5 class="fw-bold mb-3">Начать рабочий день <span class="small text-muted fw-normal">(продолжение компании класса)</span></h5>{% endif %}
     {% if not classes %}<div class="alert alert-warning">У вас пока нет своих классов — укажите их в «Мои классы».</div>{% endif %}
     <div class="row g-3 mb-3">
         <div class="col-md-3"><label class="form-label small fw-semibold">Класс</label>
-            <select name="school_class" class="form-select rounded-3" required>{% for c, n in classes %}<option value="{{ c }}">{{ c }} ({{ n }} уч.)</option>{% endfor %}</select></div>
+            {% if edit %}<input class="form-control rounded-3" value="{{ edit.room.school_class }}" disabled>{% else %}
+            <select name="school_class" class="form-select rounded-3" required>{% for c, n in classes %}<option value="{{ c }}">{{ c }} ({{ n }} уч.)</option>{% endfor %}</select>{% endif %}</div>
         <div class="col-md-6"><label class="form-label small fw-semibold">Название урока <span class="text-muted fw-normal">(необязательно — возьмём из подтемы)</span></label>
-            <input name="title" class="form-control rounded-3" maxlength="120" placeholder="Например: Циклы for"></div>
-        <div class="col-md-3"><label class="form-label small fw-semibold">Длительность, минут</label>
-            <input name="minutes" type="number" min="5" max="240" value="45" class="form-control rounded-3"></div>
+            <input name="title" class="form-control rounded-3" maxlength="120" placeholder="Например: Циклы for"{% if edit %} value="{{ edit.room.title }}"{% endif %}></div>
+        <div class="col-md-3"><label class="form-label small fw-semibold">Длительность, минут{% if edit %} <span class="text-muted fw-normal">(от начала)</span>{% endif %}</label>
+            <input name="minutes" type="number" min="5" max="240" value="{% if edit %}{{ edit.minutes }}{% else %}45{% endif %}" class="form-control rounded-3"></div>
     </div>
     <h6 class="fw-bold mt-1 mb-2">📚 Задачи из курса</h6>
     <div class="row g-3 mb-2">
@@ -110,10 +117,10 @@
         </div>
         <div class="col-md-6">
             <label class="form-label small fw-semibold">Свои заметки / объяснение</label>
-            <textarea name="theory_text" rows="5" class="form-control rounded-3 font-monospace" style="font-size:13px" placeholder="Например: while повторяет, пока условие истинно.&#10;i = 1&#10;while i <= 5:&#10;    print(i)&#10;    i += 1"></textarea>
+            <textarea name="theory_text" rows="5" class="form-control rounded-3 font-monospace" style="font-size:13px" placeholder="Например: while повторяет, пока условие истинно.&#10;i = 1&#10;while i <= 5:&#10;    print(i)&#10;    i += 1">{% if edit %}{{ edit.room.theory_text }}{% endif %}</textarea>
         </div>
     </div>
-    <button class="btn btn-pifagor-green rounded-pill px-4 fw-semibold align-self-start" {% if not classes %}disabled{% endif %}>🏢 Начать рабочий день</button>
+    <button class="btn btn-pifagor-green rounded-pill px-4 fw-semibold align-self-start" {% if not classes and not edit %}disabled{% endif %}>{% if edit %}💾 Сохранить настройки{% else %}🏢 Начать рабочий день{% endif %}</button>
 </form>
 <script>
 (function () {
@@ -205,8 +212,16 @@
     cs.addEventListener('change', showCourse); box.addEventListener('change', showInfo);
     // по умолчанию — первая подтема (как раньше)
     showCourse();
-    var first = box.querySelector('.ctree-c[data-c="' + cs.value + '"] input[name="subtopics"], .ctree-c[data-c="' + cs.value + '"] input[name="topics"]');
-    if (first) { first.checked = true; }
+    var PRESEL = {% if edit %}{{ edit.presel|safe }}{% else %}null{% endif %};
+    if (PRESEL) {                                     // настройки идущего дня: отметить текущие темы
+        (PRESEL.subs || []).forEach(function (id) { var i = box.querySelector('input[name="subtopics"][value="' + id + '"]'); if (i) { i.checked = true; } });
+        (PRESEL.tops || []).forEach(function (id) { var i = box.querySelector('input[name="topics"][value="' + id + '"]'); if (i) { i.checked = true; } });
+        var on = box.querySelector('input:checked');
+        if (on) { cs.value = on.closest('.ctree-c').getAttribute('data-c'); showCourse(); }
+    } else {
+        var first = box.querySelector('.ctree-c[data-c="' + cs.value + '"] input[name="subtopics"], .ctree-c[data-c="' + cs.value + '"] input[name="topics"]');
+        if (first) { first.checked = true; }
+    }
     showInfo();
 })();
 </script>

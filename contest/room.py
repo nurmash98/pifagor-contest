@@ -269,8 +269,9 @@ def take(room, student, presence, avoid=None):
     if mine.get('cur'):
         return None, 'busy'
     tasks = {t.id: t for t in room.tasks.all()}
-    order = [i for i in (room.task_order or []) if i in tasks] + sorted((i for i in tasks if i not in (room.task_order or [])),
-                                                                        key=lambda i: (tasks[i].level, i))
+    order = [i for i in (room.task_order or []) if i in tasks]
+    if not room.task_order:                   # старые уроки без порядка — все задачи A → B → C
+        order = sorted(tasks, key=lambda i: (tasks[i].level, i))
     mine_rows = {r.task_id: r for r in RoomAssignment.objects.filter(room=room, student=student)}
     skipped = sorted((r for r in mine_rows.values() if r.skipped_at), key=lambda r: r.skipped_at)
     solved = set(Submission.objects.filter(student=student, task_id__in=order, is_graded=True, score=10).values_list('task_id', flat=True))

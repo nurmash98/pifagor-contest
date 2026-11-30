@@ -179,6 +179,7 @@
     <button class="btn ghost" id="theme" type="button" title="🌙 / ☀️">🌙</button>
     <button class="btn ghost" id="fsb" type="button" title="⛶">⛶</button>
     <button class="btn ghost" id="center" type="button">◎ <span data-tr="Ко мне">{% t "Ко мне" %}</span></button>
+    {% if teacher and not office %}<a class="btn ghost" href="{% url 'room_manage' %}?edit={{ room.id }}#form" title="{% t "Настройки" %}">⚙️</a>{% endif %}
     {% if teacher and not office %}<form method="post" action="{% url 'room_close' room.id %}" style="margin:0" id="close-form">{% csrf_token %}<button class="btn warn"><span data-tr="Закончить рабочий день">{% t "Закончить рабочий день" %}</span></button></form>{% endif %}
 </div>
 <div id="wrap">
