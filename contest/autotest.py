@@ -248,11 +248,14 @@ def compile_cpp(code):
     if proc.returncode != 0 or not os.path.exists(exe):
         msg = (proc.stderr or proc.stdout or 'ошибка компиляции').replace(src, 'main.cpp').replace(workdir + '/', '')
         return None, workdir, msg[:COMPILE_ERROR_LIMIT]
-    os.chmod(exe, 0o755)
+    try:
+        os.chmod(exe, 0o755)      # программу собрал пользователь песочницы — сменить права может только он сам
+    except OSError:
+        pass
     return exe, workdir, None
 
 
-def run_autotests(task, code, language='python'):
+def _run_autotests(task, code, language='python'):
     """Прогоняет code против всех test_cases задачи. Ничего не бросает наружу —
     любая непредвиденная ошибка превращается в {'available': False}.
 
@@ -308,6 +311,18 @@ def run_autotests(task, code, language='python'):
             shutil.rmtree(workdir, ignore_errors=True)
 
     return {'available': True, 'passed': passed, 'total': len(test_cases), 'results': results}
+
+
+def run_autotests(task, code, language='python'):
+    """См. _run_autotests. Любая непредвиденная ошибка проверки (а не кода ученика) не роняет страницу:
+    пишем её в журнал сервера и показываем понятное сообщение."""
+    try:
+        return _run_autotests(task, code, language)
+    except Exception:
+        import logging
+        logging.getLogger('contest.autotest').exception('autotest failed: task=%s language=%s', getattr(task, 'id', None), language)
+        return {'available': False, 'compile_error': 'Не удалось проверить решение на сервере — попробуйте ещё раз '
+                                                    'или отправьте на Python. Учитель уже видит эту ошибку в журнале.'}
 
 
 def group_summary(task, results):

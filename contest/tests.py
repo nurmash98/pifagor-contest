@@ -3652,6 +3652,30 @@ class OlympiadCppTests(RetakeTestBase):
         ans.refresh_from_db()
         self.assertEqual((ans.best_score, ans.best_language), (100, 'cpp'))
 
+    def test_cpp_works_when_sandbox_owns_the_program(self):
+        """На маке программу собирает пользователь песочницы: chmod на неё запрещён — это не должно давать 500."""
+        from unittest import mock
+        from .autotest import cpp_available
+        import os as _os
+        if not cpp_available():
+            self.skipTest('нет g++')
+        real = _os.chmod
+        def chmod(path, mode, *a, **kw):
+            if str(path).endswith('/main'):
+                raise PermissionError(1, 'Operation not permitted')
+            return real(path, mode, *a, **kw)
+        with mock.patch('contest.autotest.os.chmod', side_effect=chmod):
+            r = self.post('#include <iostream>\nint main(){long long a,b;std::cin>>a>>b;std::cout<<a+b;}', 'cpp')
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(ExamAnswer.objects.get(task=self.task).best_score, 100)
+
+    def test_server_failure_does_not_spend_attempt(self):
+        from unittest import mock
+        with mock.patch('contest.autotest._run_autotests', side_effect=RuntimeError('boom')):
+            r = self.post('print(1)', 'python')
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(ExamAnswer.objects.filter(task=self.task).exists())
+
     def test_compile_error_is_shown_and_counts_as_submission(self):
         from .autotest import cpp_available
         if not cpp_available():

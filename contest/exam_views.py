@@ -441,6 +441,10 @@ def exam_task(request, exam_id, task_id, retake_id=None):
             messages.error(request, 'C++ на сервере сейчас недоступен — отправьте решение на Python.')
             return back_to_task()
         result = run_autotests(task, code, language)
+        if not result.get('available') and result.get('compile_error'):    # сбой проверки на сервере — попытку не тратим
+            cache.delete(throttle_key)
+            messages.error(request, result['compile_error'])
+            return back_to_task()
         passed, total = (result['passed'], result['total']) if result.get('available') else (0, len(task.test_cases or []))
         score = olympiad_points(task, result) if exam.is_olympiad else _score(passed, total)
         answer = answer or ExamAnswer(attempt=attempt, task=task)

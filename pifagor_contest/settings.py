@@ -282,3 +282,16 @@ X_FRAME_OPTIONS = 'SAMEORIGIN'
 
 # Сессии читаются из кеша (а в базу — только при записи): меньше запросов к Neon на каждой странице и при опросах игр.
 SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
+
+
+# Ошибки сайта (500) и сбои проверки кода — с подробностями в журнал сервера (stderr → web.log).
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'plain': {'format': '[%(asctime)s] %(levelname)s %(name)s: %(message)s'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'}},
+    'loggers': {
+        'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},
+        'contest': {'handlers': ['console'], 'level': 'WARNING', 'propagate': False},
+    },
+}
