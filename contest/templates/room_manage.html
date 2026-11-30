@@ -65,6 +65,12 @@
             <input name="title" class="form-control rounded-3" maxlength="120" placeholder="Например: Циклы for"{% if edit %} value="{{ edit.room.title }}"{% endif %}></div>
         <div class="col-md-3"><label class="form-label small fw-semibold">Длительность, минут{% if edit %} <span class="text-muted fw-normal">(от начала)</span>{% endif %}</label>
             <input name="minutes" type="number" min="5" max="240" value="{% if edit %}{{ edit.minutes }}{% else %}45{% endif %}" class="form-control rounded-3"></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">🔄 Сколько раз ученик может поменять задачу за урок</label>
+            <div class="d-flex align-items-center gap-3">
+                <input name="swap_limit" id="swap-n" type="number" min="0" max="99" value="{% if edit and edit.room.swap_limit is not None %}{{ edit.room.swap_limit }}{% else %}2{% endif %}" class="form-control rounded-3" style="max-width:110px"{% if edit and edit.room.swap_limit is None %} disabled{% endif %}>
+                <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="swap_unlim" value="1" {% if edit and edit.room.swap_limit is None %}checked{% endif %} onchange="document.getElementById('swap-n').disabled = this.checked"> <span class="form-check-label small">∞ без ограничений</span></label>
+                <span class="small text-muted">0 — менять нельзя</span>
+            </div></div>
     </div>
     <h6 class="fw-bold mt-1 mb-2">📚 Задачи из курса</h6>
     <div class="row g-3 mb-2">

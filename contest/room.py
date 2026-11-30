@@ -292,7 +292,7 @@ def take(room, student, presence, avoid=None):
 
 def swap(room, student):
     """Ученик меняет текущее задание: оно уходит в конец очереди, сразу выдаётся следующее.
-    Не больше SWAP_MAX раз за урок. Возвращает (task, None) или (None, ошибка):
+    Не больше room.swap_limit раз за урок (пусто — без ограничений). Возвращает (task, None) или (None, ошибка):
     no_task / swap_limit / no_other."""
     from django.db.models import Sum
     from django.utils import timezone
@@ -301,7 +301,8 @@ def swap(room, student):
     if not cur:
         return None, 'no_task'
     used = RoomAssignment.objects.filter(room=room, student=student).aggregate(n=Sum('skips'))['n'] or 0
-    if used >= SWAP_MAX:
+    limit = room.swap_limit                   # None — без ограничений, 0 — менять нельзя
+    if limit is not None and used >= limit:
         return None, 'swap_limit'
     row = RoomAssignment.objects.get(room=room, student=student, task_id=cur)
     RoomAssignment.objects.filter(pk=row.pk).update(skipped_at=timezone.now(), skips=row.skips + 1)

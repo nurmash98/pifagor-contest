@@ -237,6 +237,7 @@
     var ME = {{ me }}, TEACHER = {{ teacher|yesno:"true,false" }};
     var U = {state: '{{ state_url }}', act: '{{ act_url }}'};
     var TXT = {{ texts|safe }};
+    var SWAP_LIMIT = {% if office %}0{% elif room.swap_limit is None %}-1{% else %}{{ room.swap_limit }}{% endif %};   // -1 — без ограничений
     var U2 = {lang: '{{ lang_url }}', bot: '{% if office %}{% url "office_bot" %}{% endif %}'};
     var CO_NAME = '{{ co_name|default:""|escapejs }}';
     var OFFICE = {{ office|yesno:"true,false" }}, MY_GRADE = '{{ my_grade|default:"" }}', OTAGS = {{ tags_json|default:"[]"|safe }};
@@ -711,7 +712,7 @@
     function doSwap(say) {
         wantSwap = false;
         post({a: 'swap'}).then(function (d) {
-            if (d.error) { say(TXT[d.error] || d.error); return; }
+            if (d.error) { say((TXT[d.error] || d.error).replace('{n}', SWAP_LIMIT)); return; }
             CO.cur = d.task; var t = taskById(d.task); tasksPanel(); poll(true);
             say('🔄 ' + TXT.asst_got.replace('{t}', t ? t.title : '').replace('{l}', t ? t.level : '').replace('{m}', t ? money(t.pay) : ''),
                 asstBtn('aopen', '▶ ' + esc(TXT.asst_open)) + asstBtn('ahint', '💡 ' + esc(TXT.asst_hint)));
@@ -805,7 +806,7 @@
         h += '<div class="lbl hint" style="font-weight:700">' + TXT.cur + '</div>';
         if (cur) {
             h += '<div class="task cur" data-id="' + cur.id + '"><span class="lv lv-' + cur.level + '">' + cur.level + '</span><span class="nm">' + esc(cur.title) + '<span class="hint" style="display:block;margin:0">' + TXT.in_work + (seated ? '' : ' · ' + TXT.sit_first) + '</span></span><span class="pay">+' + money(cur.pay) + '</span></div>';
-            if (!OFFICE) { h += '<button class="btn ghost" id="swap-task" type="button" style="width:100%;justify-content:center;margin:-4px 0 10px">🔄 ' + TXT.swap + '</button>'; }   // идёт к ассистенту
+            if (!OFFICE && SWAP_LIMIT !== 0) { h += '<button class="btn ghost" id="swap-task" type="button" style="width:100%;justify-content:center;margin:-4px 0 10px">🔄 ' + TXT.swap + '</button>'; }   // идёт к ассистенту
         } else {
             h += '<div class="hint">' + (allDone ? '🏆 ' + TXT.all_done : TXT.go_boss) + '</div>';
             if (!allDone) { h += '<button class="btn" id="go-boss" type="button" style="width:100%;justify-content:center;margin-bottom:10px">📋 ' + TXT.to_boss + '</button>'; }
@@ -1355,7 +1356,7 @@
     function asstNext() {
         var cur = CO.cur ? taskById(CO.cur) : null;
         if (cur && wantSwap) { doSwap(botSay); return; }                 // пришёл поменять задание — ассистент сразу даёт новое
-        if (cur) { botSay(TXT.asst_busy.replace('{t}', cur.title), asstBtn('ahint', '💡 ' + esc(TXT.asst_hint)) + asstBtn('aopen', '▶ ' + esc(TXT.asst_open)) + asstBtn('aswap', '🔄 ' + esc(TXT.swap)) + (THEORY.length ? asstBtn('ath', '📖 ' + esc(TXT.asst_theory)) : '')); return; }
+        if (cur) { botSay(TXT.asst_busy.replace('{t}', cur.title), asstBtn('ahint', '💡 ' + esc(TXT.asst_hint)) + asstBtn('aopen', '▶ ' + esc(TXT.asst_open)) + (SWAP_LIMIT !== 0 ? asstBtn('aswap', '🔄 ' + esc(TXT.swap)) : '') + (THEORY.length ? asstBtn('ath', '📖 ' + esc(TXT.asst_theory)) : '')); return; }
         if (allDone) { botSay('🏆 ' + TXT.all_done); return; }
         botSay('👇', asstBtn('atake', '📋 ' + esc(TXT.asst_take)));
     }

@@ -5490,6 +5490,26 @@ class StudyRoomTests(TestCase):
         self.client.post(reverse('room_act', args=[room.id]), {'a': 'take'})
         self.assertEqual(rm.company(room, fresh=True)[st.id]['cur'], c.id)                       # дальше — новая тема
 
+    def test_swap_limit_setting(self):
+        room = self._post_open(self.tasks[:4], self.tasks[:4])
+        self.assertEqual(room.swap_limit, 2)                                    # по умолчанию — 2
+        self.client.force_login(self.tu)
+        self.client.post(reverse('room_manage'), {'edit': room.id, 'minutes': 45, 'swap_unlim': '1'})
+        room.refresh_from_db(); self.assertIsNone(room.swap_limit)              # бесконечно
+        st = self.sts[0]
+        act = reverse('room_act', args=[room.id])
+        self.client.force_login(st.user)
+        self.client.get(reverse('room_play', args=[room.id]))
+        self.client.post(act, {'a': 'take'})
+        for _ in range(5):
+            self.assertTrue(self.client.post(act, {'a': 'swap'}).json().get('ok'))
+        self.client.force_login(self.tu)
+        self.client.post(reverse('room_manage'), {'edit': room.id, 'minutes': 45, 'swap_limit': 0})
+        room.refresh_from_db(); self.assertEqual(room.swap_limit, 0)
+        self.client.force_login(st.user)
+        self.assertEqual(self.client.post(act, {'a': 'swap'}).json()['error'], 'swap_limit')
+        self.assertContains(self.client.get(reverse('room_play', args=[room.id])), 'var SWAP_LIMIT = 0;')
+
     def test_company_from_several_topics(self):
         """Можно отметить несколько тем и подтем: задачи объединяются, «вся тема» включает задачи подтем."""
         from .models import Course, Subtopic, Topic

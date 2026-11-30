@@ -159,6 +159,16 @@ def _collect_tasks(request):
     return tasks, by_level, subs, tops, topic, sub
 
 
+def _swap_limit(request, default=2):
+    """Поле формы «сколько раз можно поменять задачу»: число 0–99 или галочка «без ограничений» (None)."""
+    if request.POST.get('swap_unlim'):
+        return None
+    try:
+        return max(0, min(99, int(request.POST.get('swap_limit'))))
+    except (TypeError, ValueError):
+        return default
+
+
 def _room_edit_save(request):
     """Поменять настройки уже открытого рабочего дня: длительность, название, темы/задачи, заметки.
     Уже выданные и выполненные задания остаются; новые темы — для следующих заданий."""
@@ -176,6 +186,8 @@ def _room_edit_save(request):
             room.ends_at = ends; fields.append('ends_at')
     except ValueError:
         pass
+    if 'swap_limit' in request.POST or request.POST.get('swap_unlim'):
+        room.swap_limit = _swap_limit(request, room.swap_limit); fields.append('swap_limit')
     if 'theory_text' in request.POST:
         room.theory_text = (request.POST.get('theory_text') or '').strip()[:20000]; fields.append('theory_text')
     tasks, by_level, subs, tops, topic, sub = _collect_tasks(request)
@@ -238,6 +250,7 @@ def room_manage(request):
                                         ends_at=now + timedelta(minutes=minutes), theory_topic=topic, theory_subtopic=sub,
                                         theory_sel={'subs': [x.id for x in subs if x.topic_id not in {t.id for t in tops}],
                                                     'tops': [t.id for t in tops]} if (subs or tops) else {},
+                                        swap_limit=_swap_limit(request),
                                         theory_text=(request.POST.get('theory_text') or '').strip()[:20000])
         room.tasks.set(tasks)
         valid = {t.id for t in tasks}
@@ -416,7 +429,7 @@ ROOM_TEXTS = {
     'got': 'Ассистент дал задание', 'go_boss': 'Подойдите к ассистенту (🧑‍💼 в коридоре) за заданием', 'cur': 'Текущее задание',
     'in_work': 'в работе', 'done': 'выполнено', 'salary': 'Зарплата', 'to_boss': 'К руководителю', 'paid': 'Задание выполнено! Зарплата',
     'boss': 'Руководитель', 'tenge': '₸', 'no_task': 'нет задания',
-    'swap': 'Поменять задачу',     'swap_limit': 'Поменять задачу можно не больше 2 раз за урок', 'no_other': 'Других задач нет — решите эту',
+    'swap': 'Поменять задачу',     'swap_limit': 'Поменять задачу можно не больше {n} раз за урок', 'no_other': 'Других задач нет — решите эту',
     'swapped': 'Новое задание',
     'fine': 'Штраф', 'fine_q': 'Штраф для {name}: сколько тенге вычесть из зарплаты?', 'fine_why': 'За что? (можно оставить пустым)',
     'fined': 'Руководитель выписал штраф',
