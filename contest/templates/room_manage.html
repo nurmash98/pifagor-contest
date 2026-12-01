@@ -136,7 +136,7 @@
 <script>
 (function () {
     var q = document.getElementById('tsearch'), list = document.getElementById('tlist'), cnt = document.getElementById('picked');
-    var active = {}, TOPICS = {{ topics_json|safe }};
+    var active = {}, TOPICS = {{ topics_json|jsonsafe }};
     var ORDER = [], PAY = {A: '10 000', B: '20 000', C: '30 000'};
     function syncOrder() {
         var checked = {};
@@ -187,7 +187,7 @@
     });
     list.addEventListener('change', count);
     // курс → тема → подтема
-    var TREE = {{ tree_json|default:"[]"|safe }}, cs = document.getElementById('c-course'), box = document.getElementById('c-tree'),
+    var TREE = {{ tree_json|default:"[]"|jsonsafe }}, cs = document.getElementById('c-course'), box = document.getElementById('c-tree'),
         info = document.getElementById('c-info');
     function opt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
     function esc(x) { var d = document.createElement('div'); d.textContent = x; return d.innerHTML; }
@@ -223,7 +223,7 @@
     cs.addEventListener('change', showCourse); box.addEventListener('change', showInfo);
     // по умолчанию — первая подтема (как раньше)
     showCourse();
-    var PRESEL = {% if edit %}{{ edit.presel|safe }}{% else %}null{% endif %};
+    var PRESEL = {% if edit %}{{ edit.presel|jsonsafe }}{% else %}null{% endif %};
     if (PRESEL) {                                     // настройки идущего дня: отметить текущие темы
         (PRESEL.subs || []).forEach(function (id) { var i = box.querySelector('input[name="subtopics"][value="' + id + '"]'); if (i) { i.checked = true; } });
         (PRESEL.tops || []).forEach(function (id) { var i = box.querySelector('input[name="topics"][value="' + id + '"]'); if (i) { i.checked = true; } });

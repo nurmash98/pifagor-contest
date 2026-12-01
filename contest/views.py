@@ -34,6 +34,7 @@ SUBMISSION_COOLDOWN = timedelta(minutes=1)  # пауза между отправ
 # (без проверки пароля — чтобы многократные нажатия "Войти" не грузили CPU).
 LOGIN_MAX_FAILED = 5
 LOGIN_LOCKOUT_SECONDS = 60
+LOGIN_LONG_MAX_FAILED, LOGIN_LONG_LOCKOUT_SECONDS = 20, 15 * 60   # 20 неверных за 15 минут — блок на 15 минут
 # Регистрация: повторные нажатия с тем же логином в течение этого времени не создают
 # аккаунт заново, а отправляют на страницу входа.
 REGISTER_LOCK_SECONDS = 30
@@ -1229,6 +1230,9 @@ def login_view(request):
         # Считаем по логину, а не по IP: у всей школы обычно один внешний IP,
         # и блокировка по IP заблокировала бы сразу всех учеников.
         fail_key = _login_fail_key(username)
+        if cache.get(fail_key + ':long', 0) >= LOGIN_LONG_MAX_FAILED:     # подбор пароля — блок на 15 минут
+            context['error'] = 'Слишком много неудачных попыток. Вход для этого логина закрыт на 15 минут.'
+            return render(request, 'login.html', context, status=429)
         if cache.get(fail_key, 0) >= LOGIN_MAX_FAILED:
             context['error'] = 'Слишком много неудачных попыток. Подождите минуту и попробуйте снова.'
             return render(request, 'login.html', context, status=429)
@@ -1238,7 +1242,7 @@ def login_view(request):
         user = authenticate(request, username=username, password=password) if username and password else None
 
         if user is not None:
-            cache.delete(fail_key)
+            cache.delete(fail_key); cache.delete(fail_key + ':long')
             auth_login(request, user)
             _log_login(request, user)
             next_url = request.GET.get('next')
@@ -1249,6 +1253,7 @@ def login_view(request):
             return redirect('teacher_dashboard' if user.is_staff else 'all_tasks')
 
         cache.set(fail_key, cache.get(fail_key, 0) + 1, LOGIN_LOCKOUT_SECONDS)
+        cache.set(fail_key + ':long', cache.get(fail_key + ':long', 0) + 1, LOGIN_LONG_LOCKOUT_SECONDS)
         blocked = User.objects.filter(username=username, is_active=False).first() if username and password else None
         if blocked is not None and blocked.check_password(password):
             until = Student.objects.filter(user=blocked).values_list('blocked_until', flat=True).first()

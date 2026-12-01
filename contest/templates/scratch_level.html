@@ -91,7 +91,7 @@
 <script>
 (function () {
     var LV = JSON.parse(JSON.parse(document.getElementById('lv-raw').textContent));
-    var SAVED = {{ saved|safe }};
+    var SAVED = {{ saved|jsonsafe }};
     var KK = '{{ content_lang }}' === 'kk';
     var CHECK = '{% url "scratch_check" level.key %}', CSRF = '{{ csrf_token }}';
     var L = KK ? {

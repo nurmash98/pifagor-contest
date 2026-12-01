@@ -52,6 +52,10 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').
 # становятся доверенными для форм (CSRF), иначе вход и отправка решений дали бы ошибку 403.
 if os.environ.get('DJANGO_HTTPS_PROXY', 'False') == 'True':
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    # Сайт открывается только по https: куки входа не уходят по http, браузер помнит «только https» полгода.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', str(180 * 24 * 3600)))
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()] or \
     [f'https://{h.lstrip(".")}' for h in ALLOWED_HOSTS if h != '*' and not h[0].isdigit()]
 
@@ -116,6 +120,7 @@ TEMPLATES = [
         'DIRS': [],
         'APP_DIRS': True,
         'OPTIONS': {
+            'builtins': ['contest.templatetags.safejson'],
             'context_processors': [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',

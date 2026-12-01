@@ -77,8 +77,8 @@
 (function () {
     var U = {state: '{% url "island_control_state" game.id %}', action: '{% url "island_control_action" game.id %}', back: '{% url "island_manage" %}'};
     var MODE = '{{ game.mode }}', SLOTS = {{ team_slots|length }}, MAX_EXITS = {{ max_exits }};
-    var NAMES = {{ team_names|safe }}, COLORS = {{ team_colors|safe }};
-    var EMPIRE = '{{ game.variant }}' === 'empire', EMPIRES = {{ empires_json|safe }}, PRESET = {{ preset_json|safe }};
+    var NAMES = {{ team_names|jsonsafe }}, COLORS = {{ team_colors|jsonsafe }};
+    var EMPIRE = '{{ game.variant }}' === 'empire', EMPIRES = {{ empires_json|jsonsafe }}, PRESET = {{ preset_json|jsonsafe }};
     var csrf = document.querySelector('#csrf input').value, $ = function (id) { return document.getElementById(id); };
     var ver = 0, status = '{{ game.status }}', left = 0, map = IslandMap($('cv'), {fit: true}), last = null;
     function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }

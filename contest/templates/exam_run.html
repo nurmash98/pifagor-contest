@@ -56,7 +56,7 @@
 <script>
 (function () {
     var armUrl = '{% url "exam_arm" attempt.id %}', exitUrl = '{% url "exam_exit" attempt.id %}', maxExits = {{ max_exits }}, exits = {{ exits }}, frameUrl = '{{ frame_url }}', csrf = '{{ csrf_token }}';
-    var I18N = {{ i18n_json|safe }}, lang = '{% if content_lang == "kk" %}kk{% else %}ru{% endif %}', TXT = I18N[lang];
+    var I18N = {{ i18n_json|jsonsafe }}, lang = '{% if content_lang == "kk" %}kk{% else %}ru{% endif %}', TXT = I18N[lang];
     var gate = document.getElementById('gate'), btn = document.getElementById('gate-btn'), frame = document.getElementById('frame');
     var tabs = document.querySelectorAll('#tabs a');
     var root = document.documentElement, canFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);

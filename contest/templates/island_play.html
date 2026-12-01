@@ -168,7 +168,7 @@
 {% include 'code_editor.html' %}
 <script>
 (function () {
-    var TXT = {{ i18n|safe }}, MAX_EXITS = {{ max_exits }};
+    var TXT = {{ i18n|jsonsafe }}, MAX_EXITS = {{ max_exits }};
     var U = {state: '{% url "island_state" game.id %}', arm: '{% url "island_arm" game.id %}', exit: '{% url "island_exit" game.id %}',
              move: '{% url "island_move" game.id %}', answer: '{% url "island_answer" game.id %}', khan: '{% url "island_khan" game.id %}', lang: '{% url "island_lang" game.id %}'};
     var EMPIRE = '{{ game.variant }}' === 'empire', empSig = '', seenOffers = {}, lastRestarts = null;

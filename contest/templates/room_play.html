@@ -232,15 +232,15 @@
 <script>
 (function () {
     'use strict';
-    var L = {{ layout|safe }}, TASKS = {{ tasks_json|safe }}, COLORS = {{ colors|safe }};
-    var THEORY = {{ theory|safe }};
+    var L = {{ layout|jsonsafe }}, TASKS = {{ tasks_json|jsonsafe }}, COLORS = {{ colors|jsonsafe }};
+    var THEORY = {{ theory|jsonsafe }};
     var ME = {{ me }}, TEACHER = {{ teacher|yesno:"true,false" }};
     var U = {state: '{{ state_url }}', act: '{{ act_url }}'};
-    var TXT = {{ texts|safe }};
+    var TXT = {{ texts|jsonsafe }};
     var SWAP_LIMIT = {% if office %}0{% elif room.swap_limit is None %}-1{% else %}{{ room.swap_limit }}{% endif %};   // -1 — без ограничений
     var U2 = {lang: '{{ lang_url }}', bot: '{% if office %}{% url "office_bot" %}{% endif %}'};
     var CO_NAME = '{{ co_name|default:""|escapejs }}';
-    var OFFICE = {{ office|yesno:"true,false" }}, MY_GRADE = '{{ my_grade|default:"" }}', OTAGS = {{ tags_json|default:"[]"|safe }};
+    var OFFICE = {{ office|yesno:"true,false" }}, MY_GRADE = '{{ my_grade|default:"" }}', OTAGS = {{ tags_json|default:"[]"|jsonsafe }};
     var $ = function (id) { return document.getElementById(id); };
     var csrf = document.querySelector('#csrf input').value;
     function post(data) {
@@ -734,8 +734,8 @@
     }
     function standUp() { if (seated) { seated = false; closeDrawer(); tasksPanel(); } }
     // ---------- офис выходного дня: свои задачи по темам, x2 монеты, топ параллели ----------
-    var OME = {money: 0, coins: 0, today: [], solved: {{ solved_json|default:"[]"|safe }}}, otag = null, oq = '';
-    var OGRADE = '', GRADES = {{ grades_json|default:"[]"|safe }};
+    var OME = {money: 0, coins: 0, today: [], solved: {{ solved_json|default:"[]"|jsonsafe }}}, otag = null, oq = '';
+    var OGRADE = '', GRADES = {{ grades_json|default:"[]"|jsonsafe }};
     function officePanel() {
         if (TEACHER) {                                   // учитель: какую параллель показывать в топе
             if (!OGRADE && GRADES.length) { OGRADE = GRADES[0]; }
@@ -1248,7 +1248,7 @@
     }
     // ---------------- преподаватели (ағайлар): ходят по офису, заглядывают в кабинеты, дают советы ----------------
     var MY_AG = '{{ my_ag|default:"" }}';
-    var AGAI = OFFICE ? ({{ agai_json|default:'[]'|safe }}) : [], AGON = {};   // AGON: ключ ағая -> uid, если он сам сейчас в офисе
+    var AGAI = OFFICE ? ({{ agai_json|default:'[]'|jsonsafe }}) : [], AGON = {};   // AGON: ключ ағая -> uid, если он сам сейчас в офисе
     if (AGAI.length) {
         var pool = [], seenCab = {};
         L.seats.forEach(function (st) {                                // в каждом кабинете — по 2 места «посмотреть, как решают»
