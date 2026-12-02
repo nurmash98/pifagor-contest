@@ -138,6 +138,7 @@ TEMPLATES = [
                 'contest.context_processors.challenge_promo',
                 'contest.context_processors.room_open',
                 'contest.context_processors.online_now',
+                'contest.context_processors.news',
             ],
         },
     },

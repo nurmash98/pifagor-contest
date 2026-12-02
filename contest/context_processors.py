@@ -198,3 +198,11 @@ def online_now(request):
                 'classes': sorted(by_class.items())}
         cache.set(key, data, 30)
     return {'online_count': data['n'], 'online_title': data['title'], 'online_classes': data.get('classes', [])}
+
+
+def news(request):
+    """Красная точка у «Новостей» в меню, если вышла новость, которую пользователь ещё не открывал."""
+    if not getattr(request, 'user', None) or not request.user.is_authenticated:
+        return {}
+    from .news_views import unseen_news
+    return {'news_unseen': unseen_news(request.user)}

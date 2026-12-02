@@ -1,0 +1,14 @@
+{% load ui_i18n %}
+<script>
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('.like-btn'); if (!b || b.disabled) { return; }
+    b.disabled = true;
+    var m = document.cookie.match(/csrftoken=([^;]+)/);
+    fetch(b.getAttribute('data-url'), {method: 'POST', headers: {'X-CSRFToken': m ? m[1] : ''}, credentials: 'same-origin'})
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            b.classList.toggle('on', d.liked); b.querySelector('.n').textContent = d.count;
+            if (d.liked) { b.classList.add('pop'); setTimeout(function () { b.classList.remove('pop'); }, 220); }
+        }).finally(function () { b.disabled = false; });
+});
+</script>

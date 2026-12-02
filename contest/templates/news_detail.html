@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load ui_i18n static %}
+{% block title %}{{ post.title }} - Pifagor Contest{% endblock %}
+{% block content %}
+<style>
+    .news-wrap { max-width: 760px; margin: 0 auto; }
+    .news-card { border-radius: 18px; overflow: hidden; }
+    .news-card img.cover { width: 100%; display: block; }
+    .news-body { line-height: 1.6; font-size: 1.05rem; }
+    .like-btn { border: 1px solid rgba(225,29,72,.35); background: transparent; color: #e11d48; border-radius: 999px; padding: 4px 14px; font-weight: 700; cursor: pointer; }
+    .like-btn.on { background: #e11d48; color: #fff; }
+    .like-btn .heart { display: inline-block; transition: transform .2s; } .like-btn.pop .heart { transform: scale(1.5); }
+    .cm { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(128,128,160,.15); }
+    .cm-ava { width: 36px; height: 36px; border-radius: 50%; background: #6c5ce7; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; flex: 0 0 36px; }
+    .cm-ava.t { background: #059669; }
+    .cm-text { white-space: pre-wrap; word-break: break-word; }
+</style>
+<div class="news-wrap">
+    <div class="mb-3"><a href="{% url 'news_list' %}" class="text-decoration-none text-muted small">← {% t "Все новости" %}</a></div>
+    <div class="card border-0 shadow-sm news-card bg-white mb-4">
+        {% if post.image %}<img class="cover" src="{% url 'news_image' post.id post.image_ver %}" alt="">{% endif %}
+        <div class="p-4">
+            <h3 class="fw-bold mb-1">{{ post.title }}</h3>
+            <div class="text-muted small mb-3">{{ post.author_name }} · {{ post.created_at|date:"d.m.Y H:i" }}</div>
+            <div class="news-body">{{ post.body|urlize|linebreaks }}</div>
+            <div class="d-flex align-items-center gap-2 mt-3">
+                <button type="button" class="like-btn{% if post.liked %} on{% endif %}" data-url="{% url 'news_like' post.id %}"><span class="heart">❤</span> <span class="n">{{ post.n_likes }}</span></button>
+                <span class="text-muted small">💬 {{ comments|length }}</span>
+                {% if post.can_edit %}<a href="{% url 'news_edit' post.id %}" class="btn btn-sm btn-link ms-auto text-muted">✏️ {% t "Изменить" %}</a>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm news-card bg-white p-4" id="comments">
+        <h5 class="fw-bold mb-2">💬 {% t "Комментарии" %}</h5>
+        {% for c in comments %}
+        <div class="cm" id="c{{ c.id }}">
+            <div class="cm-ava{% if c.is_teacher %} t{% endif %}">{{ c.name|slice:":1"|upper }}</div>
+            <div class="flex-grow-1">
+                <div class="small"><b>{{ c.name }}</b>{% if c.is_teacher %} <span class="badge bg-success">{% t "учитель" %}</span>{% endif %} <span class="text-muted">· {{ c.created_at|date:"d.m H:i" }}</span></div>
+                <div class="cm-text">{{ c.text }}</div>
+            </div>
+            {% if c.can_delete %}<form method="post" action="{% url 'news_comment_delete' c.id %}" onsubmit="return confirm('{% t "Удалить комментарий?" %}')">{% csrf_token %}<button class="btn btn-sm btn-link text-muted" title="{% t "Удалить" %}">🗑</button></form>{% endif %}
+        </div>
+        {% empty %}
+        <div class="text-muted small py-2">{% t "Пока никто не написал. Будьте первым!" %}</div>
+        {% endfor %}
+        {% if post.comments_open or request.user.is_staff %}
+        <form method="post" action="{% url 'news_comment' post.id %}" class="mt-3">{% csrf_token %}
+            <textarea name="text" class="form-control rounded-3" rows="3" maxlength="{{ comment_max }}" required placeholder="{% t "Напишите комментарий…" %}"></textarea>
+            <div class="d-flex align-items-center mt-2"><span class="small text-muted">{% t "Пишите вежливо — грубые комментарии учитель удалит." %}</span>
+                <button class="btn btn-pifagor-green rounded-pill px-4 ms-auto">{% t "Отправить" %}</button></div>
+        </form>
+        {% else %}
+        <div class="small text-muted mt-2">🔒 {% t "Комментарии к этой новости закрыты." %}</div>
+        {% endif %}
+    </div>
+</div>
+{% include "news_like_js.html" %}
+{% endblock %}

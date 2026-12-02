@@ -1,5 +1,5 @@
 from django.urls import path
-from . import room_views, office_views, views
+from . import room_views, office_views, views, news_views
 from . import exam_views, exam_report, scratch_views
 from . import exam_guard
 from . import moderation_views
@@ -189,4 +189,13 @@ urlpatterns = [
     path('teacher/students/<int:student_id>/edit/', views.student_edit, name='student_edit'),
     path('teacher/students/<int:student_id>/delete/', views.student_delete, name='student_delete'),
     path('teacher/students/<int:student_id>/avatar/remove/', views.student_avatar_remove, name='student_avatar_remove'),
+    # новости
+    path('news/', news_views.news_list, name='news_list'),
+    path('news/new/', news_views.news_edit, name='news_new'),
+    path('news/<int:post_id>/', news_views.news_detail, name='news_detail'),
+    path('news/<int:post_id>/edit/', news_views.news_edit, name='news_edit'),
+    path('news/<int:post_id>/like/', news_views.news_like, name='news_like'),
+    path('news/<int:post_id>/comment/', news_views.news_comment, name='news_comment'),
+    path('news/comment/<int:comment_id>/delete/', news_views.news_comment_delete, name='news_comment_delete'),
+    path('news/<int:post_id>/img/<int:ver>.webp', news_views.news_image, name='news_image'),
 ]

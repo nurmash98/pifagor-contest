@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load ui_i18n static %}
+{% block title %}{% t "Новости" %} - Pifagor Contest{% endblock %}
+{% block content %}
+<style>
+    .news-wrap { max-width: 760px; margin: 0 auto; }
+    .news-card { border-radius: 18px; overflow: hidden; }
+    .news-card img.cover { width: 100%; max-height: 380px; object-fit: cover; display: block; }
+    .news-title { color: #1a1a4b; font-weight: 800; text-decoration: none; }
+    [data-bs-theme="dark"] .news-title { color: #e5e7f5; }
+    .news-body { white-space: normal; line-height: 1.55; }
+    .news-body.clip { max-height: 9.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+    .like-btn { border: 1px solid rgba(225,29,72,.35); background: transparent; color: #e11d48; border-radius: 999px; padding: 4px 14px; font-weight: 700; cursor: pointer; }
+    .like-btn.on { background: #e11d48; color: #fff; }
+    .like-btn .heart { display: inline-block; transition: transform .2s; } .like-btn.pop .heart { transform: scale(1.5); }
+    .pin { font-size: .8rem; }
+</style>
+<div class="news-wrap">
+    <div class="d-flex align-items-center mb-3">
+        <h3 class="fw-bold mb-0" style="color:#1a1a4b">📰 {% t "Новости" %}</h3>
+        {% if request.user.is_staff %}<a href="{% url 'news_new' %}" class="btn btn-pifagor-green rounded-pill ms-auto px-3">+ {% t "Новость" %}</a>{% endif %}
+    </div>
+    <p class="text-muted small">{% t "Информатика, олимпиады и достижения наших учеников. Ставьте лайки и пишите комментарии!" %}</p>
+    {% for p in page %}
+    <div class="card border-0 shadow-sm news-card mb-4 bg-white">
+        {% if p.image %}<a href="{% url 'news_detail' p.id %}"><img class="cover" src="{% url 'news_image' p.id p.image_ver %}" alt="" loading="lazy"></a>{% endif %}
+        <div class="p-4">
+            {% if p.pinned %}<span class="badge bg-warning text-dark pin mb-2">📌 {% t "Закреплено" %}</span>{% endif %}
+            <h4 class="mb-1"><a class="news-title" href="{% url 'news_detail' p.id %}">{{ p.title }}</a></h4>
+            <div class="text-muted small mb-3">{{ p.author_name }} · {{ p.created_at|date:"d.m.Y H:i" }}</div>
+            <div class="news-body{% if p.body|length > 600 %} clip{% endif %}">{{ p.body|urlize|linebreaks }}</div>
+            {% if p.body|length > 600 %}<a href="{% url 'news_detail' p.id %}" class="small fw-semibold">{% t "Читать полностью" %} →</a>{% endif %}
+            <div class="d-flex align-items-center gap-2 mt-3">
+                <button type="button" class="like-btn{% if p.liked %} on{% endif %}" data-url="{% url 'news_like' p.id %}"><span class="heart">❤</span> <span class="n">{{ p.n_likes }}</span></button>
+                <a href="{% url 'news_detail' p.id %}#comments" class="btn btn-sm btn-outline-secondary rounded-pill px-3">💬 {{ p.n_comments }}</a>
+                {% if p.can_edit %}<a href="{% url 'news_edit' p.id %}" class="btn btn-sm btn-link ms-auto text-muted">✏️ {% t "Изменить" %}</a>{% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="text-center text-muted py-5">🗞 {% t "Пока новостей нет." %}</div>
+    {% endfor %}
+    {% if page.has_other_pages %}
+    <div class="d-flex justify-content-center gap-2">
+        {% if page.has_previous %}<a class="btn btn-outline-secondary rounded-pill" href="?page={{ page.previous_page_number }}">← {% t "Новее" %}</a>{% endif %}
+        {% if page.has_next %}<a class="btn btn-outline-secondary rounded-pill" href="?page={{ page.next_page_number }}">{% t "Старше" %} →</a>{% endif %}
+    </div>
+    {% endif %}
+</div>
+{% include "news_like_js.html" %}
+{% endblock %}

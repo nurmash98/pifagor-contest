@@ -1213,3 +1213,45 @@ class ScratchProgress(models.Model):
 
     def __str__(self):
         return f'{self.student} · {self.level} · {self.stars}★'
+
+
+class NewsPost(models.Model):
+    """Новость: информатика, олимпиады, достижения учеников. Пишут учителя, читают все, можно лайкать и комментировать."""
+    title = models.CharField(max_length=200, verbose_name='Заголовок')
+    body = models.TextField(verbose_name='Текст')
+    image = models.BinaryField(null=True, blank=True)            # webp, до 1280 px по ширине
+    image_ver = models.PositiveIntegerField(default=0)
+    author = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name='news_posts', verbose_name='Автор')
+    pinned = models.BooleanField(default=False, verbose_name='Закрепить сверху')
+    comments_open = models.BooleanField(default=True, verbose_name='Комментарии открыты')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-pinned', '-created_at']
+        verbose_name = 'Новость'
+        verbose_name_plural = 'Новости'
+
+    def __str__(self):
+        return self.title
+
+
+class NewsLike(models.Model):
+    post = models.ForeignKey(NewsPost, on_delete=models.CASCADE, related_name='likes')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='news_likes')
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['post', 'user'], name='unique_news_like')]
+
+
+class NewsComment(models.Model):
+    post = models.ForeignKey(NewsPost, on_delete=models.CASCADE, related_name='comments')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='news_comments')
+    text = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+        verbose_name = 'Комментарий к новости'
+        verbose_name_plural = 'Комментарии к новостям'
