@@ -2448,5 +2448,530 @@
 "tags": [
 "@cond"
 ]
+},
+{
+"title": "Сумма от 1 до n",
+"code": "s = 0\nfor i in range(1, {{n:3..9}}):\n    s += i\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Сумма до n включительно",
+"code": "n = {{n:3..10}}\ns = 0\nfor i in range(1, n + 1):\n    s = s + i\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Счётчик повторов",
+"code": "k = 0\nfor i in range({{n:3..12}}):\n    k += 1\nprint(k)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "range с шагом",
+"code": "for i in range({{a:0..3}}, {{b:10..16}}, {{s:2..4}}):\n    print(i, end=' ')",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Обратный отсчёт",
+"code": "for i in range({{n:4..8}}, 0, -1):\n    print(i, end='')",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Последнее значение i",
+"code": "for i in range({{a:1..5}}, {{b:6..12}}):\n    pass\nprint(i)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Произведение",
+"code": "p = 1\nfor i in range(1, {{n:3..6}}):\n    p *= i\nprint(p)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Степень двойки",
+"code": "x = 1\nfor i in range({{n:3..9}}):\n    x = x * 2\nprint(x)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Сумма чётных",
+"code": "s = 0\nfor i in range({{n:6..14}}):\n    if i % 2 == 0:\n        s += i\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Количество кратных",
+"code": "k = 0\nfor i in range(1, {{n:10..30}}):\n    if i % {{d:3..5}} == 0:\n        k += 1\nprint(k)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Квадраты",
+"code": "for i in range(1, {{n:3..5}}):\n    print(i * i, end=' ')",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Звёздочки",
+"code": "for i in range({{n:2..6}}):\n    print('*', end='')",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Строка в цикле",
+"code": "s = ''\nfor i in range({{n:2..5}}):\n    s += '{{c:a|b|x|o}}'\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Перебор строки",
+"code": "k = 0\nfor ch in '{{w:banana|abracadabra|mississippi|programming|pifagor}}':\n    if ch == '{{c:a|i|r|s}}':\n        k += 1\nprint(k)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Буквы через дефис",
+"code": "for ch in '{{w:cat|dog|sun|code}}':\n    print(ch, end='-')",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Длина через цикл",
+"code": "n = 0\nfor ch in '{{w:python|island|empire|for|while}}':\n    n += 1\nprint(n)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Максимум",
+"code": "m = 0\nfor x in [{{a:1..9}}, {{b:10..20}}, {{c:1..9}}, {{d:5..15}}]:\n    if x > m:\n        m = x\nprint(m)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Сумма списка",
+"code": "s = 0\nfor x in [{{a:1..9}}, {{b:1..9}}, {{c:1..9}}]:\n    s += x\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Переменная после цикла",
+"code": "x = {{x:1..5}}\nfor i in range({{n:2..5}}):\n    x = x + {{d:2..4}}\nprint(x)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Цикл не выполнился",
+"code": "s = {{s:5..20}}\nfor i in range({{a:5..9}}, {{b:1..4}}):\n    s += i\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Сумма цифр числа",
+"code": "s = 0\nfor ch in '{{n:100..999}}':\n    s += int(ch)\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "break в for",
+"code": "for i in range(1, 20):\n    if i * i > {{n:10..60}}:\n        break\nprint(i)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "continue в for",
+"code": "s = 0\nfor i in range(1, {{n:6..11}}):\n    if i % 3 == 0:\n        continue\n    s += i\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Вложенные циклы",
+"code": "k = 0\nfor i in range({{a:2..4}}):\n    for j in range({{b:2..5}}):\n        k += 1\nprint(k)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Таблица умножения",
+"code": "s = 0\nfor i in range(1, {{a:2..4}}):\n    for j in range(1, {{b:2..4}}):\n        s += i * j\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Чередование знаков",
+"code": "s = 0\nfor i in range(1, {{n:4..9}}):\n    if i % 2 == 1:\n        s += i\n    else:\n        s -= i\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Фибоначчи",
+"code": "a, b = 0, 1\nfor i in range({{n:4..10}}):\n    a, b = b, a + b\nprint(a)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Отрицательный шаг",
+"code": "s = 0\nfor i in range({{a:10..15}}, {{b:3..6}}, -{{d:2..3}}):\n    s += i\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Счёт делителей",
+"code": "n = {{n:12..36}}\nk = 0\nfor d in range(1, n + 1):\n    if n % d == 0:\n        k += 1\nprint(k)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Число в степени",
+"code": "a = {{a:2..3}}\nr = 1\nfor i in range({{n:2..5}}):\n    r *= a\nprint(r)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Обратная строка",
+"code": "s = ''\nfor ch in '{{w:abc|code|loop|star|rain}}':\n    s = ch + s\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Позиция последнего",
+"code": "w = '{{w:banana|tomato|pizza|rocket}}'\np = -1\nfor i in range(len(w)):\n    if w[i] == '{{c:a|o|t|z}}':\n        p = i\nprint(p)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Среднее",
+"code": "s = 0\nfor x in [{{a:2..8}}, {{b:2..8}}, {{c:2..8}}, {{d:2..8}}]:\n    s += x\nprint(s // 4)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "i в range от a до b",
+"code": "for i in range({{a:2..5}}, {{b:6..9}}):\n    print(i, end=',')",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Сумма нечётных",
+"code": "s = 0\nfor i in range(1, {{n:6..15}}, 2):\n    s += i\nprint(s)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Накопление с умножением",
+"code": "x = {{x:1..3}}\nfor i in range({{n:2..4}}):\n    x = x * 3 + 1\nprint(x)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Цикл по списку слов",
+"code": "k = 0\nfor w in ['{{a:cat|dog|ox}}', '{{b:horse|cow|hen}}', '{{c:fish|eel|ant}}']:\n    k += len(w)\nprint(k)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Самая длинная буква-серия",
+"code": "s = '{{w:aabbbcc|abbbbca|aaabccc|abcdddd}}'\nbest = cur = 1\nfor i in range(1, len(s)):\n    if s[i] == s[i - 1]:\n        cur += 1\n    else:\n        cur = 1\n    best = max(best, cur)\nprint(best)",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Разворот числа",
+"code": "r = ''\nfor ch in str({{n:100..999}}):\n    r = ch + r\nprint(int(r))",
+"tags": [
+"@for"
+]
+},
+{
+"title": "print внутри цикла",
+"code": "for i in range({{n:2..4}}):\n    print(i * {{k:2..5}}, end=' ')",
+"tags": [
+"@for"
+]
+},
+{
+"title": "Простой while",
+"code": "i = 0\nwhile i < {{n:3..9}}:\n    i += 1\nprint(i)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Сумма в while",
+"code": "s = 0\ni = 1\nwhile i <= {{n:3..8}}:\n    s += i\n    i += 1\nprint(s)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Сколько шагов",
+"code": "x = {{x:20..90}}\nk = 0\nwhile x > {{y:1..9}}:\n    x -= {{d:3..9}}\n    k += 1\nprint(k)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Деление пополам",
+"code": "n = {{n:50..500}}\nk = 0\nwhile n > 1:\n    n = n // 2\n    k += 1\nprint(k)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Сумма цифр",
+"code": "n = {{n:100..9999}}\ns = 0\nwhile n > 0:\n    s += n % 10\n    n //= 10\nprint(s)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Количество цифр",
+"code": "n = {{n:1..99999}}\nk = 0\nwhile n > 0:\n    n //= 10\n    k += 1\nprint(k)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Последнее значение",
+"code": "x = {{x:1..5}}\nwhile x < {{y:20..60}}:\n    x = x * 2\nprint(x)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Удвоение до порога",
+"code": "x = 1\nk = 0\nwhile x < {{n:10..200}}:\n    x *= 2\n    k += 1\nprint(k)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Обратный отсчёт",
+"code": "i = {{n:3..7}}\nwhile i > 0:\n    print(i, end=' ')\n    i -= 1",
+"tags": [
+"@while"
+]
+},
+{
+"title": "while не выполнился",
+"code": "x = {{x:10..20}}\nwhile x < {{y:1..9}}:\n    x += 1\nprint(x)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Разворот числа",
+"code": "n = {{n:100..999}}\nr = 0\nwhile n > 0:\n    r = r * 10 + n % 10\n    n //= 10\nprint(r)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "break в while",
+"code": "i = 1\nwhile True:\n    if i * {{k:2..5}} > {{n:10..40}}:\n        break\n    i += 1\nprint(i)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "continue в while",
+"code": "i = 0\ns = 0\nwhile i < {{n:6..10}}:\n    i += 1\n    if i % 2 == 0:\n        continue\n    s += i\nprint(s)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "НОД вычитанием",
+"code": "a, b = {{a:2..9}} * 6, {{b:2..9}} * 4\nwhile a != b:\n    if a > b:\n        a -= b\n    else:\n        b -= a\nprint(a)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "НОД Евклида",
+"code": "a, b = {{a:10..60}}, {{b:4..30}}\nwhile b > 0:\n    a, b = b, a % b\nprint(a)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Коллатц: шаги",
+"code": "n = {{n:3..12}}\nk = 0\nwhile n != 1:\n    if n % 2 == 0:\n        n //= 2\n    else:\n        n = 3 * n + 1\n    k += 1\nprint(k)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Копилка",
+"code": "money = 0\nday = 0\nwhile money < {{goal:50..200}}:\n    day += 1\n    money += {{d:7..25}}\nprint(day)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Строка в while",
+"code": "s = ''\nwhile len(s) < {{n:3..7}}:\n    s += '{{c:ab|x|oo|z}}'\nprint(s)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Степень тройки",
+"code": "p = 1\nk = 0\nwhile p <= {{n:10..300}}:\n    p *= 3\n    k += 1\nprint(k)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Минус до нуля",
+"code": "x = {{x:20..60}}\nwhile x >= {{d:4..9}}:\n    x -= {{d:4..9}}\nprint(x)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Остаток через while",
+"code": "a = {{a:20..80}}\nb = {{b:3..9}}\nwhile a >= b:\n    a = a - b\nprint(a)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Частное через while",
+"code": "a = {{a:20..80}}\nb = {{b:3..9}}\nq = 0\nwhile a >= b:\n    a -= b\n    q += 1\nprint(q)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Чётные цифры",
+"code": "n = {{n:1000..99999}}\nk = 0\nwhile n > 0:\n    if n % 10 % 2 == 0:\n        k += 1\n    n //= 10\nprint(k)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Максимальная цифра",
+"code": "n = {{n:1000..99999}}\nm = 0\nwhile n > 0:\n    m = max(m, n % 10)\n    n //= 10\nprint(m)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Две переменные",
+"code": "a, b = {{a:1..5}}, {{b:20..40}}\nwhile a < b:\n    a += {{x:2..4}}\n    b -= {{y:1..3}}\nprint(a, b)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Фибоначчи до предела",
+"code": "a, b = 0, 1\nwhile b < {{n:20..200}}:\n    a, b = b, a + b\nprint(b)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Сколько раз делится на 2",
+"code": "n = {{a:1..7}} * 2 ** {{k:1..6}}\nk = 0\nwhile n % 2 == 0:\n    n //= 2\n    k += 1\nprint(k)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Цифровой корень",
+"code": "n = {{n:100..99999}}\nwhile n >= 10:\n    s = 0\n    while n > 0:\n        s += n % 10\n        n //= 10\n    n = s\nprint(n)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Счётчик и условие",
+"code": "i = {{i:1..3}}\nk = 0\nwhile i < {{n:15..30}}:\n    i += i\n    k += 1\nprint(i, k)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Убывающий шаг",
+"code": "x = {{x:30..60}}\nd = {{d:5..9}}\nwhile d > 0:\n    x -= d\n    d -= 1\nprint(x)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Квадрат больше n",
+"code": "i = 1\nwhile i * i <= {{n:10..99}}:\n    i += 1\nprint(i)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Первая цифра",
+"code": "n = {{n:1000..99999}}\nwhile n >= 10:\n    n //= 10\nprint(n)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Вклад в банке",
+"code": "s = {{s:100..300}}\nyears = 0\nwhile s < {{g:400..900}}:\n    s = s + s // 10\n    years += 1\nprint(years)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Сумма до порога",
+"code": "s = 0\ni = 0\nwhile s <= {{n:20..60}}:\n    i += 1\n    s += i\nprint(i)",
+"tags": [
+"@while"
+]
+},
+{
+"title": "Звёзды в while",
+"code": "k = {{n:2..6}}\nwhile k > 0:\n    print('*', end='')\n    k -= 1",
+"tags": [
+"@while"
+]
 }
 ]

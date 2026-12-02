@@ -14,8 +14,8 @@ from django.utils import timezone
 
 from .autotest import _run_one, outputs_match
 
-TOPICS = [('@io', 'Ввод-вывод и переменные'), ('@cond', 'Условия if / else')]
-TOPIC_SHORT = {'@io': 'ввод-вывод', '@cond': 'if/else'}
+TOPICS = [('@io', 'Ввод-вывод и переменные'), ('@cond', 'Условия if / else'), ('@for', 'Цикл for'), ('@while', 'Цикл while')]
+TOPIC_SHORT = {'@io': 'ввод-вывод', '@cond': 'if/else', '@for': 'for', '@while': 'while'}
 ENTRY_FEE = 0               # вход в игру бесплатный
 MAX_STAKE = 1
 PAYOUT = 1                  # обезвредил — получаешь 1 монету
