@@ -68,63 +68,9 @@
         </div>
     </div>
 
-    <!-- Правая колонка: История решенных задач -->
+    <!-- Правая колонка: смена пароля -->
     <div class="col-md-8">
-        <h4 class="fw-bold mb-4" style="color: #1a1a4b;">
-            <i class="bi bi-clock-history me-2"></i>{% t "История решений" %}
-        </h4>
-
-        <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
-            <ul class="list-group list-group-flush">
-                {% for sub in solved_submissions %}
-                <li class="list-group-item p-4 d-flex justify-content-between align-items-center hover-bg-light transition-all">
-                    <div>
-                        <h6 class="mb-1 fw-bold" style="color: #1a1a4b;">
-                            {{ sub.task.display_title }}
-                            <!-- Бейджик уровня задачи -->
-                            {% if sub.task.level == 'A' %}
-                                <span class="badge bg-success ms-2 px-2" style="font-size: 0.7rem;">{% t "Уровень A" %}</span>
-                            {% elif sub.task.level == 'B' %}
-                                <span class="badge bg-warning text-dark ms-2 px-2" style="font-size: 0.7rem;">{% t "Уровень B" %}</span>
-                            {% else %}
-                                <span class="badge bg-danger ms-2 px-2" style="font-size: 0.7rem;">{% t "Уровень C" %}</span>
-                            {% endif %}
-                        </h6>
-                        <small class="text-muted">{% t "Проверено преподавателем:" %} {{ sub.updated_at|date:"d.m.Y H:i" }}</small>
-                    </div>
-
-                    <div class="text-end">
-                        <!-- Цвет оценки зависит от балла -->
-                        <span class="badge
-                            {% if sub.score >= 8 %}bg-success
-                            {% elif sub.score >= 5 %}bg-warning text-dark
-                            {% else %}bg-danger{% endif %}
-                            fs-6 px-3 py-2 rounded-pill shadow-sm">
-                            {{ sub.score }} / 10
-                        </span>
-                        {% if sub.teacher_comment %}
-                            <div class="mt-3 p-3 bg-light border-start border-4 border-info rounded-end">
-                                <small class="fw-bold text-info"><i class="bi bi-chat-left-text me-1"></i> {% t "Комментарий преподавателя:" %}</small>
-                                <p class="mb-0 mt-1 small text-muted">{{ sub.teacher_comment }}</p>
-                            </div>
-                        {% endif %}
-                    </div>
-                </li>
-                {% empty %}
-                <li class="list-group-item p-5 text-center text-muted">
-                    <div class="fs-1 mb-3">📭</div>
-                    <h5>{% t "Вы пока не решили ни одной задачи" %}</h5>
-                    <p class="small mb-4">{% t "После того как преподаватель проверит ваш код, результаты появятся здесь." %}</p>
-                    <a href="{% url 'all_tasks' %}" class="btn btn-primary rounded-pill px-4">
-                        {% t "Перейти к задачам" %}
-                    </a>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-    </div>
-
-    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mt-4" id="password" style="max-width: 560px;">
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white" id="password" style="max-width: 560px;">
         <h5 class="fw-bold mb-1" style="color:#1a1a4b;">🔐 {% t "Смена пароля" %}</h5>
         <p class="small text-muted mb-3">{% t "Ваш логин" %}: <b>{{ request.user.username }}</b> — {% t "его поменять нельзя. Забыли пароль? Попросите учителя сбросить его." %}</p>
         <form method="post" action="{% url 'profile_password' %}" autocomplete="off">{% csrf_token %}
@@ -135,6 +81,7 @@
             <div class="small text-muted mb-3">{% t "Не короче 8 символов, не только цифры и не похож на логин." %}</div>
             <button class="btn btn-pifagor-green rounded-pill px-4">{% t "Сменить пароль" %}</button>
         </form>
+    </div>
     </div>
 
 </div>
