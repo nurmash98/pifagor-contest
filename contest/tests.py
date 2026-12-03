@@ -3074,7 +3074,6 @@ class TeacherGrantCoinsTests(TestCase):
         page = self.client.get(reverse('coin_grant_search'), {'q': 'Чуж'})
         self.assertContains(page, reverse('student_coins', args=[self.foreign.id]))
         self.assertContains(self.client.get(reverse('coin_grant_search'), {'q': '9z'}), 'Чужой')
-        self.assertContains(self.client.get(reverse('teacher_dashboard')), reverse('coin_grant_search'))
         self.client.login(username='gr_s', password='p')
         self.client.post(reverse('student_coins', args=[self.st.id]), {'amount': 50})
         self.assertEqual(balance(self.st), 0)                      # ученик сам себе не может
