@@ -409,6 +409,7 @@ def task_detail(request, task_id):
     """Детальная страница задачи и ручная отправка на проверку преподавателю.
     Преподаватель тоже может открыть любую задачу — но только для просмотра,
     без формы отправки решения (у него нет своих посылок)."""
+    from .aihint_views import state as aihint_state
     task = get_object_or_404(Task, id=task_id)
     student = Student.objects.filter(user=request.user).first()
     if task.hidden and student is not None:
@@ -495,6 +496,7 @@ def task_detail(request, task_id):
         'task': task,
         'submission': submission,
         'first_failed': first_failed,
+        'ai_hint': aihint_state(student) if (submission and first_failed and not getattr(request, 'active_exam_attempt', None)) else None,
         'input_kind': _input_kind(task),
         'open_help': _open_input_help(first_failed),
         'attempts': submission.attempts.all(),

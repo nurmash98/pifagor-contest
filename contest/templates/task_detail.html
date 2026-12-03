@@ -114,6 +114,7 @@
         {% else %}
         <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column">
             {% include 'autotest_block.html' with sub=submission ff=first_failed %}
+            {% if ai_hint %}{% include 'ai_hint_box.html' %}{% endif %}
 
             {% include 'input_help.html' %}
 

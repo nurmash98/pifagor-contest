@@ -208,7 +208,7 @@ def ai_hint(task, student, code, fail, lang='ru'):
     ck = f'hint:ai:{h}'
     got = cache.get(ck)
     if got:
-        return got, None
+        return got, 'cached'                 # тот же код уже разбирали — повторно не платим
     day_key = f'hint:ai:n:{student.id}:{task.id}'
     if (cache.get(day_key) or 0) >= AI_PER_DAY:
         return None, 'limit'

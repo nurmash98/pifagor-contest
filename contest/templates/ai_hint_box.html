@@ -1,0 +1,45 @@
+{% load ui_i18n static %}
+<div class="ai-hint mb-3" id="ai-hint">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button type="button" class="btn btn-sm rounded-pill px-3 ai-hint-btn" id="ai-hint-btn" data-url="{% url 'task_ai_hint' task.id %}">🤖 {% t "Попросить подсказку" %}</button>
+        <span class="small text-muted" id="ai-hint-price">{% if ai_hint.free %}{% t "Сегодня первая подсказка — бесплатно" %}{% else %}{% t "Подсказка стоит" %} 1 <img src="{% static 'icons/coin-64.png' %}" alt="" style="width:14px;height:14px;vertical-align:-2px">{% endif %}</span>
+    </div>
+    <div class="ai-hint-text mt-2" id="ai-hint-text" style="display:none"></div>
+</div>
+<style>
+    .ai-hint-btn { background: linear-gradient(90deg, #6c5ce7, #a29bfe); color: #fff; border: 0; font-weight: 700; }
+    .ai-hint-btn:disabled { opacity: .6; }
+    .ai-hint-text { background: rgba(108,92,231,.08); border-left: 4px solid #6c5ce7; border-radius: 10px; padding: 10px 14px; white-space: pre-wrap; line-height: 1.5; }
+    [data-bs-theme="dark"] .ai-hint-text { background: rgba(162,155,254,.12); }
+</style>
+<script>
+(function () {
+    var btn = document.getElementById('ai-hint-btn'), box = document.getElementById('ai-hint-text'), price = document.getElementById('ai-hint-price');
+    var ERR = {
+        off: '{% t "ИИ-подсказки сейчас недоступны." %}',
+        exam: '{% t "На СОР, СОЧ и олимпиадах подсказки отключены." %}',
+        nosub: '{% t "Сначала отправьте своё решение — ИИ посмотрит, где ошибка." %}',
+        solved: '{% t "Все тесты уже пройдены — подсказка не нужна!" %}',
+        money: '{% t "Не хватает монет: подсказка стоит 1 монету." %}',
+        limit: '{% t "По этой задаче подсказки на сегодня закончились (3 в день). Подумайте сами или спросите учителя." %}',
+        nocode: '{% t "Код пустой." %}',
+        fail: '{% t "ИИ сейчас не отвечает — монеты не списаны. Попробуйте чуть позже." %}'
+    };
+    function esc(x) { var d = document.createElement('div'); d.textContent = x; return d.innerHTML; }
+    btn.addEventListener('click', function () {
+        var m = document.cookie.match(/csrftoken=([^;]+)/);
+        btn.disabled = true; box.style.display = 'block'; box.textContent = '🤖 {% t "Думаю над вашим кодом…" %}';
+        fetch(btn.getAttribute('data-url'), {method: 'POST', headers: {'X-CSRFToken': m ? m[1] : ''}, credentials: 'same-origin'})
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.error) { box.textContent = ERR[d.error] || ERR.fail; return; }
+                box.innerHTML = '🤖 <b>{% t "Подсказка:" %}</b><br>' + esc(d.text).replace(/`([^`]+)`/g, '<code>$1</code>');
+                price.innerHTML = '{% t "Следующая подсказка стоит" %} 1 <img src="{% static 'icons/coin-64.png' %}" alt="" style="width:14px;height:14px;vertical-align:-2px">' +
+                    (d.paid === 'coin' ? ' · −1 {% t "списано" %}' : '');
+                var chip = document.querySelector('.coin-chip .coin-num'); if (chip && d.balance !== undefined) { chip.textContent = d.balance; }
+            })
+            .catch(function () { box.textContent = ERR.fail; })
+            .finally(function () { btn.disabled = false; });
+    });
+})();
+</script>
