@@ -38,6 +38,7 @@ def _save_form(request, game):
     game.minutes = _int(request.POST.get('minutes'), 40, 5, 90)
     topics = [t for t in request.POST.getlist('topics') if t in cg.TOPIC_LABELS]
     game.topics = ','.join(topics or list(cg.TOPIC_LABELS))
+    game.levels = ''.join(c for c in 'ABC' if c in request.POST.getlist('levels')) or 'ABC'
     mine = {c for c, _ in _my_classes(request.user)}
     game.set_classes({c for c in request.POST.getlist('classes') if c in mine})
     name = 'Империя' if game.variant == 'empire' else 'Битва за остров'
@@ -58,7 +59,7 @@ def manage(request):
         messages.success(request, 'Игра создана. Ученики могут входить, потом нажмите «Начать игру».')
         return redirect('island_control', game_id=game.id)
     return render(request, 'island_manage.html', {
-        'games': _my_games(request.user).prefetch_related('players'), 'topics': cg.TOPICS,
+        'games': _my_games(request.user).prefetch_related('players'), 'topics': cg.TOPICS, 'level_choices': [('A', 'лёгкие'), ('B', 'средние'), ('C', 'сложные')],
         'classes': _my_classes(request.user), 'tags': Tag.visible(), 'max_teams': island.MAX_TEAMS,
         'max_exits': island.MAX_EXITS, 'prizes': island.PRIZES, 'mvp_bonus': island.MVP_BONUS,
         'empire': emp,

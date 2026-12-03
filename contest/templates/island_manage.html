@@ -93,6 +93,12 @@
             <input type="checkbox" class="btn-check" name="topics" id="t-{{ forloop.counter }}" value="{{ key }}" checked>
             <label class="btn btn-outline-primary btn-sm mb-1" for="t-{{ forloop.counter }}">{{ label }}</label>
             {% endfor %}</div>
+        <div class="col-md-5"><label class="form-label small fw-semibold d-block">Уровень задач на код <span class="text-muted fw-normal">— можно несколько</span></label>
+            {% for lv, hint in level_choices %}
+            <input type="checkbox" class="btn-check" name="levels" id="lv-{{ lv }}" value="{{ lv }}" checked>
+            <label class="btn btn-outline-success btn-sm mb-1 px-3" for="lv-{{ lv }}" title="{{ hint }}"><b>{{ lv }}</b> · {{ hint }}</label>
+            {% endfor %}
+            <div class="form-text">Обычно: лес — A, крепость — B, чужая крепость — C. Если выбрать, например, только A, все задачи будут уровня A.</div></div>
         <div class="col-12"><label class="form-label small fw-semibold d-block">Темы задач на код (лес и крепости) <span class="text-muted fw-normal">— если не выбрать, берутся задачи из всех тем</span></label>
             <div style="max-height: 150px; overflow-y: auto;" class="border rounded-3 p-2">
             {% for tag in tags %}

@@ -4148,6 +4148,26 @@ class IslandGameTests(TestCase):
         self.game = island.start(self.game, random.Random(2))
         return island
 
+    def test_teacher_chooses_task_levels(self):
+        import random
+        from . import island
+        tag = self.game.tags.first()
+        b, c = make_task('Код B', 'B', tag), make_task('Код C', 'C', tag)
+        self._run()
+        p = self.game.players.first()
+        rng = random.Random(1)
+        self.assertEqual(island._pick_task(self.game, p, 4, rng), c.id)                 # по умолчанию ABC: крепость врага — C
+        self.game.levels = 'A'
+        self.assertEqual({island._pick_task(self.game, p, lv, rng) for lv in (2, 3, 4)}, {self.code_task.id})
+        self.game.levels = 'AB'
+        self.assertEqual(island._pick_task(self.game, p, 4, rng), b.id)                 # C нельзя — ближайший B
+        self.client.force_login(self.tu)
+        self.assertContains(self.client.get(reverse('island_manage')), 'name="levels"')
+        self.client.post(reverse('island_manage'), {'variant': 'island', 'mode': 'teams', 'teams_count': 2, 'minutes': 30,
+                                                     'classes': ['7A'], 'levels': ['B', 'C']})
+        from .models import IslandGame
+        self.assertEqual(IslandGame.objects.order_by('-id').first().levels, 'BC')
+
     def test_switch_language_in_game_without_reload(self):
         self._run()
         st = self.sts[0]

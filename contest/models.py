@@ -1092,6 +1092,7 @@ class IslandGame(models.Model):
     minutes = models.PositiveSmallIntegerField(default=40, verbose_name='Минут')
     topics = models.CharField(max_length=100, default='@io,@cond', verbose_name='Темы «что выведет код»')
     tags = models.ManyToManyField(Tag, blank=True, related_name='island_games', verbose_name='Темы задач на код')
+    levels = models.CharField(max_length=3, default='ABC', verbose_name='Уровни задач на код')   # 'A', 'AB', 'ABC' …
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='lobby')
     # Карта: {'w': 26, 'h': 19, 'rows': ['~~..', ...]}; символы: ~ вода, . трава, f лес, F крепость
     map = models.JSONField(default=dict, blank=True)

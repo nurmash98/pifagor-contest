@@ -405,8 +405,11 @@ def _pick_task(game, player, level, rng):
     tag_ids = list(game.tags.values_list('id', flat=True))
     if tag_ids:
         qs = qs.filter(tags__in=tag_ids).distinct()
+    allowed = [c for c in 'ABC' if c in (getattr(game, 'levels', '') or 'ABC')] or ['A', 'B', 'C']
     want = LEVELS[level]
-    for letters in ([want], ['A', 'B', 'C']):               # нет задач нужного уровня — берём любой
+    if want not in allowed:                                  # учитель выбрал уровни — берём ближайший разрешённый
+        want = min(allowed, key=lambda c: abs(ord(c) - ord(want)))
+    for letters in ([want], allowed):                        # нет задач нужного уровня — любой из выбранных
         ids = list(qs.filter(level__in=letters).values_list('id', flat=True))
         fresh = [i for i in ids if i not in (player.used_tasks or [])]
         if fresh or ids:
