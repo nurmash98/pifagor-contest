@@ -52,6 +52,7 @@ urlpatterns = [
     path('profile/', views.profile_view, name='profile'),
     path('profile/avatar/', views.profile_avatar, name='profile_avatar'),
     path('profile/banner/', views.profile_banner, name='profile_banner'),
+    path('profile/password/', views.profile_password, name='profile_password'),
     path('republic-day/', views.republic_day, name='republic_day'),
     path('challenge/<str:key>/', views.challenge, name='challenge'),
     path('challenge/<str:key>/pick/', views.challenge_pick, name='challenge_pick'),

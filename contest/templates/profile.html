@@ -124,6 +124,19 @@
         </div>
     </div>
 
+    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mt-4" id="password" style="max-width: 560px;">
+        <h5 class="fw-bold mb-1" style="color:#1a1a4b;">🔐 {% t "Смена пароля" %}</h5>
+        <p class="small text-muted mb-3">{% t "Ваш логин" %}: <b>{{ request.user.username }}</b> — {% t "его поменять нельзя. Забыли пароль? Попросите учителя сбросить его." %}</p>
+        <form method="post" action="{% url 'profile_password' %}" autocomplete="off">{% csrf_token %}
+            <input type="text" name="username" value="{{ request.user.username }}" autocomplete="username" hidden readonly>
+            <input type="password" name="old_password" class="form-control rounded-3 mb-2" placeholder="{% t "Текущий пароль" %}" autocomplete="current-password" required>
+            <input type="password" name="new_password1" class="form-control rounded-3 mb-2" placeholder="{% t "Новый пароль" %}" autocomplete="new-password" minlength="8" required>
+            <input type="password" name="new_password2" class="form-control rounded-3 mb-2" placeholder="{% t "Повторите новый пароль" %}" autocomplete="new-password" minlength="8" required>
+            <div class="small text-muted mb-3">{% t "Не короче 8 символов, не только цифры и не похож на логин." %}</div>
+            <button class="btn btn-pifagor-green rounded-pill px-4">{% t "Сменить пароль" %}</button>
+        </form>
+    </div>
+
 </div>
 
 <style>

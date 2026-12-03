@@ -7,6 +7,7 @@ from urllib.parse import quote, urlencode
 
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum, Count, Q, Case, When, Value, IntegerField, F, Prefetch
@@ -599,6 +600,44 @@ def profile_view(request):
         'new_badges': new_badges,
     }
     return render(request, 'profile.html', context)
+
+
+@login_required
+@require_POST
+def profile_password(request):
+    """Ученик сам меняет пароль: нужен старый пароль; логин менять нельзя (его меняет только учитель)."""
+    from django.contrib.auth import update_session_auth_hash
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    student = get_object_or_404(Student, user=request.user)
+    fail_key = f'pwchange_fail:{request.user.id}'
+    old = request.POST.get('old_password') or ''
+    new1, new2 = request.POST.get('new_password1') or '', request.POST.get('new_password2') or ''
+    if cache.get(fail_key, 0) >= 5:
+        messages.error(request, 'Слишком много неверных попыток. Попробуйте через 10 минут.')
+    elif not request.user.check_password(old):
+        cache.set(fail_key, cache.get(fail_key, 0) + 1, 600)
+        messages.error(request, 'Текущий пароль введён неверно.')
+    elif new1 != new2:
+        messages.error(request, 'Новые пароли не совпадают.')
+    elif new1 == old:
+        messages.error(request, 'Новый пароль должен отличаться от старого.')
+    else:
+        try:
+            validate_password(new1, request.user)
+        except ValidationError as e:
+            ru = {'password_too_short': 'Пароль слишком короткий — нужно не меньше 8 символов.',
+                  'password_too_common': 'Этот пароль слишком простой и популярный — придумайте другой.',
+                  'password_entirely_numeric': 'Пароль не может состоять только из цифр — добавьте буквы.',
+                  'password_too_similar': 'Пароль слишком похож на ваш логин или имя.'}
+            messages.error(request, ' '.join(ru.get(x.code, x.messages[0]) for x in e.error_list))
+        else:
+            request.user.set_password(new1)
+            request.user.save(update_fields=['password'])
+            update_session_auth_hash(request, request.user)      # остаться в системе на этом устройстве
+            cache.delete(fail_key)
+            messages.success(request, 'Пароль изменён. Запомните его — логин остаётся прежним: ' + request.user.username)
+    return redirect(reverse('profile') + '#password')
 
 
 @login_required
