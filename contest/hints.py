@@ -225,7 +225,19 @@ def ai_cached(task, code, lang):
     return (got or {}).get('kk' if lang == 'kk' else 'ru')
 
 
-def ai_hint(task, student, code, fail, lang='ru'):
+def _log_call(student, task, source, cached=False, ok=True, usage=None):
+    try:
+        from .models import AiCall
+        usage = usage or {}
+        AiCall.objects.create(student=student, task=task, source=source, model='' if cached else AI_MODEL, cached=cached, ok=ok,
+                              input_tokens=int(usage.get('input_tokens') or 0) + int(usage.get('cache_read_input_tokens') or 0)
+                              + int(usage.get('cache_creation_input_tokens') or 0),
+                              output_tokens=int(usage.get('output_tokens') or 0))
+    except Exception:                       # аналитика не должна ломать подсказку
+        pass
+
+
+def ai_hint(task, student, code, fail, lang='ru', source='task'):
     """Текст подсказки от Claude или (None, причина)."""
     key = os.environ.get('ANTHROPIC_API_KEY')
     if not key:
@@ -235,6 +247,7 @@ def ai_hint(task, student, code, fail, lang='ru'):
     ck = ai_cache_key(task, code)
     got = ai_cached(task, code, lang)
     if got:
+        _log_call(student, task, source, cached=True)
         return got, 'cached'                 # тот же код уже разбирали (на любом языке) — повторно не платим
     day_key = f'hint:ai:n:{student.id}:{task.id}'
     if (cache.get(day_key) or 0) >= AI_PER_DAY:
@@ -259,6 +272,7 @@ def ai_hint(task, student, code, fail, lang='ru'):
         with urllib.request.urlopen(req, timeout=20) as r:
             data = json.loads(r.read().decode())
         text = ''.join(b.get('text', '') for b in data.get('content', []) if b.get('type') == 'text').strip()
+        _log_call(student, task, source, ok=bool(text), usage=data.get('usage'))
     except Exception as e:
         import logging
         detail = ''
@@ -268,6 +282,7 @@ def ai_hint(task, student, code, fail, lang='ru'):
             except Exception:
                 pass
         logging.getLogger('contest.hints').warning('AI hint failed (model=%s): %r %s', AI_MODEL, e, detail)
+        _log_call(student, task, source, ok=False)
         return None, 'fail'
     if not text:
         import logging
@@ -331,7 +346,7 @@ def build(task, student, level, ctx, pay, lang='ru'):
                     student=student, task=task, ctx=ctx).values_list('level', flat=True)))
                 out['pay_now'] = apply_pct(pay, out['pct'])
                 return out
-        text, err = ai_hint(task, student, latest_code(student, task), last_fail(student, task, lang), lang)
+        text, err = ai_hint(task, student, latest_code(student, task), last_fail(student, task, lang), lang, source='room')
         out['ai'] = text
         out['ai_err'] = err
         if company and text and not already:

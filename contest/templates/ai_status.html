@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}ИИ-подсказки — аналитика{% endblock %}
+
+{% block content %}
+<style>
+    .ai-card { border: 0; border-radius: 20px; background: var(--bs-body-bg); box-shadow: 0 4px 16px rgba(26,26,75,.09); padding: 20px; margin-bottom: 18px; }
+    .ai-kpi { border-radius: 16px; padding: 14px 16px; background: rgba(99,102,241,.08); height: 100%; }
+    .ai-kpi .v { font-size: 26px; font-weight: 800; line-height: 1.1; }
+    .ai-kpi .l { font-size: 12px; color: #6b7280; }
+    .ai-table td, .ai-table th { padding: 8px 10px; vertical-align: middle; }
+    .ai-table th { font-size: 12px; color: #6b7280; font-weight: 600; }
+    .ai-cur { background: rgba(34,197,94,.12); font-weight: 700; }
+    .ai-bars { display: flex; align-items: flex-end; gap: 6px; height: 140px; }
+    .ai-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+    .ai-bar .s { width: 100%; border-radius: 6px 6px 0 0; }
+    .ai-bar .s1 { background: #6366f1; }
+    .ai-bar .s2 { background: #c7d2fe; border-radius: 0; }
+    .ai-bar small { font-size: 10px; color: #6b7280; margin-top: 4px; }
+    .ai-bar b { font-size: 10px; }
+</style>
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <h3 class="fw-bold mb-0">🤖 ИИ-подсказки: расходы и аналитика</h3>
+</div>
+
+<div class="ai-card">
+    <h6 class="fw-bold mb-2">Состояние</h6>
+    <table class="ai-table">
+        {% for a, b in status_rows %}<tr><td><b>{{ a }}</b></td><td>{{ b|safe }}</td></tr>{% endfor %}
+    </table>
+</div>
+
+{% with r=rows.2 %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="ai-kpi"><div class="v">${{ r.usd|floatformat:3 }}</div><div class="l">потрачено за 30 дней · ≈ {{ r.kzt|floatformat:0|intcomma }} ₸</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ai-kpi"><div class="v">{{ r.paid_calls }}</div><div class="l">запросов к Claude за 30 дней</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ai-kpi"><div class="v">{{ r.cached }}</div><div class="l">ответов из кэша (бесплатно)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="ai-kpi"><div class="v">{{ r.students }}</div><div class="l">учеников пользовались</div></div></div>
+</div>
+{% endwith %}
+
+<div class="ai-card">
+    <h6 class="fw-bold mb-2">По периодам</h6>
+    <div class="table-responsive">
+    <table class="table ai-table mb-1">
+        <thead><tr><th>Период</th><th>Запросов к Claude</th><th>Из кэша</th><th>Ошибок</th><th>Токены (вход / выход)</th><th>Расход</th><th>Подсказок на задачах<br>(бесплатных)</th><th>Монет получено</th><th>ИИ в Компании/Офисе</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+        <tr>
+            <td><b>{{ r.label }}</b></td>
+            <td>{{ r.paid_calls }}</td><td>{{ r.cached }}</td><td>{{ r.fails }}</td>
+            <td>{{ r.inp|intcomma }} / {{ r.out|intcomma }}</td>
+            <td><b>${{ r.usd|floatformat:3 }}</b><br><small class="text-muted">≈ {{ r.kzt|floatformat:0|intcomma }} ₸</small></td>
+            <td>{{ r.task_hints }} ({{ r.free_hints }})</td>
+            <td>{{ r.coins }}</td>
+            <td>{{ r.room_hints }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <div class="small text-muted">
+        Подробный учёт токенов ведётся{% if logging_since %} с {{ logging_since|date:"d.m.Y H:i" }}{% else %} с сегодняшнего обновления{% endif %}.
+        Колонки «Подсказок на задачах», «Монет» и «ИИ в Компании» считаются и за прошлое время.
+        Курс: 1 $ ≈ {{ usd_kzt }} ₸.
+    </div>
+</div>
+
+<div class="ai-card">
+    <h6 class="fw-bold mb-1">Какая модель дешевле</h6>
+    <div class="small text-muted mb-2">
+        Средняя подсказка: <b>{{ avg_in|intcomma }}</b> токенов на вход (условие + код + тест) и <b>{{ avg_out|intcomma }}</b> на выход (ответ RU + KK).
+        {% if measured %}Посчитано по {{ measured }} реальным запросам.{% else %}Пока это оценка — после первых запросов здесь будут реальные цифры.{% endif %}
+    </div>
+    <div class="table-responsive">
+    <table class="table ai-table mb-1">
+        <thead><tr><th>Модель</th><th>Цена за 1 млн токенов<br>(вход / выход)</th><th>1 подсказка</th><th>1000 подсказок</th><th>Ваш месяц ({{ month_calls }} запр.)</th></tr></thead>
+        <tbody>
+        {% for m in models %}
+        <tr class="{% if m.current %}ai-cur{% endif %}">
+            <td>{{ m.name }}{% if m.current %} ✅ <small>сейчас</small>{% endif %}</td>
+            <td>${{ m.pi|floatformat:2 }} / ${{ m.po|floatformat:2 }}</td>
+            <td>${{ m.one_usd|floatformat:5 }}<br><small class="text-muted">≈ {{ m.one_kzt|floatformat:2 }} ₸</small></td>
+            <td>${{ m.k_usd|floatformat:2 }}<br><small class="text-muted">≈ {{ m.k_kzt|floatformat:0|intcomma }} ₸</small></td>
+            <td>${{ m.month_usd|floatformat:3 }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <div class="small text-muted">Цены — с сайта Anthropic (platform.claude.com), октябрь 2026. Haiku 5.5 — самая дешёвая и уже используется.</div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="ai-card h-100">
+            <h6 class="fw-bold mb-3">Запросы за 14 дней <small class="text-muted fw-normal">· <span style="color:#6366f1">■</span> к Claude · <span style="color:#a5b4fc">■</span> из кэша</small></h6>
+            <div class="ai-bars">
+                {% for d in days %}
+                <div class="ai-bar" title="{{ d.day }}: {{ d.calls }} к Claude, {{ d.cached }} из кэша">
+                    <b>{% if d.calls or d.cached %}{{ d.calls|add:d.cached }}{% endif %}</b>
+                    <div class="s s2" style="height:{{ d.h2 }}%"></div>
+                    <div class="s s1" style="height:{{ d.h1 }}%"></div>
+                    <small>{{ d.day }}</small>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="ai-card h-100">
+            <h6 class="fw-bold mb-2">Чаще всего просят (30 дней)</h6>
+            {% if top %}
+            <table class="table ai-table mb-0">
+                <thead><tr><th>Ученик</th><th>Всего</th><th>К Claude</th></tr></thead>
+                {% for t in top %}<tr><td>{{ t.student__full_name }} <small class="text-muted">{{ t.student__school_class }}</small></td><td>{{ t.n }}</td><td>{{ t.real }}</td></tr>{% endfor %}
+            </table>
+            <div class="small text-muted mt-2">На задачах: {{ by_source.task|default:0 }} · в Компании/Офисе: {{ by_source.room|default:0 }}</div>
+            {% else %}
+            <div class="text-muted small">Пока нет данных — появятся после первых подсказок.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

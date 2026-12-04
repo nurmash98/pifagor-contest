@@ -94,3 +94,36 @@ class BilingualHintTests(TestCase):
             self.assertEqual(hints.ai_hint(task, st, 'print(1)', None, 'kk'), ('int() тексеріңіз.', 'cached'))   # перевод без запроса
         self.assertEqual(len(calls), 1)
         self.assertEqual(hints._split_langs('просто текст'), {'ru': 'просто текст', 'kk': 'просто текст'})
+
+
+class AIAnalyticsTests(TestCase):
+    def test_calls_logged_and_page_shows_costs(self):
+        import io, json
+        from . import hints
+        from .models import AiCall
+        cache.clear()
+        u = User.objects.create_user('c', password='p')
+        st = Student.objects.create(user=u, full_name='Ученик Аналитика', school_class='7A')
+        task = Task.objects.create(title='T', level='A', description='d', test_cases=[{'input': '1', 'output': '1'}])
+        class Resp(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        def fake(req, timeout=0):
+            return Resp(json.dumps({'content': [{'type': 'text', 'text': '[RU]\nа\n[KK]\nә'}],
+                                    'usage': {'input_tokens': 1000, 'output_tokens': 400}}).encode())
+        with mock.patch.dict(os.environ, {'ANTHROPIC_API_KEY': ''}), mock.patch('contest.hints.urllib.request.urlopen', side_effect=fake):
+            os.environ['ANTHROPIC_API_KEY'] = 'k'
+            hints.ai_hint(task, st, 'print(1)', None, 'ru')
+            hints.ai_hint(task, st, 'print(1)', None, 'kk')          # из кэша
+            os.environ['ANTHROPIC_API_KEY'] = ''
+            self.assertEqual(AiCall.objects.filter(cached=False).count(), 1)
+            self.assertEqual(AiCall.objects.filter(cached=True).count(), 1)
+            c = AiCall.objects.get(cached=False)
+            self.assertEqual((c.input_tokens, c.output_tokens), (1000, 400))
+            a = User.objects.create_superuser('a2', 'a@x.kz', 'p')
+            self.client.force_login(a)
+            page = self.client.get('/teacher/ai-status/').content.decode()
+        self.assertIn('Какая модель дешевле', page)
+        self.assertIn('Sonnet 5.5', page)
+        self.assertIn('Ученик Аналитика', page)
+        self.assertIn('$0.00030', page)          # 1000*0.10 + 400*0.50 за млн = $0.0003 (Haiku 5.5)

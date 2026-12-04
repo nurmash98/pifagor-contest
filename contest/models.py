@@ -749,6 +749,23 @@ class CompanyLedger(models.Model):
         indexes = [models.Index(fields=['student', 'kind'])]
 
 
+class AiCall(models.Model):
+    """Один вызов ИИ-подсказки — для аналитики расходов (/teacher/ai-status/)."""
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+    student = models.ForeignKey('Student', null=True, blank=True, on_delete=models.SET_NULL)
+    task = models.ForeignKey('Task', null=True, blank=True, on_delete=models.SET_NULL)
+    source = models.CharField(max_length=8, default='task')          # task | room
+    model = models.CharField(max_length=40, blank=True, default='')
+    cached = models.BooleanField(default=False)                       # ответ из кэша — Claude не вызывали
+    ok = models.BooleanField(default=True)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "Вызов ИИ"
+        verbose_name_plural = "Вызовы ИИ"
+
+
 class HintUse(models.Model):
     """Платная подсказка (разбор кода / ИИ), открытая учеником в «Компании» или «Офисе» — снижает зарплату за задачу.
     ctx: 'room:<id>' или 'office:<дата>'. Один уровень на задачу оплачивается один раз."""
