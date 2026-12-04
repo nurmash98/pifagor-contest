@@ -152,6 +152,10 @@ def try_match(student):
     Допустимая разница рейтингов растёт, пока игрок ждёт: 100 + 10 за каждую секунду."""
     now = timezone.now()
     with transaction.atomic():
+        from django.db import connection
+        if connection.vendor == 'postgresql':      # подбор соперника — по одному: иначе двое ищущих блокируют друг друга (deadlock)
+            with connection.cursor() as cur:
+                cur.execute('SELECT pg_advisory_xact_lock(%s)', [770011])
         DuelQueueEntry.objects.filter(joined_at__lt=now - QUEUE_TTL).delete()
         mine = DuelQueueEntry.objects.select_for_update().filter(student=student).first()
         if mine is None:

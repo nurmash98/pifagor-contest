@@ -65,9 +65,9 @@ class AIHintTests(TestCase):
 
 class AIStatusTests(TestCase):
     def test_only_admin(self):
-        u = User.objects.create_user('t', password='p', is_staff=True)
+        u = User.objects.create_user('t', password='p')
         self.client.force_login(u)
-        self.assertEqual(self.client.get('/teacher/ai-status/').status_code, 404)
+        self.assertEqual(self.client.get('/teacher/ai-status/').status_code, 404)        # ученику нельзя
         a = User.objects.create_superuser('a', 'a@x.kz', 'p')
         self.client.force_login(a)
         with mock.patch.dict(os.environ, {'ANTHROPIC_API_KEY': ''}):

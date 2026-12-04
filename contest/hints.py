@@ -232,7 +232,15 @@ def ai_hint(task, student, code, fail, lang='ru'):
         with urllib.request.urlopen(req, timeout=20) as r:
             data = json.loads(r.read().decode())
         text = ''.join(b.get('text', '') for b in data.get('content', []) if b.get('type') == 'text').strip()
-    except Exception:
+    except Exception as e:
+        import logging
+        detail = ''
+        if hasattr(e, 'read'):
+            try:
+                detail = e.read().decode()[:300]
+            except Exception:
+                pass
+        logging.getLogger('contest.hints').warning('AI hint failed (model=%s): %r %s', AI_MODEL, e, detail)
         return None, 'fail'
     if not text:
         return None, 'fail'

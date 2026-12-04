@@ -65,12 +65,12 @@ def task_ai_hint(request, task_id):
 
 
 def ai_status(request):
-    """Только для админа: найден ли ключ ИИ и отвечает ли Claude (сам ключ не показываем)."""
+    """Для учителей и админа: найден ли ключ ИИ и отвечает ли Claude (сам ключ не показываем)."""
     import json, os, urllib.error, urllib.request
     from django.http import Http404, HttpResponse
     from django.utils.html import escape
     from .hints import AI_MODEL
-    if not (request.user.is_authenticated and request.user.is_superuser):
+    if not (request.user.is_authenticated and request.user.is_staff):
         raise Http404
     key = os.environ.get('ANTHROPIC_API_KEY', '')
     rows = [('Ключ найден', '✅ да (…' + escape(key[-4:]) + ')' if key else '❌ нет — сайт не видит ANTHROPIC_API_KEY'),
