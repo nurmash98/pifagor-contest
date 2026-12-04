@@ -152,14 +152,15 @@ def setup(game, players, rng):
 
 
 def recount(game, cells=None):
-    """Очки команд заново по клеткам: клетка 1, город 5, своя столица ещё +5."""
+    """Очки команд заново по клеткам: трава 1, лес 2, город 5, своя столица ещё +5."""
     cells = cells if cells is not None else list(game.cells.all())
     from .island import terrain
     scores = {t: 0 for t in (game.empire or {}).get('teams', {})}
     owner = {}
     for c in cells:
         owner[(c.x, c.y)] = c.team
-        scores[str(c.team)] = scores.get(str(c.team), 0) + (CITY_PTS if terrain(game, c.x, c.y) == CITY else 1)
+        kind = terrain(game, c.x, c.y)
+        scores[str(c.team)] = scores.get(str(c.team), 0) + (CITY_PTS if kind == CITY else 2 if kind == FOREST else 1)
     for pos, t in capitals(game).items():
         if owner.get(pos) == t:
             scores[str(t)] = scores.get(str(t), 0) + CAPITAL_PTS
@@ -184,7 +185,7 @@ def move_rule(game, player, x, y, owner, now=None):
     if city:
         return {'level': CITY_LEVEL, 'points': CITY_PTS, 'enemy': owner is not None, 'city': True}
     level = (2 if kind == FOREST else 1) + (1 if owner is not None else 0)
-    return {'level': level, 'points': 1, 'enemy': owner is not None, 'city': False}
+    return {'level': level, 'points': 2 if kind == FOREST else 1, 'enemy': owner is not None, 'city': False}
 
 
 def capture(game, player, ch):
