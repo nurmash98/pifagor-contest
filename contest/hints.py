@@ -20,6 +20,13 @@ from django.core.cache import cache
 
 COST = {3: 10, 4: 20}          # % зарплаты за задачу
 COST_CAP = 50                  # больше половины зарплаты подсказки не съедают
+COMPANY_AI_PRICE = 5000        # «Компания Пифагор»: ИИ-подсказка — 5 000 ₸ со счёта сотрудника (а не % от зарплаты)
+
+
+def _cost(level, ctx):
+    if level == 4 and str(ctx).startswith('room:'):
+        return 0                   # в «Компании» ИИ оплачивается деньгами со счёта, не процентом
+    return COST.get(level, 0)
 AI_MODEL = os.environ.get('HINT_AI_MODEL', 'claude-haiku-5-5')
 AI_PER_DAY = 3                 # ИИ-подсказок на одну задачу в день (защита от лишних расходов)
 
@@ -34,7 +41,7 @@ def max_level():
 
 def used_pct(student_id, task_id, ctx):
     from .models import HintUse
-    pct = sum(COST.get(l, 0) for l in HintUse.objects.filter(student_id=student_id, task_id=task_id, ctx=ctx)
+    pct = sum(_cost(l, ctx) for l in HintUse.objects.filter(student_id=student_id, task_id=task_id, ctx=ctx)
               .values_list('level', flat=True))
     return min(COST_CAP, pct)
 
@@ -47,7 +54,7 @@ def pct_map(ctx, student_ids=None):
         q = q.filter(student_id__in=list(student_ids))
     out = {}
     for sid, tid, lvl in q.values_list('student_id', 'task_id', 'level'):
-        out[(sid, tid)] = min(COST_CAP, out.get((sid, tid), 0) + COST.get(lvl, 0))
+        out[(sid, tid)] = min(COST_CAP, out.get((sid, tid), 0) + _cost(lvl, ctx))
     return out
 
 
@@ -311,9 +318,32 @@ def build(task, student, level, ctx, pay, lang='ru'):
     elif level == 3:
         out['issues'] = analyze(latest_code(student, task), task, lang)
     else:
+        company = str(ctx).startswith('room:')
+        already = HintUse.objects.filter(student=student, task=task, ctx=ctx, level=4).exists()
+        if company and not already:                      # «Компания»: 5 000 ₸ со счёта — проверяем заранее
+            from .room import company as co_of, wallet
+            from .models import StudyRoom
+            room = StudyRoom.objects.filter(id=int(str(ctx).split(':')[1])).first()
+            sal = co_of(room).get(student.id, {}).get('salary', 0) if room and not room.top_awarded else 0
+            if wallet(student.id) + sal < COMPANY_AI_PRICE:
+                out.update(ai=None, ai_err='money', price=COMPANY_AI_PRICE)
+                out.update(pct=used_pct(student.id, task.id, ctx), paid=sorted(HintUse.objects.filter(
+                    student=student, task=task, ctx=ctx).values_list('level', flat=True)))
+                out['pay_now'] = apply_pct(pay, out['pct'])
+                return out
         text, err = ai_hint(task, student, latest_code(student, task), last_fail(student, task, lang), lang)
         out['ai'] = text
         out['ai_err'] = err
+        if company and text and not already:
+            from .models import CompanyLedger
+            from django.utils import timezone as tz
+            _, made = HintUse.objects.get_or_create(student=student, task=task, ctx=ctx, level=4)
+            if made:
+                CompanyLedger.objects.create(student=student, room_id=int(str(ctx).split(':')[1]), amount=-COMPANY_AI_PRICE,
+                                             kind='aihint', note=f'🤖 ИИ-подсказка: {task.title}'[:120],
+                                             key=f'aihint:{ctx}:{task.id}')
+                out['charged'] = COMPANY_AI_PRICE
+        out['price'] = COMPANY_AI_PRICE if company else None
     useful = (level == 3 and out['issues']) or (level == 4 and out.get('ai'))
     if useful and level in COST:
         HintUse.objects.get_or_create(student=student, task=task, ctx=ctx, level=level)

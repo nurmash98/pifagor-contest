@@ -5650,6 +5650,33 @@ class StudyRoomTests(TestCase):
         sub.status, sub.is_graded, sub.score = 'DONE', True, 10; sub.save()
         self.assertEqual(rm.company(room, fresh=True)[a.id]['salary'], 9000)      # 10 000 − 10%
 
+    def test_company_ai_hint_costs_5000_from_account(self):
+        import os
+        from unittest import mock
+        from .models import CompanyLedger, HintUse
+        from . import room as rm
+        t = Task.objects.create(title='Сумма', level='A', description='d', input_example='2 3', output_example='5',
+                                test_cases=[{'input': '2 3', 'output': '5'}])
+        room = self._post_open([t], [t])
+        a = self.sts[0]
+        act = reverse('room_act', args=[room.id])
+        self.client.force_login(a.user)
+        self.client.get(reverse('room_play', args=[room.id]))
+        self.client.post(act, {'a': 'take'})
+        Submission.objects.create(student=a, task=t, status='TODO', code='print(5)')
+        with mock.patch.dict(os.environ, {'ANTHROPIC_API_KEY': 'k'}), \
+                mock.patch('contest.hints.ai_hint', return_value=('Проверь ввод.', None)):
+            d = self.client.post(act, {'a': 'hint', 'level': 4}).json()
+            self.assertEqual((d['ai'], d['ai_err']), (None, 'money'))                     # на счёте 0
+            CompanyLedger.objects.create(student=a, amount=7000, kind='salary', key='x')
+            d = self.client.post(act, {'a': 'hint', 'level': 4}).json()
+            self.assertEqual((d['ai'], d['charged'], d['pct']), ('Проверь ввод.', 5000, 0))   # зарплата за задачу не режется
+            self.assertEqual(rm.wallet(a.id), 2000)
+            d = self.client.post(act, {'a': 'hint', 'level': 4}).json()                       # повторно — бесплатно
+            self.assertNotIn('charged', d)
+        self.assertEqual(rm.wallet(a.id), 2000)
+        self.assertEqual(HintUse.objects.filter(level=4).count(), 1)
+
     def test_code_analysis_rules(self):
         from .hints import analyze
         t = Task(input_example='7\n2', output_example='3', description='d')

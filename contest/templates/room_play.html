@@ -1382,14 +1382,14 @@
         if (act === 'hlv') { askHint(+b.getAttribute('data-t'), +b.getAttribute('data-l'), chatOut, b.hasAttribute('data-ok')); }
     });
     // ---------------------------------------------------------------- подсказки (ассистент и кнопка «💡» над задачей)
-    var HMAX = {{ hint_max|default:3 }}, HCOST = {3: 10, 4: 20}, hintLv = {}, hintPaid = {}, hintPay = {};
+    var HMAX = {{ hint_max|default:3 }}, HCOST = {3: 10, 4: 20}, hintLv = {}, hintPaid = {}, hintPay = {}, AI_PRICE = 5000;
     var chatOut = function (html) { botSayHtml(html); };
     function hintLevels(tid, cur) {
         var h = '<div class="hlv">';
         for (var l = 1; l <= HMAX; l++) {
             var paid = (hintPaid[tid] || []).indexOf(l) >= 0;
             h += '<button type="button" data-act="hlv" data-t="' + tid + '" data-l="' + l + '" class="' + (l === cur ? 'on' : '') + '">' +
-                 ['', '💡', '🧪', '🔍', '🤖'][l] + ' ' + esc(TXT['h_l' + l]) + ' <small>' + (HCOST[l] ? (paid ? '✓' : '−' + HCOST[l] + '%') : esc(TXT.h_free)) + '</small></button>';
+                 ['', '💡', '🧪', '🔍', '🤖'][l] + ' ' + esc(TXT['h_l' + l]) + ' <small>' + (HCOST[l] ? (paid ? '✓' : (l === 4 && !OFFICE ? '−' + money(AI_PRICE) : '−' + HCOST[l] + '%')) : esc(TXT.h_free)) + '</small></button>';
         }
         return h + '</div>';
     }
@@ -1413,7 +1413,7 @@
             h = d.issues && d.issues.length ? '🔍 <b>' + esc(TXT.h_issues) + '</b><ul class="hiss">' + d.issues.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
                                              : esc(TXT.h_no_issues);
         } else {
-            h = d.ai ? '🤖 <b>' + esc(TXT.h_ai) + '</b><br>' + esc(d.ai).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>') : esc(TXT['h_ai_' + (d.ai_err || 'fail')] || TXT.h_ai_fail);
+            h = d.ai ? '🤖 <b>' + esc(TXT.h_ai) + '</b><br>' + esc(d.ai).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>') : esc((TXT['h_ai_' + (d.ai_err || 'fail')] || TXT.h_ai_fail).replace('{m}', money(d.price || AI_PRICE)));
         }
         if (d.pct) { h += '<div class="hx-l">💰 ' + esc(TXT.h_pay_now) + ' ' + money(d.pay_now) + ' (−' + d.pct + '%)</div>'; }
         return h;
@@ -1422,7 +1422,7 @@
         if (!tid) { out(esc(TXT.h_open_first)); return; }
         hintLv[tid] = level;
         if (HCOST[level] && (hintPaid[tid] || []).indexOf(level) < 0 && !ok) {
-            out('<div class="hconf">💰 ' + esc(TXT.h_confirm.replace('{p}', HCOST[level])) + '<button type="button" data-act="hlv" data-t="' + tid + '" data-l="' + level + '" data-ok="1">' + esc(TXT.h_yes) + '</button></div>' + hintLevels(tid, level));
+            out('<div class="hconf">💰 ' + esc(level === 4 && !OFFICE ? TXT.h_confirm_m.replace('{m}', money(AI_PRICE)) : TXT.h_confirm.replace('{p}', HCOST[level])) + '<button type="button" data-act="hlv" data-t="' + tid + '" data-l="' + level + '" data-ok="1">' + esc(TXT.h_yes) + '</button></div>' + hintLevels(tid, level));
             return;
         }
         if (level === 4) { out('🤖 ' + esc(TXT.h_wait)); }
@@ -1430,7 +1430,7 @@
             if (d.error) { out(esc(d.error === 'no_task' ? (OFFICE ? TXT.h_open_first : TXT.go_boss) : (TXT[d.error] || d.error))); return; }
             hintPaid[d.task] = d.paid || []; hintPay[d.task] = d.pay; HMAX = d.max || HMAX;
             out(hintBody(d) + hintLevels(d.task, d.level));
-            if (d.pct && !OFFICE) { poll(true); }
+            if ((d.pct || d.charged) && !OFFICE) { poll(true); }
         });
     }
     var drawerOut = function (html) { var box = $('d-hint'); box.innerHTML = html; box.style.display = 'block'; box.scrollTop = 0; };
