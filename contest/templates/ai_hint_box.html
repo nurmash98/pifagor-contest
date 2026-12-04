@@ -4,7 +4,7 @@
         <button type="button" class="btn btn-sm rounded-pill px-3 ai-hint-btn" id="ai-hint-btn" data-url="{% url 'task_ai_hint' task.id %}">🤖 {% t "Попросить подсказку" %}</button>
         <span class="small text-muted" id="ai-hint-price">{% if ai_hint.free %}{% t "Сегодня первая подсказка — бесплатно" %}{% else %}{% t "Подсказка стоит" %} 1 <img src="{% static 'icons/coin-64.png' %}" alt="" style="width:14px;height:14px;vertical-align:-2px">{% endif %}</span>
     </div>
-    <div class="ai-hint-text mt-2" id="ai-hint-text" style="display:none"></div>
+    <div class="ai-hint-text mt-2" id="ai-hint-text"{% if not ai_hint.last %} style="display:none"{% endif %}>{% if ai_hint.last %}🤖 <b>{% t "Подсказка:" %}</b><br>{{ ai_hint.last }}{% endif %}</div>
 </div>
 <style>
     .ai-hint-btn { background: linear-gradient(90deg, #6c5ce7, #a29bfe); color: #fff; border: 0; font-weight: 700; }

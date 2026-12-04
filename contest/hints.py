@@ -193,8 +193,29 @@ AI_SYSTEM = (
     "Ты — ассистент учителя информатики в школе. Ученик 5–11 класса решает задачу на Python и застрял. "
     "Дай ОДНУ короткую подсказку (2–4 предложения), которая подтолкнёт к решению. "
     "НЕЛЬЗЯ писать готовое решение или исправленный код целиком; можно показать одну строку-пример или указать номер строки с ошибкой. "
-    "Пиши просто и дружелюбно, без markdown-заголовков. Язык ответа: {lang}."
+    "Пиши просто и дружелюбно, без markdown-заголовков. "
+    "Напиши одну и ту же подсказку на двух языках строго в таком виде:\n[RU]\n<подсказка на русском>\n[KK]\n<та же подсказка на казахском>"
 )
+
+
+def _split_langs(text):
+    """«[RU] … [KK] …» → {'ru': …, 'kk': …}. Если модель не соблюла формат — один текст для обоих языков."""
+    import re
+    m = re.search(r'\[RU\]\s*(.*?)\s*\[KK\]\s*(.*)', text, re.S | re.I)
+    if m and m.group(1).strip() and m.group(2).strip():
+        return {'ru': m.group(1).strip(), 'kk': m.group(2).strip()}
+    clean = re.sub(r'\[(RU|KK)\]\s*', '', text, flags=re.I).strip()
+    return {'ru': clean, 'kk': clean}
+
+
+def ai_cache_key(task, code):
+    return 'hint:ai2:' + hashlib.sha1(f'{task.id}|{code}'.encode()).hexdigest()
+
+
+def ai_cached(task, code, lang):
+    """Уже готовая подсказка к этому коду (на нужном языке) — без запроса к ИИ."""
+    got = cache.get(ai_cache_key(task, code or ''))
+    return (got or {}).get('kk' if lang == 'kk' else 'ru')
 
 
 def ai_hint(task, student, code, fail, lang='ru'):
@@ -204,11 +225,10 @@ def ai_hint(task, student, code, fail, lang='ru'):
         return None, 'off'
     if not (code or '').strip():
         return None, 'nocode'
-    h = hashlib.sha1(f'{task.id}|{lang}|{code}'.encode()).hexdigest()
-    ck = f'hint:ai:{h}'
-    got = cache.get(ck)
+    ck = ai_cache_key(task, code)
+    got = ai_cached(task, code, lang)
     if got:
-        return got, 'cached'                 # тот же код уже разбирали — повторно не платим
+        return got, 'cached'                 # тот же код уже разбирали (на любом языке) — повторно не платим
     day_key = f'hint:ai:n:{student.id}:{task.id}'
     if (cache.get(day_key) or 0) >= AI_PER_DAY:
         return None, 'limit'
@@ -223,7 +243,7 @@ def ai_hint(task, student, code, fail, lang='ru'):
                      f'Ошибка: {fail.get("error") or "неверный ответ"}.')
     body = json.dumps({
         'model': AI_MODEL, 'max_tokens': 1200,
-        'system': AI_SYSTEM.format(lang='казахский' if lang == 'kk' else 'русский'),
+        'system': AI_SYSTEM,
         'messages': [{'role': 'user', 'content': '\n\n'.join(parts)}],
     }).encode()
     req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=body, method='POST', headers={
@@ -247,7 +267,9 @@ def ai_hint(task, student, code, fail, lang='ru'):
         logging.getLogger('contest.hints').warning('AI hint empty (model=%s lang=%s): stop=%s blocks=%s', AI_MODEL, lang,
                                                    data.get('stop_reason'), [b.get('type') for b in data.get('content', [])])
         return None, 'fail'
-    cache.set(ck, text, 7 * 24 * 3600)
+    both = _split_langs(text)
+    cache.set(ck, both, 7 * 24 * 3600)
+    text = both['kk' if lang == 'kk' else 'ru']
     cache.set(day_key, (cache.get(day_key) or 0) + 1, 24 * 3600)
     return text, None
 

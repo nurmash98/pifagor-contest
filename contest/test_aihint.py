@@ -72,3 +72,25 @@ class AIStatusTests(TestCase):
         self.client.force_login(a)
         with mock.patch.dict(os.environ, {'ANTHROPIC_API_KEY': ''}):
             self.assertContains(self.client.get('/teacher/ai-status/'), 'не видит')
+
+
+class BilingualHintTests(TestCase):
+    def test_one_request_gives_both_languages(self):
+        import io, json
+        from . import hints
+        cache.clear()
+        u = User.objects.create_user('b', password='p')
+        st = Student.objects.create(user=u, full_name='Б', school_class='7A')
+        task = Task.objects.create(title='T', level='A', description='d', test_cases=[{'input': '1', 'output': '1'}])
+        calls = []
+        class Resp(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        def fake(req, timeout=0):
+            calls.append(1)
+            return Resp(json.dumps({'content': [{'type': 'text', 'text': '[RU]\nПроверь int().\n[KK]\nint() тексеріңіз.'}]}).encode())
+        with mock.patch.dict(os.environ, {'ANTHROPIC_API_KEY': 'k'}), mock.patch('contest.hints.urllib.request.urlopen', side_effect=fake):
+            self.assertEqual(hints.ai_hint(task, st, 'print(1)', None, 'ru'), ('Проверь int().', None))
+            self.assertEqual(hints.ai_hint(task, st, 'print(1)', None, 'kk'), ('int() тексеріңіз.', 'cached'))   # перевод без запроса
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(hints._split_langs('просто текст'), {'ru': 'просто текст', 'kk': 'просто текст'})

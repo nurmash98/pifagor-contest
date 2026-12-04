@@ -497,7 +497,7 @@ def task_detail(request, task_id):
         'task': task,
         'submission': submission,
         'first_failed': first_failed,
-        'ai_hint': aihint_state(student) if (submission and first_failed and not getattr(request, 'active_exam_attempt', None)) else None,
+        'ai_hint': aihint_state(student, task, submission.code, _get_content_lang(request)) if (submission and first_failed and not getattr(request, 'active_exam_attempt', None)) else None,
         'input_kind': _input_kind(task),
         'open_help': _open_input_help(first_failed),
         'attempts': submission.attempts.all(),

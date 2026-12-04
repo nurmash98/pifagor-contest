@@ -18,12 +18,15 @@ def _free_key(day=None):
     return f'aihint-free:{(day or timezone.localdate()).isoformat()}'
 
 
-def state(student):
-    """Для страницы задачи: включено ли, осталась ли бесплатная на сегодня, баланс."""
+def state(student, task=None, code=None, lang='ru'):
+    """Для страницы задачи: включено ли, осталась ли бесплатная на сегодня; готовая подсказка к текущему коду
+    (на языке страницы — при смене языка показывается перевод без нового запроса)."""
+    from .hints import ai_cached
     if student is None or not ai_enabled():
         return None
     free = not CoinTransaction.objects.filter(student=student, key=_free_key()).exists()
-    return {'free': free, 'price': PRICE, 'per_day': AI_PER_DAY}
+    last = ai_cached(task, code, lang) if task is not None and code else None
+    return {'free': free, 'price': PRICE, 'per_day': AI_PER_DAY, 'last': last}
 
 
 @login_required
@@ -42,8 +45,8 @@ def task_ai_hint(request, task_id):
         return JsonResponse({'error': 'nosub'})
     if sub.autotest_total and sub.autotest_passed >= sub.autotest_total:
         return JsonResponse({'error': 'solved'})
-    lang = request.session.get('content_lang') or request.COOKIES.get('content_lang') or 'ru'
-    lang = 'kk' if lang == 'kk' else 'ru'
+    from .views import _get_content_lang
+    lang = 'kk' if _get_content_lang(request) == 'kk' else 'ru'
     free = not CoinTransaction.objects.filter(student=st, key=_free_key()).exists()
     if not free and coins.balance(st) < PRICE:
         return JsonResponse({'error': 'money', 'price': PRICE})
