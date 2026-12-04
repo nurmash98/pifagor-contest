@@ -5498,7 +5498,8 @@ class StudyRoomTests(TestCase):
         room = self._post_open(self.tasks[:1], self.tasks[:1])
         a = self.sts[0]
         self.client.force_login(a.user)
-        self.client.get(reverse('room_play', args=[room.id]))
+        html = self.client.get(reverse('room_play', args=[room.id])).content.decode()
+        self.assertIn('id="coffee-buy"', html)
         self.client.post(reverse('room_act', args=[room.id]), {'a': 'take'})
         Submission.objects.create(student=a, task=self.tasks[0], status='TODO', autotest_passed=1, autotest_total=3,
                                   last_submitted_at=timezone.now())
