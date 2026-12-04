@@ -222,7 +222,7 @@ def ai_hint(task, student, code, fail, lang='ru'):
                      f'Вывод ученика: {fail.get("actual", "")[:200]!r}. Ожидалось: {fail.get("expected", "")[:200]!r}. '
                      f'Ошибка: {fail.get("error") or "неверный ответ"}.')
     body = json.dumps({
-        'model': AI_MODEL, 'max_tokens': 300,
+        'model': AI_MODEL, 'max_tokens': 1200,
         'system': AI_SYSTEM.format(lang='казахский' if lang == 'kk' else 'русский'),
         'messages': [{'role': 'user', 'content': '\n\n'.join(parts)}],
     }).encode()
@@ -243,6 +243,9 @@ def ai_hint(task, student, code, fail, lang='ru'):
         logging.getLogger('contest.hints').warning('AI hint failed (model=%s): %r %s', AI_MODEL, e, detail)
         return None, 'fail'
     if not text:
+        import logging
+        logging.getLogger('contest.hints').warning('AI hint empty (model=%s lang=%s): stop=%s blocks=%s', AI_MODEL, lang,
+                                                   data.get('stop_reason'), [b.get('type') for b in data.get('content', [])])
         return None, 'fail'
     cache.set(ck, text, 7 * 24 * 3600)
     cache.set(day_key, (cache.get(day_key) or 0) + 1, 24 * 3600)
