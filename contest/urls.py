@@ -200,4 +200,5 @@ urlpatterns = [
     path('news/comment/<int:comment_id>/delete/', news_views.news_comment_delete, name='news_comment_delete'),
     path('news/<int:post_id>/img/<int:ver>.webp', news_views.news_image, name='news_image'),
     path('tasks/<int:task_id>/ai-hint/', aihint_views.task_ai_hint, name='task_ai_hint'),
+    path('teacher/ai-status/', aihint_views.ai_status, name='ai_status'),
 ]

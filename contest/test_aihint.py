@@ -61,3 +61,14 @@ class AIHintTests(TestCase):
         Task.objects.filter(id=self.task.id).update(hidden=False)
         Submission.objects.filter(task=self.task).update(autotest_passed=1)
         self.assertEqual(self.client.post(self.url).json()['error'], 'solved')
+
+
+class AIStatusTests(TestCase):
+    def test_only_admin(self):
+        u = User.objects.create_user('t', password='p', is_staff=True)
+        self.client.force_login(u)
+        self.assertEqual(self.client.get('/teacher/ai-status/').status_code, 404)
+        a = User.objects.create_superuser('a', 'a@x.kz', 'p')
+        self.client.force_login(a)
+        with mock.patch.dict(os.environ, {'ANTHROPIC_API_KEY': ''}):
+            self.assertContains(self.client.get('/teacher/ai-status/'), 'не видит')
