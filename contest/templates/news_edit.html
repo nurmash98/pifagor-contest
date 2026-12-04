@@ -9,7 +9,7 @@
         <input name="title" class="form-control rounded-3 mb-3" maxlength="200" required value="{{ title }}" placeholder="Например: 7A заняли 1 место на олимпиаде!">
         <label class="form-label fw-semibold small">{% t "Текст" %}</label>
         <textarea name="body" class="form-control rounded-3 mb-1" rows="10" required placeholder="Ссылки станут кликабельными, пустая строка — новый абзац.">{{ body }}</textarea>
-        <div class="small text-muted mb-3">Ссылки станут кликабельными, пустая строка — новый абзац.</div>
+        <div class="small text-muted mb-3">Ссылки станут кликабельными, пустая строка — новый абзац.<br>👤 Чтобы показать ученика с аватаром и баннером, напишите <code>@[Фамилия Имя]</code>, например <code>@[Железный Михаил]</code>.</div>
         <label class="form-label fw-semibold small">{% t "Картинка" %} <span class="text-muted fw-normal">(необязательно, JPG/PNG/WEBP до 8 МБ)</span></label>
         <input type="file" name="image" accept="image/*" class="form-control rounded-3 mb-2">
         {% if post.image %}<label class="form-check small mb-3"><input type="checkbox" class="form-check-input" name="remove_image" value="1"> убрать текущую картинку</label>{% endif %}

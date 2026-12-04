@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load ui_i18n static %}
+{% load ui_i18n static news_tags %}
 {% block title %}{{ post.title }} - Pifagor Contest{% endblock %}
 {% block content %}
 <style>
@@ -7,6 +7,9 @@
     .news-card { border-radius: 18px; overflow: hidden; }
     .news-card img.cover { width: 100%; display: block; }
     .news-body { line-height: 1.6; font-size: 1.05rem; }
+    .news-mention { display:inline-flex; align-items:center; gap:7px; vertical-align:middle; padding:3px 10px 3px 3px; margin:2px 0; border-radius:999px; background:rgba(148,163,184,.14); border:1px solid rgba(148,163,184,.3); line-height:1.2; }
+    .news-mention .pf-avatar { flex:0 0 auto; }
+    .news-mention .nm-cl { font-size:.75em; color:#64748b; font-weight:600; }
     .like-btn { border: 1px solid rgba(225,29,72,.35); background: transparent; color: #e11d48; border-radius: 999px; padding: 4px 14px; font-weight: 700; cursor: pointer; }
     .like-btn.on { background: #e11d48; color: #fff; }
     .like-btn .heart { display: inline-block; transition: transform .2s; } .like-btn.pop .heart { transform: scale(1.5); }
@@ -22,7 +25,7 @@
         <div class="p-4">
             <h3 class="fw-bold mb-1">{{ post.title }}</h3>
             <div class="text-muted small mb-3">{{ post.author_name }} · {{ post.created_at|date:"d.m.Y H:i" }}</div>
-            <div class="news-body">{{ post.body|urlize|linebreaks }}</div>
+            <div class="news-body">{% news_body post.body %}</div>
             <div class="d-flex align-items-center gap-2 mt-3">
                 <button type="button" class="like-btn{% if post.liked %} on{% endif %}" data-url="{% url 'news_like' post.id %}"><span class="heart">❤</span> <span class="n">{{ post.n_likes }}</span></button>
                 <span class="text-muted small">💬 {{ comments|length }}</span>

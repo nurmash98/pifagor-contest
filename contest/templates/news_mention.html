@@ -1,0 +1,1 @@
+{% load badge_tags %}<span class="news-mention{% if st.name_banner %} has-b{% endif %}">{% student_avatar solved 30 False uid st.avatar %}<span class="nm-name">{% if st.name_banner %}{% student_name st True %}{% else %}<b>{{ st.full_name }}</b>{% endif %}</span>{% if st.school_class %}<span class="nm-cl">{{ st.school_class }}</span>{% endif %}</span>

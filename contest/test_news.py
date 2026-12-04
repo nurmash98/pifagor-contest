@@ -43,3 +43,20 @@ class NewsTests(TestCase):
         self.assertIn('bg-danger rounded-circle', self.client.get('/').content.decode())
         self.client.get(reverse('news_list'))
         self.assertFalse(unseen_news(self.u))
+
+
+class NewsMentionTests(TestCase):
+    def test_mention_renders_avatar_and_banner(self):
+        from django.contrib.auth.models import User
+        from django.template import Context, Template
+        from .models import Student
+        u = User.objects.create_user('mz', password='x')
+        Student.objects.create(user=u, full_name='Михаил Железный', school_class='6A', name_banner='fire')
+        out = Template('{% load news_tags %}{% news_body b %}').render(Context({'b': 'Победил @[Железный Михаил]!\n\nИ @[Нет Такого] <script>'}))
+        self.assertIn('news-mention', out)
+        self.assertIn('b-fire', out)
+        self.assertIn('pf-avatar', out)
+        self.assertIn('6A', out)
+        self.assertIn('<b>Нет Такого</b>', out)
+        self.assertNotIn('<script>', out)
+        self.assertNotIn('@[', out)
