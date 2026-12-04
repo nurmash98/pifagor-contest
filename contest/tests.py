@@ -989,13 +989,14 @@ class DuelTests(TestCase):
         self.assertEqual(SiteSettings.get().duels_mode, 'testers')     # внутреннее имя режима «по классам»
         self.client.login(username='da', password='pw12345')
         self.assertEqual(self.client.get(reverse('duels')).status_code, 200)
-        self.assertIn('Дуэли', self.client.get(reverse('all_tasks')).content.decode())
+        self.assertIn(f'href="{reverse("codegames")}"', self.client.get(reverse('all_tasks')).content.decode())   # дуэли — внутри «Игры»
+        self.assertIn(reverse('duels'), self.client.get(reverse('codegames')).content.decode())
         s = SiteSettings.get(); s.set_duel_classes([]); s.save()       # преподаватель закрыл класс
         r = self.client.get(reverse('duels'))
         self.assertRedirects(r, reverse('all_tasks'))
         self.client.post(reverse('duels_find'))
         self.assertEqual(DuelQueueEntry.objects.count(), 0)
-        self.assertNotIn('Дуэли', self.client.get(reverse('all_tasks')).content.decode())
+        self.assertNotIn(f'href="{reverse("codegames")}"', self.client.get(reverse('all_tasks')).content.decode())
 
     def test_all_mode_opens_for_everyone(self):
         from .models import SiteSettings
@@ -1053,7 +1054,8 @@ class DuelsTeacherViewTests(TestCase):
         su = User.objects.create_user('sv', password='x')
         Student.objects.create(user=su, full_name='Обычный', school_class='7F')
         self.client.login(username='tv', password='x')
-        self.assertIn('/duels/', self.client.get(reverse('all_tasks')).content.decode())
+        self.assertIn(reverse('games_hub'), self.client.get(reverse('all_tasks')).content.decode())   # «Игры» в меню
+        self.assertIn('/duels/', self.client.get(reverse('games_hub')).content.decode())             # дуэли — внутри
         page = self.client.get(reverse('duels')).content.decode()
         self.assertIn('Для преподавателя', page)
         self.assertIn('Параллели', page)
@@ -1189,7 +1191,7 @@ class DuelsAdminOnlyTests(TestCase):
     def test_other_teacher_sees_page_but_cannot_switch_global_mode(self):
         from .models import SiteSettings
         self.client.login(username='other', password='x')
-        self.assertIn('/duels/', self.client.get(reverse('all_tasks')).content.decode())
+        self.assertIn('/duels/', self.client.get(reverse('games_hub')).content.decode())
         self.assertEqual(self.client.get(reverse('duels')).status_code, 200)
         self.client.post(reverse('duels_toggle'))
         self.assertEqual(SiteSettings.get().duels_mode, 'testers')            # общий режим не переключился
@@ -1198,7 +1200,7 @@ class DuelsAdminOnlyTests(TestCase):
     def test_admin_teacher_sees_and_controls(self):
         from .models import SiteSettings
         self.client.login(username='boss', password='x')
-        self.assertIn('/duels/', self.client.get(reverse('all_tasks')).content.decode())
+        self.assertIn('/duels/', self.client.get(reverse('games_hub')).content.decode())
         self.assertEqual(self.client.get(reverse('duels')).status_code, 200)
         self.assertNotIn('Дуэли:', self.client.get(reverse('teacher_dashboard')).content.decode())   # кнопки в кабинете больше нет
         self.assertIn('Включить дуэли', self.client.get(reverse('duels')).content.decode())        # переключатель — на странице «Дуэли»
@@ -1352,7 +1354,7 @@ class DuelsClassAccessTests(TestCase):
         self.assertTrue(duels.visible_to(self.s7))
         self.assertFalse(duels.visible_to(self.s8))
         self.client.login(username='a7', password='x')
-        self.assertIn('/duels/', self.client.get(reverse('all_tasks')).content.decode())
+        self.assertIn('/duels/', self.client.get(reverse('codegames')).content.decode())
         self.assertEqual(self.client.get(reverse('duels')).status_code, 200)
 
     def test_close_class(self):
