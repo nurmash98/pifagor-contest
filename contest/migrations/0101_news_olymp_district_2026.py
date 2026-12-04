@@ -50,6 +50,8 @@ def forwards(apps, schema_editor):
     t = Teacher.objects.filter(Q(full_name__icontains='Омарбек') | Q(full_name__icontains='Nurmash')
                                | Q(user__username__icontains='nurmash')).select_related('user').first()
     author = t.user if t else User.objects.filter(is_superuser=True).order_by('id').first()
+    if author is None:          # пустая база (тесты, новая установка) — новость не нужна
+        return
     NewsPost.objects.create(title=TITLE, body=BODY, author=author, comments_open=True)
     print(f'  [новости] опубликовано, автор: {author.username if author else "—"}')
     try:
