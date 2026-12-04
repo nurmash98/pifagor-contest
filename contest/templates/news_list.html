@@ -29,10 +29,10 @@
         {% if p.image %}<a href="{% url 'news_detail' p.id %}"><img class="cover" src="{% url 'news_image' p.id p.image_ver %}" alt="" loading="lazy"></a>{% endif %}
         <div class="p-4">
             {% if p.pinned %}<span class="badge bg-warning text-dark pin mb-2">📌 {% t "Закреплено" %}</span>{% endif %}
-            <h4 class="mb-1"><a class="news-title" href="{% url 'news_detail' p.id %}">{{ p.title }}</a></h4>
+            <h4 class="mb-1"><a class="news-title" href="{% url 'news_detail' p.id %}">{{ p.show_title }}</a></h4>
             <div class="text-muted small mb-3">{{ p.author_name }} · {{ p.created_at|date:"d.m.Y H:i" }}</div>
-            <div class="news-body{% if p.body|length > 600 %} clip{% endif %}">{% news_body p.body %}</div>
-            {% if p.body|length > 600 %}<a href="{% url 'news_detail' p.id %}" class="small fw-semibold">{% t "Читать полностью" %} →</a>{% endif %}
+            <div class="news-body{% if p.show_body|length > 600 %} clip{% endif %}">{% news_body p.show_body %}</div>
+            {% if p.show_body|length > 600 %}<a href="{% url 'news_detail' p.id %}" class="small fw-semibold">{% t "Читать полностью" %} →</a>{% endif %}
             <div class="d-flex align-items-center gap-2 mt-3">
                 <button type="button" class="like-btn{% if p.liked %} on{% endif %}" data-url="{% url 'news_like' p.id %}"><span class="heart">❤</span> <span class="n">{{ p.n_likes }}</span></button>
                 <a href="{% url 'news_detail' p.id %}#comments" class="btn btn-sm btn-outline-secondary rounded-pill px-3">💬 {{ p.n_comments }}</a>

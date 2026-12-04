@@ -5,11 +5,15 @@
 <div class="card border-0 shadow-sm rounded-4 p-4 bg-white" style="max-width:760px;margin:0 auto">
     <h4 class="fw-bold mb-3">📰 {% if post.id %}{% t "Изменить новость" %}{% else %}{% t "Новая новость" %}{% endif %}</h4>
     <form method="post" enctype="multipart/form-data">{% csrf_token %}
-        <label class="form-label fw-semibold small">{% t "Заголовок" %}</label>
-        <input name="title" class="form-control rounded-3 mb-3" maxlength="200" required value="{{ title }}" placeholder="Например: 7A заняли 1 место на олимпиаде!">
-        <label class="form-label fw-semibold small">{% t "Текст" %}</label>
-        <textarea name="body" class="form-control rounded-3 mb-1" rows="10" required placeholder="Ссылки станут кликабельными, пустая строка — новый абзац.">{{ body }}</textarea>
-        <div class="small text-muted mb-3">Ссылки станут кликабельными, пустая строка — новый абзац.<br>👤 Чтобы показать ученика с аватаром и баннером, напишите <code>@[Фамилия Имя]</code>, например <code>@[Железный Михаил]</code>.</div>
+        <label class="form-label fw-semibold small">🇷🇺 {% t "Заголовок" %} (рус.)</label>
+        <input name="title" class="form-control rounded-3 mb-3" maxlength="200" value="{{ title }}" placeholder="Например: 7A заняли 1 место на олимпиаде!">
+        <label class="form-label fw-semibold small">🇷🇺 {% t "Текст" %} (рус.)</label>
+        <textarea name="body" class="form-control rounded-3 mb-3" rows="10" placeholder="Ссылки станут кликабельными, пустая строка — новый абзац.">{{ body }}</textarea>
+        <label class="form-label fw-semibold small">🇰🇿 Тақырып (қаз.)</label>
+        <input name="title_kk" class="form-control rounded-3 mb-3" maxlength="200" value="{{ title_kk }}">
+        <label class="form-label fw-semibold small">🇰🇿 Мәтін (қаз.)</label>
+        <textarea name="body_kk" class="form-control rounded-3 mb-1" rows="10">{{ body_kk }}</textarea>
+        <div class="small text-muted mb-3">Можно заполнить один язык или оба: на казахском сайте показывается казахский текст, на русском — русский. Ссылки станут кликабельными, пустая строка — новый абзац.<br>👤 Чтобы показать ученика с аватаром и баннером, напишите <code>@[Фамилия Имя]</code>, например <code>@[Железный Михаил]</code>.</div>
         <label class="form-label fw-semibold small">{% t "Картинка" %} <span class="text-muted fw-normal">(необязательно, JPG/PNG/WEBP до 8 МБ)</span></label>
         <input type="file" name="image" accept="image/*" class="form-control rounded-3 mb-2">
         {% if post.image %}<label class="form-check small mb-3"><input type="checkbox" class="form-check-input" name="remove_image" value="1"> убрать текущую картинку</label>{% endif %}

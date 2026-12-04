@@ -24,6 +24,10 @@ def _posts(request):
                       liked=Exists(NewsLike.objects.filter(post=OuterRef('pk'), user=request.user))))
 
 
+def _lang(request):
+    return 'kk' if request.session.get('content_lang') == 'kk' else 'ru'
+
+
 def _author_name(user):
     if user is None:
         return ''
@@ -40,7 +44,9 @@ def _can_edit(user, post):
 @login_required
 def news_list(request):
     page = Paginator(_posts(request), 10).get_page(request.GET.get('page'))
+    lang = _lang(request)
     for p in page:
+        p.localize(lang)
         p.author_name = _author_name(p.author)
         p.can_edit = _can_edit(request.user, p)
     cache.set(f'news:seen:{request.user.id}', NewsPost.objects.order_by('-id').values_list('id', flat=True).first() or 0, None)
@@ -52,6 +58,7 @@ def news_detail(request, post_id):
     post = _posts(request).filter(id=post_id).first()
     if post is None:
         raise Http404
+    post.localize(_lang(request))
     post.author_name = _author_name(post.author)
     post.can_edit = _can_edit(request.user, post)
     comments = list(post.comments.select_related('user', 'user__student'))
@@ -130,11 +137,15 @@ def news_edit(request, post_id=None):
             return redirect('news_list')
         title = (request.POST.get('title') or '').strip()[:200]
         body = (request.POST.get('body') or '').strip()
-        if not title or not body:
-            messages.error(request, 'Заполните заголовок и текст.')
-            return render(request, 'news_edit.html', {'post': post, 'title': title, 'body': body})
+        title_kk = (request.POST.get('title_kk') or '').strip()[:200]
+        body_kk = (request.POST.get('body_kk') or '').strip()
+        form = {'post': post, 'title': title, 'body': body, 'title_kk': title_kk, 'body_kk': body_kk}
+        if not (title or title_kk) or not (body or body_kk):
+            messages.error(request, 'Заполните заголовок и текст хотя бы на одном языке.')
+            return render(request, 'news_edit.html', form)
         post = post or NewsPost(author=request.user)
-        post.title, post.body = title, body
+        post.title, post.body = title or title_kk, body or body_kk
+        post.title_kk, post.body_kk = title_kk, body_kk
         post.pinned = bool(request.POST.get('pinned'))
         post.comments_open = not request.POST.get('comments_closed')
         if request.FILES.get('image'):
@@ -143,14 +154,15 @@ def news_edit(request, post_id=None):
                 post.image_ver += 1
             except ValueError as e:
                 messages.error(request, str(e))
-                return render(request, 'news_edit.html', {'post': post, 'title': title, 'body': body})
+                return render(request, 'news_edit.html', form)
         elif request.POST.get('remove_image'):
             post.image, post.image_ver = None, post.image_ver + 1
         post.save()
         cache.delete('news:last')
         messages.success(request, 'Новость опубликована.')
         return redirect('news_detail', post_id=post.id)
-    return render(request, 'news_edit.html', {'post': post, 'title': post.title if post else '', 'body': post.body if post else ''})
+    return render(request, 'news_edit.html', {'post': post, 'title': post.title if post else '', 'body': post.body if post else '',
+                                              'title_kk': post.title_kk if post else '', 'body_kk': post.body_kk if post else ''})
 
 
 @login_required

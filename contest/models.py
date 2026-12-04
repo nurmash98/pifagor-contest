@@ -1220,6 +1220,8 @@ class NewsPost(models.Model):
     """Новость: информатика, олимпиады, достижения учеников. Пишут учителя, читают все, можно лайкать и комментировать."""
     title = models.CharField(max_length=200, verbose_name='Заголовок')
     body = models.TextField(verbose_name='Текст')
+    title_kk = models.CharField(max_length=200, blank=True, default='', verbose_name='Заголовок (қаз.)')
+    body_kk = models.TextField(blank=True, default='', verbose_name='Текст (қаз.)')
     image = models.BinaryField(null=True, blank=True)            # webp, до 1280 px по ширине
     image_ver = models.PositiveIntegerField(default=0)
     author = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name='news_posts', verbose_name='Автор')
@@ -1235,6 +1237,13 @@ class NewsPost(models.Model):
 
     def __str__(self):
         return self.title
+
+    def localize(self, lang):
+        """Заголовок/текст на языке сайта: казахский, если он заполнен, иначе русский (и наоборот)."""
+        kk = lang == 'kk'
+        self.show_title = (self.title_kk if kk else self.title) or self.title or self.title_kk
+        self.show_body = (self.body_kk if kk else self.body) or self.body or self.body_kk
+        return self
 
 
 class NewsLike(models.Model):
