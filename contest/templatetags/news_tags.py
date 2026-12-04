@@ -13,8 +13,12 @@ register = template.Library()
 MENTION = re.compile(r'@\[([^\]\n]{2,80})\]')
 
 
+KZ = str.maketrans('қғәөұүһіңё', 'кгаоуухинe'.replace('e', 'е'))
+
+
 def _norm(s):
-    return ' '.join(sorted((s or '').lower().replace('ё', 'е').split()))
+    """Имя без учёта порядка слов, регистра и казахских букв (Қанибек = Канибек)."""
+    return ' '.join(sorted((s or '').lower().translate(KZ).split()))
 
 
 def find_students(names):
