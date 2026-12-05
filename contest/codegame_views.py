@@ -68,9 +68,12 @@ def _save_form(request, game):
     game.is_active = bool(request.POST.get('is_active'))
     game.title = game.title or 'Бомба'
     mine = {c for c, _ in _my_classes(request.user)}
-    chosen = {c for c in request.POST.getlist('classes') if c in mine}
-    keep_foreign = [c for c in game.class_list() if c not in mine]              # чужие классы не трогаем
-    game.set_classes(chosen | set(keep_foreign))
+    if request.POST.get('all_classes'):
+        game.set_classes({'*'})                                                  # всем ученикам сайта
+    else:
+        chosen = {c for c in request.POST.getlist('classes') if c in mine}
+        keep_foreign = [c for c in game.class_list() if c not in mine and c != '*']  # чужие классы не трогаем
+        game.set_classes(chosen | set(keep_foreign))
     game.save()
     game.students.clear()                                                        # доступ теперь только по классам
     auto_title(game)
@@ -78,7 +81,7 @@ def _save_form(request, game):
 
 def auto_title(game):
     """Название ставится само: «Бомба · 7A, 7B · if/else»."""
-    classes = game.class_list()
+    classes = ['все' if c == '*' else c for c in game.class_list()]
     topics = ', '.join(cg.TOPIC_SHORT.get(t, t) for t in game.topic_list())
     game.title = ' · '.join(x for x in ['Бомба', ', '.join(classes), topics] if x)[:120]
     game.save(update_fields=['title'])
@@ -126,7 +129,7 @@ def games_hub(request):
                               runs=IslandPlayer.objects.filter(game__in=islands).count() if islands else 0))
             continue
         mine = [g for g in games if g.mode == t['key']]
-        classes = sorted({c for g in mine if g.is_active for c in g.class_list()})
+        classes = sorted({'все ученики' if c == '*' else c for g in mine if g.is_active for c in g.class_list()})
         runs = CodeGameRun.objects.filter(game__in=mine).count() if mine else 0
         cards.append(dict(t, total=len(mine), active=sum(1 for g in mine if g.is_active), classes=classes, runs=runs))
     return render(request, 'games_hub.html', {'cards': cards})

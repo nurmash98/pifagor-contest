@@ -6064,3 +6064,21 @@ class OnlineNowTests(TestCase):
         self.assertIn('1 онлайн', html)
         self.assertIn('7A: 1', html)
         self.assertIn('Онлайн', html)
+
+
+class BombOpenAllTests(TestCase):
+    def test_all_classes_option_opens_game_to_everyone(self):
+        from .models import CodeGame
+        t = User.objects.create_user('tb', password='p', is_staff=True)
+        u = User.objects.create_user('sb', password='p')
+        st = Student.objects.create(user=u, full_name='Ученик Бомба', school_class='9Z')
+        g = CodeGame.objects.create(owner=t, title='Бомба', classes=',7A,')
+        self.assertFalse(CodeGame.open_for(st).exists())
+        self.client.force_login(t)
+        self.client.post(reverse('codegame_edit', args=[g.id]), {'all_classes': 'on', 'is_active': 'on', 'topics': ['@io'],
+                                                              'questions': 4, 'minutes': 5})
+        g.refresh_from_db()
+        self.assertEqual(g.class_list(), ['*'])
+        self.assertTrue(CodeGame.open_for(st).exists())
+        self.client.force_login(u)
+        self.assertIn(reverse('codegames'), self.client.get(reverse('all_tasks')).content.decode())

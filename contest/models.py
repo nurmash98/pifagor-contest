@@ -1058,10 +1058,13 @@ class CodeGame(models.Model):
     def open_for(cls, student):
         """Открытые игры, доступные ученику: его классу (или лично — так было раньше)."""
         from django.db.models import Q
-        q = Q(students=student)
+        q = Q(students=student) | Q(classes__contains=',*,')          # '*' — открыта всем ученикам
         if student.school_class:
             q |= Q(classes__contains=',' + student.school_class + ',')
         return cls.objects.filter(is_active=True).filter(q).distinct()
+
+    def for_all(self):
+        return '*' in self.class_list()
 
 
 class CodeGameRun(models.Model):

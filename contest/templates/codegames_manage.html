@@ -19,7 +19,7 @@
                 <a href="{% url 'codegame_edit' g.id %}" class="fw-bold text-decoration-none" style="color:#1a1a4b;">💣 {{ g.title }}</a>
                 {% if not g.is_active %}<span class="badge bg-secondary ms-1">закрыта</span>{% endif %}
                 <div class="small text-muted">{{ g.questions }} модулей · {% widthratio g.time_limit 60 1 %} мин ·
-                    {% for c in g.class_list %}<span class="badge bg-primary-subtle text-primary-emphasis">{{ c }}</span> {% empty %}никому не открыта{% endfor %}</div>
+                    {% for c in g.class_list %}<span class="badge bg-primary-subtle text-primary-emphasis">{% if c == "*" %}🌍 все ученики{% else %}{{ c }}{% endif %}</span> {% empty %}никому не открыта{% endfor %}</div>
             </div>
             <form method="post" action="{% url 'codegame_delete' g.id %}" onsubmit="return confirm('Удалить игру «{{ g.title|escapejs }}» и все результаты?');">{% csrf_token %}
                 <button class="btn btn-outline-danger btn-sm">Удалить</button></form>
@@ -49,7 +49,11 @@
                 <label class="form-label small fw-semibold mb-0">Кому открыть — выберите классы</label>
                 <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" id="cls-toggle">Выбрать все / снять</button>
             </div>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" name="all_classes" id="all-cls" {% if '*' in chosen %}checked{% endif %}>
+                <label class="form-check-label fw-semibold" for="all-cls">🌍 Открыть всем ученикам сайта (все классы)</label>
+            </div>
+            <div class="d-flex flex-wrap gap-2" id="cls-box">
             {% for name, n in classes %}
                 <input type="checkbox" class="btn-check" name="classes" id="cls-{{ forloop.counter }}" value="{{ name }}" {% if name in chosen %}checked{% endif %}>
                 <label class="cls-card" for="cls-{{ forloop.counter }}"><span class="cls-name">{{ name }}</span><span class="cls-n">{{ n }} уч.</span></label>
@@ -95,6 +99,9 @@
 <script>
 (function () {
     var boxes = document.querySelectorAll('input[name="classes"]'), t = document.getElementById('cls-toggle');
+    var all = document.getElementById('all-cls'), box = document.getElementById('cls-box');
+    function sync() { if (box && all) box.style.opacity = all.checked ? .4 : 1; boxes.forEach(function (b) { b.disabled = all && all.checked; }); }
+    if (all) { all.addEventListener('change', sync); sync(); }
     if (t) { t.addEventListener('click', function () {
         var all = Array.prototype.every.call(boxes, function (b) { return b.checked; });
         boxes.forEach(function (b) { b.checked = !all; });
