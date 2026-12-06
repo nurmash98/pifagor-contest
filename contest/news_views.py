@@ -21,7 +21,8 @@ COMMENT_GAP = 15            # секунд между комментариями
 def _posts(request):
     return (NewsPost.objects.select_related('author')
             .annotate(n_likes=Count('likes', distinct=True), n_comments=Count('comments', distinct=True),
-                      liked=Exists(NewsLike.objects.filter(post=OuterRef('pk'), user=request.user))))
+                      liked=Exists(NewsLike.objects.filter(post=OuterRef('pk'), user=request.user)))
+            .order_by('-pinned', '-created_at', '-id'))     # с annotate(Count) Meta.ordering не применяется — задаём явно
 
 
 def _lang(request):

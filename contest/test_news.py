@@ -60,3 +60,16 @@ class NewsMentionTests(TestCase):
         self.assertIn('<b>Нет Такого</b>', out)
         self.assertNotIn('<script>', out)
         self.assertNotIn('@[', out)
+
+
+class NewsPinnedOrderTests(TestCase):
+    def test_pinned_post_is_first(self):
+        from django.contrib.auth.models import User
+        from .models import NewsLike, NewsPost
+        a = User.objects.create_superuser('pa', 'p@x.kz', 'p')
+        old = NewsPost.objects.create(title='Старая закреплённая', body='x', author=a, pinned=True)
+        NewsPost.objects.create(title='Новая', body='y', author=a)
+        NewsLike.objects.create(post=old, user=a)
+        self.client.force_login(a)
+        page = self.client.get('/news/').content.decode()
+        self.assertLess(page.index('Старая закреплённая'), page.index('Новая'))
