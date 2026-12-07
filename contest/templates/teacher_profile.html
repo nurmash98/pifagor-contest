@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load ui_i18n news_tags %}
+{% block title %}Мой профиль - Pifagor Contest{% endblock %}
+{% block content %}
+<style>
+    .tp-wrap { max-width: 760px; margin: 0 auto; }
+    .tp-card { border: 0; border-radius: 20px; background: var(--bs-body-bg); box-shadow: 0 4px 16px rgba(26,26,75,.09); padding: 22px; margin-bottom: 18px; }
+    .tp-head { display: flex; align-items: center; gap: 20px; }
+    .tp-head .u-photo { box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+</style>
+<div class="tp-wrap">
+    <div class="tp-card tp-head">
+        {% user_photo request.user 110 %}
+        <div>
+            <h3 class="fw-bold mb-1">{% if t %}{{ t.full_name }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}</h3>
+            <div class="text-muted">Логин: <b>{{ request.user.username }}</b>{% if request.user.is_superuser %} · администратор{% else %} · учитель{% endif %}</div>
+            {% if t.classes %}<div class="small text-muted mt-1">Классы: {{ t.classes }}</div>{% endif %}
+        </div>
+    </div>
+
+    {% if t %}
+    <div class="tp-card">
+        <h5 class="fw-bold mb-1">📷 Фото профиля</h5>
+        <div class="small text-muted mb-3">Видно в новостях и комментариях. Фото обрежется до квадрата.</div>
+        <form method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+            {% csrf_token %}<input type="hidden" name="act" value="photo">
+            <input type="file" name="photo" accept="image/*" class="form-control rounded-3" style="max-width:340px">
+            <button class="btn btn-pifagor-green rounded-pill px-4">Загрузить</button>
+            {% if t.photo_ver and t.photo %}<button class="btn btn-outline-danger rounded-pill px-3" name="remove" value="1">Удалить фото</button>{% endif %}
+        </form>
+    </div>
+
+    <div class="tp-card">
+        <h5 class="fw-bold mb-3">👤 Имя</h5>
+        <form method="post" class="d-flex flex-wrap gap-2">
+            {% csrf_token %}<input type="hidden" name="act" value="name">
+            <input name="full_name" class="form-control rounded-3" style="max-width:380px" maxlength="150" value="{{ t.full_name }}" required>
+            <button class="btn btn-pifagor-blue rounded-pill px-4">Сохранить</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="alert alert-info rounded-4">Чтобы добавить фото, администратор должен создать вам профиль учителя.</div>
+    {% endif %}
+
+    <div class="tp-card" id="login">
+        <h5 class="fw-bold mb-1">🔑 Логин</h5>
+        <div class="small text-muted mb-3">Логин — то, что вы вводите при входе. Для смены нужен текущий пароль.</div>
+        <form method="post" class="row g-2" autocomplete="off">
+            {% csrf_token %}<input type="hidden" name="act" value="login">
+            <div class="col-md-5"><label class="form-label small fw-semibold">Новый логин</label>
+                <input name="username" class="form-control rounded-3" maxlength="30" value="{{ request.user.username }}" required autocomplete="username"></div>
+            <div class="col-md-5"><label class="form-label small fw-semibold">Текущий пароль</label>
+                <input name="password" type="password" class="form-control rounded-3" required autocomplete="current-password"></div>
+            <div class="col-md-2 d-flex align-items-end"><button class="btn btn-pifagor-blue rounded-pill w-100">Сменить</button></div>
+        </form>
+    </div>
+
+    <div class="tp-card" id="password">
+        <h5 class="fw-bold mb-3">🔒 Пароль</h5>
+        <form method="post" class="row g-2" autocomplete="off">
+            {% csrf_token %}<input type="hidden" name="act" value="password">
+            <div class="col-md-4"><label class="form-label small fw-semibold">Текущий пароль</label>
+                <input name="old_password" type="password" class="form-control rounded-3" required autocomplete="current-password"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Новый пароль</label>
+                <input name="new_password1" type="password" class="form-control rounded-3" required minlength="8" autocomplete="new-password"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Повторите новый</label>
+                <input name="new_password2" type="password" class="form-control rounded-3" required minlength="8" autocomplete="new-password"></div>
+            <div class="col-12 small text-muted">Не меньше 8 символов, не только цифры и не похож на логин.</div>
+            <div class="col-12"><button class="btn btn-pifagor-blue rounded-pill px-4">Сменить пароль</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

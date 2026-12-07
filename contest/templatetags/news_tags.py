@@ -65,3 +65,24 @@ def news_body(context, body):
         return chips.get(raw, m.group(0))
     # в уже экранированном тексте скобки и @ не меняются, а имя могло экранироваться
     return mark_safe(MENTION.sub(repl, html))
+
+
+@register.simple_tag
+def user_photo(user, size=32, fallback=''):
+    """Круглое фото учителя (если загружено), иначе — буква имени."""
+    from django.urls import reverse
+    t = None
+    try:
+        t = user.teacher
+    except Exception:
+        t = None
+    name = (t.full_name if t else '') or (user.get_full_name() if user else '') or (user.username if user else '?')
+    if t is not None and t.photo_ver and t.photo:
+        url = reverse('teacher_photo', args=[user.id]) + f'?v={t.photo_ver}'
+        return mark_safe(f'<img src="{url}" alt="" class="u-photo" style="width:{int(size)}px;height:{int(size)}px;'
+                         f'border-radius:50%;object-fit:cover;flex:0 0 {int(size)}px;vertical-align:middle">')
+    if fallback == 'none':
+        return ''
+    return mark_safe(f'<span class="u-photo u-letter" style="width:{int(size)}px;height:{int(size)}px;flex:0 0 {int(size)}px;'
+                     f'border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;'
+                     f'font-size:{int(size) * 0.45:.0f}px;background:#059669;color:#fff;vertical-align:middle">{escape(name[:1].upper())}</span>')

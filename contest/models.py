@@ -248,6 +248,8 @@ class Teacher(models.Model):
         help_text="Классы этого учителя через запятую, например: 7F, 10A (пробелы, регистр и русские буквы исправятся сами)"
     )
     courses = models.ManyToManyField(Course, blank=True, related_name='teachers', verbose_name="Курсы")
+    photo = models.BinaryField(null=True, blank=True, editable=False)     # webp 320×320 — фото профиля
+    photo_ver = models.PositiveIntegerField(default=0, editable=False)
 
     class Meta:
         verbose_name = "Учитель"

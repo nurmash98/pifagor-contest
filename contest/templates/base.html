@@ -1,4 +1,4 @@
-{% load ui_i18n static badge_tags %}
+{% load ui_i18n static badge_tags news_tags %}
 <!DOCTYPE html>
 <html lang="{% if content_lang == 'kk' %}kk{% else %}ru{% endif %}">
 <head>
@@ -204,7 +204,7 @@
                         <li class="nav-item ms-lg-3 border-start ps-lg-3">
                             <span class="text-muted small d-block d-lg-inline mb-2 mb-lg-0 me-3">
                                 {% if request.user.is_staff %}
-                                    <strong>{{ request.user.username }}</strong> (Admin)
+                                    <a href="{% url 'teacher_profile' %}" class="nav-me text-decoration-none" title="{% t "Мой профиль" %}">{% user_photo request.user 32 %} <strong>{{ request.user.username }}</strong></a>
                                 {% else %}
                                     {# Имя — ссылка на профиль: аватар, баннер, класс и ранг #}
                                     <a href="{% url 'profile' %}" class="nav-me" title="{% t "Профиль" %}">

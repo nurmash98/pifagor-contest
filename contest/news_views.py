@@ -19,7 +19,7 @@ COMMENT_GAP = 15            # секунд между комментариями
 
 
 def _posts(request):
-    return (NewsPost.objects.select_related('author')
+    return (NewsPost.objects.select_related('author', 'author__teacher')
             .annotate(n_likes=Count('likes', distinct=True), n_comments=Count('comments', distinct=True),
                       liked=Exists(NewsLike.objects.filter(post=OuterRef('pk'), user=request.user)))
             .order_by('-pinned', '-created_at', '-id'))     # с annotate(Count) Meta.ordering не применяется — задаём явно
@@ -62,7 +62,7 @@ def news_detail(request, post_id):
     post.localize(_lang(request))
     post.author_name = _author_name(post.author)
     post.can_edit = _can_edit(request.user, post)
-    comments = list(post.comments.select_related('user', 'user__student'))
+    comments = list(post.comments.select_related('user', 'user__student', 'user__teacher'))
     for c in comments:
         c.name = _author_name(c.user)
         c.can_delete = request.user.is_staff or c.user_id == request.user.id
