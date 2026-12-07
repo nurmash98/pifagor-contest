@@ -1,5 +1,5 @@
 from django.urls import path
-from . import room_views, office_views, views, news_views, aihint_views
+from . import room_views, office_views, views, news_views, aihint_views, workshop_views
 from . import exam_views, exam_report, scratch_views
 from . import exam_guard
 from . import moderation_views
@@ -192,6 +192,15 @@ urlpatterns = [
     path('teacher/students/<int:student_id>/avatar/remove/', views.student_avatar_remove, name='student_avatar_remove'),
     # новости
     path('news/', news_views.news_list, name='news_list'),
+    path('workshop/', workshop_views.workshop_list, name='workshop'),
+    path('workshop/new/', workshop_views.workshop_edit, name='workshop_new'),
+    path('workshop/review/', workshop_views.workshop_review, name='workshop_review'),
+    path('workshop/<int:game_id>/', workshop_views.workshop_game, name='workshop_game'),
+    path('workshop/<int:game_id>/edit/', workshop_views.workshop_edit, name='workshop_edit'),
+    path('workshop/<int:game_id>/frame/', workshop_views.workshop_frame, name='workshop_frame'),
+    path('workshop/<int:game_id>/played/', workshop_views.workshop_played, name='workshop_played'),
+    path('workshop/<int:game_id>/rate/', workshop_views.workshop_rate, name='workshop_rate'),
+    path('workshop/<int:game_id>/decide/', workshop_views.workshop_decide, name='workshop_decide'),
     path('news/new/', news_views.news_edit, name='news_new'),
     path('news/<int:post_id>/', news_views.news_detail, name='news_detail'),
     path('news/<int:post_id>/edit/', news_views.news_edit, name='news_edit'),

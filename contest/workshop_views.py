@@ -1,0 +1,263 @@
+"""«Мастерская игр»: ученики делают обучающие игры (один HTML-файл), администратор проверяет и публикует.
+Автор получает +20 монет за публикацию и +1 за каждого нового игрока. Игроки ставят 0–5 ⭐.
+
+Безопасность: игра отдаётся отдельным адресом с заголовком CSP `sandbox allow-scripts` (без allow-same-origin) —
+у неё «пустое» происхождение: нет доступа к cookie, сессии, странице сайта и сети (connect-src 'none')."""
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
+from django.db.models import Avg, Count, Q
+from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.http import require_POST
+
+from .models import CoinTransaction, Student, StudentNotice, WorkshopGame, WorkshopPlay
+
+PUBLISH_BONUS = 20
+PLAYER_COINS = 1
+MAX_HTML = 1_000_000          # 1 МБ
+MIN_PLAY_SECONDS = 20         # игрок засчитывается, если пробыл в игре хотя бы столько
+
+SUBJECTS = ['Информатика', 'Математика', 'Физика', 'Химия', 'Биология', 'География', 'История',
+            'Қазақ тілі', 'Русский язык', 'English', 'Другое']
+CRITERIA = [
+    ('learn', 'Обучает чему-то (информатика, математика, языки, …)'),
+    ('rules', 'Понятные правила и инструкция «как играть»'),
+    ('works', 'Работает без ошибок: можно начать, пройти и закончить'),
+    ('clean', 'Без чужого контента, ругательств, рекламы и ссылок наружу'),
+    ('info', 'Есть название, описание, предмет и класс'),
+]
+
+FRAME_CSP = ("sandbox allow-scripts allow-pointer-lock; default-src 'none'; script-src 'unsafe-inline'; "
+             "style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; "
+             "connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'")
+
+
+def _student(request):
+    return Student.objects.filter(user=request.user).first() if request.user.is_authenticated else None
+
+
+def _is_admin(user):
+    return user.is_authenticated and user.is_superuser
+
+
+def _can_view(request, game):
+    if game.status == 'published':
+        return True
+    if _is_admin(request.user):
+        return True
+    st = _student(request)
+    return st is not None and game.author_id == st.id
+
+
+def _notify(st, ru, kk):
+    StudentNotice.objects.create(student=st, text=ru, text_kk=kk)
+
+
+def _with_stats(qs):
+    return qs.annotate(players=Count('plays', distinct=True), rating=Avg('plays__stars'),
+                       votes=Count('plays', filter=Q(plays__stars__isnull=False), distinct=True))
+
+
+@login_required
+def workshop_list(request):
+    st = _student(request)
+    sort = request.GET.get('sort', 'top')
+    games = _with_stats(WorkshopGame.objects.filter(status='published').select_related('author'))
+    subject = request.GET.get('subject', '')
+    if subject in SUBJECTS:
+        games = games.filter(subject=subject)
+    if sort == 'new':
+        games = games.order_by('-published_at')
+    elif sort == 'popular':
+        games = games.order_by('-players', '-published_at')
+    else:
+        games = games.order_by('-rating', '-players', '-published_at')
+    mine = _with_stats(WorkshopGame.objects.filter(author=st)).order_by('-updated_at') if st else []
+    pending = WorkshopGame.objects.filter(status='pending').count() if _is_admin(request.user) else 0
+    played = set(WorkshopPlay.objects.filter(student=st).values_list('game_id', flat=True)) if st else set()
+    earned = 0
+    if st:
+        earned = sum(CoinTransaction.objects.filter(student=st, kind='workshop').values_list('amount', flat=True))
+    return render(request, 'workshop_list.html', {
+        'games': games, 'mine': mine, 'st': st, 'sort': sort, 'subject': subject, 'subjects': SUBJECTS,
+        'pending': pending, 'played': played, 'earned': earned, 'is_admin': _is_admin(request.user),
+        'bonus': PUBLISH_BONUS, 'per_player': PLAYER_COINS})
+
+
+def _read_form(request, game):
+    game.title = (request.POST.get('title') or '').strip()[:80]
+    game.description = (request.POST.get('description') or '').strip()[:600]
+    game.how_to_play = (request.POST.get('how_to_play') or '').strip()[:1500]
+    subject = request.POST.get('subject') or ''
+    game.subject = subject if subject in SUBJECTS else 'Другое'
+    game.grade = (request.POST.get('grade') or '').strip()[:20]
+    html = request.POST.get('html') or ''
+    f = request.FILES.get('html_file')
+    if f:
+        if f.size > MAX_HTML:
+            return 'Файл больше 1 МБ.'
+        try:
+            html = f.read().decode('utf-8')
+        except UnicodeDecodeError:
+            return 'Файл должен быть в кодировке UTF-8.'
+    if html.strip():
+        if len(html.encode('utf-8')) > MAX_HTML:
+            return 'Код игры больше 1 МБ.'
+        game.html = html
+    if not game.title or not game.description:
+        return 'Заполните название и описание.'
+    if not (game.html or '').strip():
+        return 'Добавьте код игры (HTML) — вставьте его или загрузите файл .html.'
+    return None
+
+
+@login_required
+def workshop_edit(request, game_id=None):
+    st = _student(request)
+    if st is None:
+        messages.info(request, 'Создавать игры могут ученики.')
+        return redirect('workshop')
+    game = get_object_or_404(WorkshopGame, id=game_id, author=st) if game_id else WorkshopGame(author=st)
+    if request.method == 'POST':
+        err = _read_form(request, game)
+        if err:
+            messages.error(request, err)
+            return render(request, 'workshop_edit.html', {'game': game, 'subjects': SUBJECTS, 'criteria': CRITERIA})
+        was_published = game.status == 'published'
+        if request.POST.get('submit'):
+            game.status, game.submitted_at = 'pending', timezone.now()
+            if was_published:
+                game.version += 1      # пока идёт проверка, игра скрыта из списка
+            messages.success(request, 'Игра отправлена на проверку. Когда администратор её проверит, придёт уведомление.')
+        elif not was_published:
+            game.status = 'draft' if game.status in ('draft', 'rejected') else game.status
+            messages.success(request, 'Черновик сохранён.')
+        else:
+            messages.info(request, 'Опубликованную игру можно изменить только через проверку — нажмите «Отправить на проверку».')
+            return render(request, 'workshop_edit.html', {'game': game, 'subjects': SUBJECTS, 'criteria': CRITERIA})
+        game.save()
+        return redirect('workshop_game', game_id=game.id)
+    return render(request, 'workshop_edit.html', {'game': game, 'subjects': SUBJECTS, 'criteria': CRITERIA})
+
+
+@login_required
+def workshop_game(request, game_id):
+    game = get_object_or_404(_with_stats(WorkshopGame.objects.select_related('author')), id=game_id)
+    if not _can_view(request, game):
+        raise Http404
+    st = _student(request)
+    play = WorkshopPlay.objects.filter(game=game, student=st).first() if st else None
+    return render(request, 'workshop_game.html', {
+        'game': game, 'st': st, 'play': play, 'is_author': st is not None and game.author_id == st.id,
+        'is_admin': _is_admin(request.user), 'criteria': CRITERIA, 'checks': set((game.checks or '').split(',')),
+        'min_seconds': MIN_PLAY_SECONDS, 'per_player': PLAYER_COINS})
+
+
+@login_required
+@xframe_options_sameorigin
+def workshop_frame(request, game_id):
+    game = get_object_or_404(WorkshopGame, id=game_id)
+    if not _can_view(request, game):
+        raise Http404
+    resp = HttpResponse(game.html, content_type='text/html; charset=utf-8')
+    resp['Content-Security-Policy'] = FRAME_CSP
+    resp['Cache-Control'] = 'no-store'
+    resp['X-Content-Type-Options'] = 'nosniff'
+    return resp
+
+
+@login_required
+@require_POST
+def workshop_played(request, game_id):
+    """Игрок провёл в игре MIN_PLAY_SECONDS — засчитываем один раз, автору +1 монета."""
+    game = get_object_or_404(WorkshopGame, id=game_id, status='published')
+    st = _student(request)
+    if st is None or st.id == game.author_id:
+        return JsonResponse({'ok': False})
+    try:
+        _, created = WorkshopPlay.objects.get_or_create(game=game, student=st)
+    except IntegrityError:
+        created = False
+    if created:
+        CoinTransaction.objects.get_or_create(
+            student_id=game.author_id, key=f'ws:play:{game.id}:{st.id}',
+            defaults=dict(kind='workshop', amount=PLAYER_COINS, note=f'Игрок в «{game.title[:60]}»', at=timezone.now()))
+    return JsonResponse({'ok': True, 'new': created})
+
+
+@login_required
+@require_POST
+def workshop_rate(request, game_id):
+    game = get_object_or_404(WorkshopGame, id=game_id, status='published')
+    st = _student(request)
+    play = WorkshopPlay.objects.filter(game=game, student=st).first() if st else None
+    if play is None:
+        return JsonResponse({'ok': False, 'error': 'Сначала сыграйте в игру.'}, status=400)
+    try:
+        stars = int(request.POST.get('stars'))
+    except (TypeError, ValueError):
+        stars = -1
+    if not 0 <= stars <= 5:
+        return JsonResponse({'ok': False, 'error': 'Оценка от 0 до 5.'}, status=400)
+    play.stars = stars
+    play.save(update_fields=['stars'])
+    agg = WorkshopPlay.objects.filter(game=game, stars__isnull=False).aggregate(a=Avg('stars'), n=Count('id'))
+    return JsonResponse({'ok': True, 'stars': stars, 'avg': round(agg['a'] or 0, 1), 'votes': agg['n']})
+
+
+@login_required
+def workshop_review(request):
+    if not _is_admin(request.user):
+        raise Http404
+    queue = WorkshopGame.objects.filter(status='pending').select_related('author').order_by('submitted_at')
+    recent = WorkshopGame.objects.exclude(status__in=['pending', 'draft']).select_related('author', 'reviewed_by').order_by('-updated_at')[:20]
+    return render(request, 'workshop_review.html', {'queue': queue, 'recent': recent})
+
+
+@login_required
+@require_POST
+def workshop_decide(request, game_id):
+    if not _is_admin(request.user):
+        raise Http404
+    game = get_object_or_404(WorkshopGame.objects.select_related('author'), id=game_id)
+    action = request.POST.get('action')
+    comment = (request.POST.get('comment') or '').strip()[:1000]
+    checks = [k for k, _ in CRITERIA if request.POST.get('c_' + k)]
+    game.checks, game.review_comment, game.reviewed_by = ','.join(checks), comment, request.user
+    st = game.author
+    if action == 'publish':
+        first = game.published_at is None
+        game.status, game.published_at = 'published', game.published_at or timezone.now()
+        game.save()
+        if first:
+            CoinTransaction.objects.get_or_create(
+                student=st, key=f'ws:pub:{game.id}',
+                defaults=dict(kind='workshop', amount=PUBLISH_BONUS, note=f'Игра «{game.title[:60]}» опубликована', at=timezone.now()))
+        _notify(st, f'🎮 Твоя игра «{game.title}» опубликована в Мастерской!'
+                    + (f' +{PUBLISH_BONUS} монет. За каждого нового игрока — ещё +{PLAYER_COINS}.' if first else '')
+                    + (f' Комментарий: {comment}' if comment else ''),
+                f'🎮 «{game.title}» ойының Шеберханада жарияланды!'
+                + (f' +{PUBLISH_BONUS} монета. Әр жаңа ойыншы үшін тағы +{PLAYER_COINS}.' if first else '')
+                + (f' Пікір: {comment}' if comment else ''))
+        messages.success(request, f'Опубликовано: «{game.title}».')
+    elif action in ('revision', 'reject'):
+        if not comment:
+            messages.error(request, 'Напишите комментарий — что исправить или почему отклонено.')
+            return redirect('workshop_game', game_id=game.id)
+        game.status = action
+        game.save()
+        if action == 'revision':
+            _notify(st, f'🛠 Игру «{game.title}» нужно доработать: {comment}', f'🛠 «{game.title}» ойынын түзету керек: {comment}')
+        else:
+            _notify(st, f'Игра «{game.title}» не принята: {comment}', f'«{game.title}» ойыны қабылданбады: {comment}')
+        messages.success(request, 'Решение отправлено ученику.')
+    elif action == 'unpublish':
+        game.status = 'revision'
+        game.save()
+        _notify(st, f'Игра «{game.title}» снята с публикации: {comment or "нужно доработать"}',
+                f'«{game.title}» ойыны жариялаудан алынды: {comment or "түзету керек"}')
+        messages.success(request, 'Игра снята с публикации.')
+    return redirect('workshop_review')

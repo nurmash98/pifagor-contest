@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if game.id %}Изменить игру{% else %}Новая игра{% endif %} - Мастерская{% endblock %}
+{% block content %}
+{% include 'workshop_style.html' %}
+<div class="ws-wrap" style="max-width:900px">
+    <a href="{% url 'workshop' %}" class="small text-decoration-none">← Мастерская игр</a>
+    <h3 class="fw-bold my-2">{% if game.id %}✏️ {{ game.title }}{% else %}🛠 Новая игра{% endif %}</h3>
+    {% if game.status == 'revision' or game.status == 'rejected' %}
+    <div class="alert alert-warning rounded-4"><b>Комментарий проверяющего:</b> {{ game.review_comment }}</div>
+    {% endif %}
+    {% if game.status == 'published' %}
+    <div class="alert alert-info rounded-4">Игра опубликована. Если отправить изменения на проверку, она будет скрыта, пока администратор их не примет.</div>
+    {% endif %}
+
+    <div class="ws-box">
+        <h6 class="fw-bold">📋 Условия и критерии</h6>
+        <ul class="small mb-2">
+            {% for k, c in criteria %}<li>{{ c }}</li>{% endfor %}
+            <li>Игра — <b>один файл HTML</b> (HTML + CSS + JavaScript внутри), до 1 МБ. Картинки — только встроенные (data:) или нарисованные кодом.</li>
+            <li>Интернет внутри игры не работает: внешние ссылки, библиотеки и запросы на другие сайты запрещены.</li>
+        </ul>
+        <div class="small mb-2">📄 Не знаешь, с чего начать? <a href="{% static 'workshop/example.html' %}" download>Скачай пример игры</a> — викторину «Что выведет код?» — и измени под себя.</div>
+        <div class="small text-muted">Публикует администратор. За публикацию +20 <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">, за каждого нового игрока +1 <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">.</div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="ws-box">
+        {% csrf_token %}
+        <div class="row g-3">
+            <div class="col-md-8"><label class="form-label small fw-semibold">Название</label>
+                <input name="title" class="form-control rounded-3" maxlength="80" required value="{{ game.title }}"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Предмет</label>
+                <select name="subject" class="form-select rounded-3">{% for s in subjects %}<option {% if s == game.subject %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+            <div class="col-md-8"><label class="form-label small fw-semibold">Описание — чему учит игра</label>
+                <textarea name="description" class="form-control rounded-3" rows="2" maxlength="600" required>{{ game.description }}</textarea></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Для какого класса</label>
+                <input name="grade" class="form-control rounded-3" maxlength="20" placeholder="например, 7–8 класс" value="{{ game.grade }}"></div>
+            <div class="col-12"><label class="form-label small fw-semibold">Как играть (правила)</label>
+                <textarea name="how_to_play" class="form-control rounded-3" rows="3" maxlength="1500">{{ game.how_to_play }}</textarea></div>
+            <div class="col-12">
+                <label class="form-label small fw-semibold">Код игры (HTML)</label>
+                <input type="file" name="html_file" accept=".html,.htm,text/html" class="form-control rounded-3 mb-2">
+                <div class="small text-muted mb-1">…или вставьте код сюда:</div>
+                <textarea name="html" id="ws-html" class="form-control rounded-3 font-monospace" rows="14" spellcheck="false" style="font-size:13px">{{ game.html }}</textarea>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-3" id="ws-preview-btn">▶ Проверить у себя</button>
+            {% if game.status != 'published' %}<button class="btn btn-outline-primary rounded-pill px-3" name="save" value="1">💾 Сохранить черновик</button>{% endif %}
+            <button class="btn btn-pifagor-green rounded-pill px-4 fw-bold" name="submit" value="1">📨 Отправить на проверку</button>
+        </div>
+        <div id="ws-preview" class="ws-frame-wrap mt-3" style="display:none">
+            <iframe class="ws-frame" sandbox="allow-scripts" title="Предпросмотр"></iframe>
+        </div>
+    </form>
+</div>
+<script>
+(function () {
+    var btn = document.getElementById('ws-preview-btn'), box = document.getElementById('ws-preview'),
+        frame = box.querySelector('iframe'), ta = document.getElementById('ws-html'),
+        file = document.querySelector('input[name="html_file"]');
+    function show(code) {
+        box.style.display = 'block';
+        var csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; font-src data:">';
+        frame.srcdoc = csp + code;
+        box.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+    btn.addEventListener('click', function () {
+        if (file.files && file.files[0]) { file.files[0].text().then(function (t) { ta.value = t; show(t); }); }
+        else show(ta.value);
+    });
+})();
+</script>
+{% endblock %}

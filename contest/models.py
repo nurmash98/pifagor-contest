@@ -927,7 +927,7 @@ class CoinTransaction(models.Model):
     key уникален для ученика — одно и то же начисление не может прийти дважды
     (например, 'task:15', 'day:2026-10-23', 'm:50', 'exam:7', 'buy:banner:gold')."""
     KIND_CHOICES = [('task', 'Задача 10/10'), ('day', 'Первая задача дня'), ('milestone', 'Каждые 50 задач'),
-                    ('exam', 'СОР/СОЧ на 10'), ('award', 'Награда четверти'), ('gift', 'Подарок дня'), ('game', 'Игра'), ('scratch', 'Scratch-тренажёр'), ('office', 'Офис выходного дня'), ('login', 'Вход на сайт'), ('streak', 'Огонёк (дни подряд)'), ('five', 'Каждые 5 задач за день'), ('grant', 'От учителя'), ('aihint', 'ИИ-подсказка'), ('buy', 'Покупка')]
+                    ('exam', 'СОР/СОЧ на 10'), ('award', 'Награда четверти'), ('gift', 'Подарок дня'), ('game', 'Игра'), ('scratch', 'Scratch-тренажёр'), ('office', 'Офис выходного дня'), ('login', 'Вход на сайт'), ('streak', 'Огонёк (дни подряд)'), ('five', 'Каждые 5 задач за день'), ('grant', 'От учителя'), ('aihint', 'ИИ-подсказка'), ('workshop', 'Мастерская игр'), ('buy', 'Покупка')]
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='coin_transactions')
     key = models.CharField(max_length=60)
     kind = models.CharField(max_length=20, choices=KIND_CHOICES)
@@ -1285,3 +1285,45 @@ class NewsComment(models.Model):
         ordering = ['created_at']
         verbose_name = 'Комментарий к новости'
         verbose_name_plural = 'Комментарии к новостям'
+
+
+
+class WorkshopGame(models.Model):
+    """«Мастерская игр»: обучающая игра, которую сделал ученик (один HTML-файл). Публикует администратор."""
+    STATUS_CHOICES = [('draft', 'Черновик'), ('pending', 'На проверке'), ('revision', 'На доработке'),
+                      ('published', 'Опубликована'), ('rejected', 'Отклонена')]
+    author = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='workshop_games')
+    title = models.CharField(max_length=80)
+    description = models.TextField(max_length=600)
+    how_to_play = models.TextField(max_length=1500, blank=True, default='')
+    subject = models.CharField(max_length=40)
+    grade = models.CharField(max_length=20, blank=True, default='')
+    html = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='draft', db_index=True)
+    review_comment = models.TextField(blank=True, default='')
+    checks = models.CharField(max_length=60, blank=True, default='')        # отмеченные критерии при проверке
+    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ['-published_at', '-updated_at']
+        verbose_name = 'Игра мастерской'
+        verbose_name_plural = 'Мастерская игр'
+
+    def __str__(self):
+        return self.title
+
+
+class WorkshopPlay(models.Model):
+    """Ученик сыграл в игру (один раз на пару — за это автор получает монету)."""
+    game = models.ForeignKey(WorkshopGame, on_delete=models.CASCADE, related_name='plays')
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='workshop_plays')
+    at = models.DateTimeField(auto_now_add=True)
+    stars = models.PositiveSmallIntegerField(null=True, blank=True)        # оценка 0–5 (необязательна)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['game', 'student'], name='unique_workshop_play')]

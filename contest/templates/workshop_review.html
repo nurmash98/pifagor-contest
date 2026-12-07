@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Проверка игр - Мастерская{% endblock %}
+{% block content %}
+{% include 'workshop_style.html' %}
+<div class="ws-wrap">
+    <a href="{% url 'workshop' %}" class="small text-decoration-none">← Мастерская игр</a>
+    <h3 class="fw-bold my-2">🧐 Проверка игр</h3>
+    <div class="ws-box">
+        <h6 class="fw-bold">Ждут проверки ({{ queue|length }})</h6>
+        {% for g in queue %}
+        <a href="{% url 'workshop_game' g.id %}" class="d-flex justify-content-between align-items-center py-2 border-bottom text-decoration-none">
+            <span><b>{{ g.title }}</b> <small class="text-muted">· {{ g.subject }} · {{ g.author.full_name }} {{ g.author.school_class }}{% if g.version > 1 %} · правка v{{ g.version }}{% endif %}</small></span>
+            <small class="text-muted">{{ g.submitted_at|date:"d.m H:i" }} →</small>
+        </a>
+        {% empty %}<div class="text-muted small">Очередь пуста 🎉</div>{% endfor %}
+    </div>
+    <div class="ws-box">
+        <h6 class="fw-bold">Недавние решения</h6>
+        {% for g in recent %}
+        <a href="{% url 'workshop_game' g.id %}" class="d-flex justify-content-between align-items-center py-2 border-bottom text-decoration-none">
+            <span><b>{{ g.title }}</b> <small class="text-muted">· {{ g.author.full_name }} {{ g.author.school_class }}</small></span>
+            <span class="ws-st ws-st-{{ g.status }}">{{ g.get_status_display }}</span>
+        </a>
+        {% empty %}<div class="text-muted small">Пока нет.</div>{% endfor %}
+    </div>
+</div>
+{% endblock %}

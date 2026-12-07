@@ -7,6 +7,8 @@
 <style>
     .gcard-office { background: linear-gradient(135deg, #eef2ff, #e0e7ff); color: #1e1b4b; }
     .gcard-room { background: linear-gradient(135deg, #ecfdf5, #d1fae5); color: #064e3b; }
+    .gcard-ws { background: linear-gradient(135deg, #4f46e5, #7c3aed 55%, #db2777); color: #fff; }
+    .gcard-ws h5 { color: #fff; } .gcard-ws-t { color: rgba(255,255,255,.88); }
     .gcard-duel { background: linear-gradient(135deg, #fff1f2, #ffe4e6); color: #4c0519; }
     .gcard-duel h5 { color: inherit; }
     [data-bs-theme="dark"] .gcard-duel { background: linear-gradient(135deg, #3b0a17, #4c0519); color: #ffe4e6; }
@@ -27,6 +29,14 @@
 <p class="text-muted small mb-4">{% t "Обезвредь бомбу: смотри на код и пиши, что он выведет. Числа каждый раз новые." %}
     {% t "у тебя" %}: <strong>{{ balance }} <img class="coin-ico" src="{% static 'icons/coin-64.png' %}" alt=""></strong>. {% t "Игра идёт на весь экран — выход из него засчитывается как проигрыш." %}</p>
 <div class="row g-3">
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-4 gcard-ws">
+            <div style="font-size:40px">🛠</div>
+            <h5 class="fw-bold mt-2">{% t "Мастерская игр" %}</h5>
+            <p class="small gcard-ws-t">{% t "Создай свою обучающую игру или сыграй в игры одноклассников. За публикацию +20 монет, за каждого игрока +1." %}</p>
+            <a href="{% url 'workshop' %}" class="btn btn-light rounded-pill px-4 mt-auto align-self-start fw-bold">{% t "Открыть" %} →</a>
+        </div>
+    </div>
     {% if duels_visible %}
     <div class="col-md-6 col-lg-4">
         <div class="card border-0 shadow-sm rounded-4 h-100 p-4 gcard-duel">

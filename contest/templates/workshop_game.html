@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ game.title }} - Мастерская игр{% endblock %}
+{% block content %}
+{% include 'workshop_style.html' %}
+<div class="ws-wrap">
+    <a href="{% url 'workshop' %}" class="small text-decoration-none">← Мастерская игр</a>
+    <div class="d-flex flex-wrap align-items-center gap-2 my-2">
+        <h3 class="fw-bold mb-0 me-2">{{ game.title }}</h3>
+        {% if game.status != 'published' %}<span class="ws-st ws-st-{{ game.status }}">{{ game.get_status_display }}</span>{% endif %}
+        <span class="ms-auto ws-meta">⭐ <span id="ws-avg">{% if game.votes %}{{ game.rating|floatformat:1 }}{% else %}—{% endif %}</span> <small class="text-muted">(<span id="ws-votes">{{ game.votes }}</span>)</small> · 👥 {{ game.players }}</span>
+    </div>
+    <div class="small text-muted mb-3">{{ game.subject }}{% if game.grade %} · {{ game.grade }}{% endif %} · автор: {% include 'workshop_author.html' with st=game.author %}</div>
+
+    {% if is_author and game.status == 'revision' or is_author and game.status == 'rejected' %}
+    <div class="alert alert-warning rounded-4"><b>Комментарий проверяющего:</b> {{ game.review_comment }}</div>
+    {% endif %}
+    {% if is_author and game.status == 'pending' %}<div class="alert alert-info rounded-4">Игра на проверке. Когда администратор её посмотрит, придёт уведомление.</div>{% endif %}
+
+    <div class="ws-frame-wrap mb-3">
+        <iframe id="ws-frame" class="ws-frame" src="{% url 'workshop_frame' game.id %}" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen" title="{{ game.title }}"></iframe>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <button class="btn btn-outline-secondary rounded-pill px-3" id="ws-full">⛶ На весь экран</button>
+        <button class="btn btn-outline-secondary rounded-pill px-3" onclick="document.getElementById('ws-frame').src=document.getElementById('ws-frame').src">↻ Заново</button>
+        {% if is_author %}<a href="{% url 'workshop_edit' game.id %}" class="btn btn-outline-primary rounded-pill px-3 ms-auto">✏️ Изменить</a>{% endif %}
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="ws-box h-100">
+                <h6 class="fw-bold">Об игре</h6>
+                <p class="mb-2">{{ game.description|linebreaksbr }}</p>
+                {% if game.how_to_play %}<h6 class="fw-bold mt-3">Как играть</h6><p class="mb-0">{{ game.how_to_play|linebreaksbr }}</p>{% endif %}
+            </div>
+        </div>
+        <div class="col-lg-5">
+            {% if game.status == 'published' and st and not is_author %}
+            <div class="ws-box h-100">
+                <h6 class="fw-bold">Оцени игру</h6>
+                <div id="ws-rate-wait" class="small text-muted" {% if play %}style="display:none"{% endif %}>Поиграй хотя бы {{ min_seconds }} секунд — и можно будет поставить оценку.</div>
+                <div id="ws-rate" {% if not play %}style="display:none"{% endif %}>
+                    <div class="ws-stars" data-stars="{{ play.stars|default_if_none:'' }}">
+                        <button type="button" data-v="0" title="0 — совсем не понравилось" style="font-size:20px">🚫</button>
+                        {% for i in "12345" %}<button type="button" data-v="{{ i }}">⭐</button>{% endfor %}
+                    </div>
+                    <div class="small text-muted mt-1" id="ws-rate-msg">{% if play and play.stars is not None %}Твоя оценка: {{ play.stars }} из 5{% else %}От 0 до 5 звёзд{% endif %}</div>
+                </div>
+            </div>
+            {% endif %}
+            {% if is_admin and game.status != 'draft' %}
+            <form method="post" action="{% url 'workshop_decide' game.id %}" class="ws-box mt-3">
+                {% csrf_token %}
+                <h6 class="fw-bold">Проверка (администратор)</h6>
+                {% for k, c in criteria %}
+                <div class="form-check small"><input class="form-check-input" type="checkbox" name="c_{{ k }}" id="c_{{ k }}" {% if k in checks %}checked{% endif %}><label class="form-check-label" for="c_{{ k }}">{{ c }}</label></div>
+                {% endfor %}
+                <textarea name="comment" class="form-control rounded-3 mt-2" rows="2" placeholder="Комментарий ученику (обязателен для доработки/отказа)">{{ game.review_comment }}</textarea>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    {% if game.status != 'published' %}<button class="btn btn-success btn-sm rounded-pill px-3" name="action" value="publish">✅ Опубликовать</button>{% endif %}
+                    {% if game.status == 'pending' %}<button class="btn btn-warning btn-sm rounded-pill px-3" name="action" value="revision">🛠 На доработку</button>
+                    <button class="btn btn-outline-danger btn-sm rounded-pill px-3" name="action" value="reject">Отклонить</button>{% endif %}
+                    {% if game.status == 'published' %}<button class="btn btn-outline-danger btn-sm rounded-pill px-3" name="action" value="unpublish">Снять с публикации</button>{% endif %}
+                </div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var csrf = '{{ csrf_token }}';
+    var fr = document.getElementById('ws-frame');
+    document.getElementById('ws-full').addEventListener('click', function () {
+        var w = fr.parentNode; (w.requestFullscreen || w.webkitRequestFullscreen || function () {}).call(w);
+    });
+    {% if game.status == 'published' and st and not is_author %}
+    function post(url, data) {
+        var fd = new FormData(); for (var k in data) fd.append(k, data[k]);
+        return fetch(url, {method: 'POST', body: fd, headers: {'X-CSRFToken': csrf}, credentials: 'same-origin'}).then(function (r) { return r.json(); });
+    }
+    {% if not play %}
+    var seconds = 0, timer = setInterval(function () {
+        if (document.visibilityState === 'visible') seconds++;
+        if (seconds >= {{ min_seconds }}) {
+            clearInterval(timer);
+            post('{% url "workshop_played" game.id %}', {}).then(function () {
+                document.getElementById('ws-rate-wait').style.display = 'none';
+                document.getElementById('ws-rate').style.display = '';
+            });
+        }
+    }, 1000);
+    {% endif %}
+    var box = document.querySelector('.ws-stars');
+    function paint(v) { box.querySelectorAll('button').forEach(function (b) { var x = +b.dataset.v; b.classList.toggle('on', v !== '' && x <= +v && (x > 0 || +v === 0)); }); }
+    paint(box.dataset.stars);
+    box.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        post('{% url "workshop_rate" game.id %}', {stars: b.dataset.v}).then(function (r) {
+            if (!r.ok) { document.getElementById('ws-rate-msg').textContent = r.error || 'Ошибка'; return; }
+            paint(String(r.stars));
+            document.getElementById('ws-rate-msg').textContent = 'Твоя оценка: ' + r.stars + ' из 5. Спасибо!';
+            document.getElementById('ws-avg').textContent = r.avg.toFixed(1);
+            document.getElementById('ws-votes').textContent = r.votes;
+        });
+    });
+    {% endif %}
+})();
+</script>
+{% endblock %}

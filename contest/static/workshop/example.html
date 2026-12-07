@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Пример: Что выведет код?</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #eef2ff; margin: 0; display: grid; place-items: center; min-height: 100vh; }
+  .card { background: #fff; border-radius: 20px; padding: 28px; width: min(520px, 92vw); box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+  pre { background: #1e293b; color: #e2e8f0; padding: 14px; border-radius: 12px; font-size: 16px; }
+  button { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 17px; border: 2px solid #c7d2fe; border-radius: 12px; background: #fff; cursor: pointer; }
+  button:hover { background: #eef2ff; }
+  .ok { background: #dcfce7 !important; border-color: #22c55e; } .bad { background: #fee2e2 !important; border-color: #ef4444; }
+  .top { display: flex; justify-content: space-between; color: #64748b; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top"><span id="num"></span><span>Очки: <b id="score">0</b></span></div>
+  <h2>Что выведет код?</h2>
+  <pre id="code"></pre>
+  <div id="answers"></div>
+</div>
+<script>
+// Свои вопросы добавляйте в этот список
+const QUESTIONS = [
+  { code: "x = 3\nprint(x * 2)", answers: ["6", "32", "5"], right: 0 },
+  { code: "for i in range(3):\n    print(i, end=' ')", answers: ["1 2 3", "0 1 2", "0 1 2 3"], right: 1 },
+  { code: "s = 0\nfor i in range(1, 4):\n    s += i\nprint(s)", answers: ["6", "10", "3"], right: 0 },
+];
+let n = 0, score = 0;
+function show() {
+  if (n === QUESTIONS.length) {
+    document.querySelector('.card').innerHTML = '<h2>Готово! 🎉</h2><p>Очки: ' + score + ' из ' + QUESTIONS.length + '</p><button onclick="location.reload()">Сыграть ещё</button>';
+    return;
+  }
+  const q = QUESTIONS[n];
+  document.getElementById('num').textContent = 'Вопрос ' + (n + 1) + ' из ' + QUESTIONS.length;
+  document.getElementById('code').textContent = q.code;
+  const box = document.getElementById('answers');
+  box.innerHTML = '';
+  q.answers.forEach((a, i) => {
+    const b = document.createElement('button');
+    b.textContent = a;
+    b.onclick = () => {
+      b.classList.add(i === q.right ? 'ok' : 'bad');
+      if (i === q.right) score++;
+      document.getElementById('score').textContent = score;
+      setTimeout(() => { n++; show(); }, 700);
+    };
+    box.appendChild(b);
+  });
+}
+show();
+</script>
+</body>
+</html>

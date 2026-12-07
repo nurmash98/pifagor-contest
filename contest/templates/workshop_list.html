@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load ui_i18n static %}
+{% block title %}Мастерская игр - Pifagor Contest{% endblock %}
+{% block content %}
+{% include 'workshop_style.html' %}
+<div class="ws-wrap">
+    <div class="ws-hero mb-4">
+        <div>
+            <div class="ws-hero-t">🛠 Мастерская игр</div>
+            <div class="ws-hero-s">Сделай свою обучающую игру — после проверки в неё сыграет вся школа.
+                За публикацию <b>+{{ bonus }}</b> <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">, за каждого нового игрока <b>+{{ per_player }}</b> <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">.</div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            {% if st %}<a href="{% url 'workshop_new' %}" class="btn btn-light rounded-pill px-4 fw-bold">+ Создать игру</a>{% endif %}
+            {% if is_admin %}<a href="{% url 'workshop_review' %}" class="btn btn-warning rounded-pill px-3 fw-bold">Проверка{% if pending %} <span class="badge bg-danger">{{ pending }}</span>{% endif %}</a>{% endif %}
+        </div>
+    </div>
+
+    {% if st and mine %}
+    <h5 class="fw-bold mb-2">Мои игры {% if earned %}<small class="text-muted fw-normal">· заработано {{ earned }} <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt=""></small>{% endif %}</h5>
+    <div class="row g-3 mb-4">
+        {% for g in mine %}
+        <div class="col-md-6 col-lg-4">
+            <a href="{% url 'workshop_game' g.id %}" class="ws-card ws-mine">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div class="fw-bold">{{ g.title }}</div>
+                    <span class="ws-st ws-st-{{ g.status }}">{{ g.get_status_display }}</span>
+                </div>
+                <div class="small text-muted mt-1">{{ g.subject }}{% if g.grade %} · {{ g.grade }}{% endif %}</div>
+                {% if g.status == 'published' %}<div class="small mt-2">👥 {{ g.players }} · ⭐ {% if g.votes %}{{ g.rating|floatformat:1 }}{% else %}—{% endif %}</div>{% endif %}
+                {% if g.status == 'revision' or g.status == 'rejected' %}<div class="small mt-2 text-danger">💬 {{ g.review_comment|truncatechars:90 }}</div>{% endif %}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0 me-2">Игры учеников</h5>
+        <div class="btn-group btn-group-sm">
+            <a href="?sort=top{% if subject %}&subject={{ subject|urlencode }}{% endif %}" class="btn btn-outline-primary {% if sort == 'top' %}active{% endif %}">⭐ Лучшие</a>
+            <a href="?sort=popular{% if subject %}&subject={{ subject|urlencode }}{% endif %}" class="btn btn-outline-primary {% if sort == 'popular' %}active{% endif %}">👥 Популярные</a>
+            <a href="?sort=new{% if subject %}&subject={{ subject|urlencode }}{% endif %}" class="btn btn-outline-primary {% if sort == 'new' %}active{% endif %}">🆕 Новые</a>
+        </div>
+        <form method="get" class="ms-auto">
+            <input type="hidden" name="sort" value="{{ sort }}">
+            <select name="subject" class="form-select form-select-sm rounded-pill" onchange="this.form.submit()">
+                <option value="">Все предметы</option>
+                {% for s in subjects %}<option {% if s == subject %}selected{% endif %}>{{ s }}</option>{% endfor %}
+            </select>
+        </form>
+    </div>
+    <div class="row g-3">
+        {% for g in games %}
+        <div class="col-md-6 col-lg-4">
+            <a href="{% url 'workshop_game' g.id %}" class="ws-card">
+                <div class="ws-subj">{{ g.subject }}{% if g.grade %} · {{ g.grade }}{% endif %}{% if g.id in played %} · ✅ играл{% endif %}</div>
+                <div class="ws-title">{{ g.title }}</div>
+                <div class="small text-muted ws-desc">{{ g.description|truncatechars:120 }}</div>
+                <div class="d-flex align-items-center justify-content-between mt-auto pt-3">
+                    <span class="small">{% include 'workshop_author.html' with st=g.author %}</span>
+                    <span class="ws-meta">⭐ {% if g.votes %}{{ g.rating|floatformat:1 }}{% else %}—{% endif %} · 👥 {{ g.players }}</span>
+                </div>
+            </a>
+        </div>
+        {% empty %}
+        <div class="col-12"><div class="ws-empty">Пока нет опубликованных игр. Стань первым — нажми «Создать игру»! 🚀</div></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

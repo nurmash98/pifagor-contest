@@ -39,8 +39,7 @@ def code_games(request):
         return {'games_visible': False}
     from .models import CodeGame, IslandGame, Student
     student = Student.objects.filter(user=user).first()
-    return {'games_visible': student is not None and (CodeGame.open_for(student).exists()
-                                                      or IslandGame.open_for(student).exists())}
+    return {'games_visible': student is not None}       # «Мастерская игр» открыта всем ученикам
 
 
 def holiday(request):

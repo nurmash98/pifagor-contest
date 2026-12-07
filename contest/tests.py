@@ -996,7 +996,7 @@ class DuelTests(TestCase):
         self.assertRedirects(r, reverse('all_tasks'))
         self.client.post(reverse('duels_find'))
         self.assertEqual(DuelQueueEntry.objects.count(), 0)
-        self.assertNotIn(f'href="{reverse("codegames")}"', self.client.get(reverse('all_tasks')).content.decode())
+        self.assertNotIn(reverse('duels'), self.client.get(reverse('codegames')).content.decode())   # дуэлей в «Играх» нет
 
     def test_all_mode_opens_for_everyone(self):
         from .models import SiteSettings
