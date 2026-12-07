@@ -99,3 +99,18 @@ class WorkshopPagesRenderTests(WorkshopTests):
         self.assertIn('sandbox="allow-scripts', page)
         self.client.force_login(User.objects.create_user('t2', password='p', is_staff=True))
         self.assertContains(self.client.get(reverse('games_hub')), 'Мастерская игр')
+
+
+class WorkshopSizeTests(WorkshopTests):
+    def test_four_megabyte_game_accepted_six_rejected(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.force_login(self.ua)
+        big = GAME.replace('<h1>', '<!--' + 'x' * 4_000_000 + '--><h1>')
+        self.client.post(reverse('workshop_new'), {'title': 'Большая', 'description': 'd', 'subject': 'Математика',
+                                                   'html': big, 'submit': '1'})
+        self.assertTrue(WorkshopGame.objects.filter(title='Большая').exists())
+        huge = SimpleUploadedFile('g.html', ('x' * 6_000_000).encode(), content_type='text/html')
+        r = self.client.post(reverse('workshop_new'), {'title': 'Огромная', 'description': 'd', 'subject': 'Математика',
+                                                       'html_file': huge, 'submit': '1'})
+        self.assertContains(r, 'больше 5 МБ')
+        self.assertFalse(WorkshopGame.objects.filter(title='Огромная').exists())

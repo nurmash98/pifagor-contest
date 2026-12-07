@@ -17,7 +17,7 @@ from .models import CoinTransaction, Student, StudentNotice, WorkshopGame, Works
 
 PUBLISH_BONUS = 20
 PLAYER_COINS = 1
-MAX_HTML = 1_000_000          # 1 МБ
+MAX_HTML = 5_000_000          # 5 МБ
 MIN_PLAY_SECONDS = 20         # игрок засчитывается, если пробыл в игре хотя бы столько
 
 SUBJECTS = ['Информатика', 'Математика', 'Физика', 'Химия', 'Биология', 'География', 'История',
@@ -98,14 +98,14 @@ def _read_form(request, game):
     f = request.FILES.get('html_file')
     if f:
         if f.size > MAX_HTML:
-            return 'Файл больше 1 МБ.'
+            return 'Файл больше 5 МБ.'
         try:
             html = f.read().decode('utf-8')
         except UnicodeDecodeError:
             return 'Файл должен быть в кодировке UTF-8.'
     if html.strip():
         if len(html.encode('utf-8')) > MAX_HTML:
-            return 'Код игры больше 1 МБ.'
+            return 'Код игры больше 5 МБ.'
         game.html = html
     if not game.title or not game.description:
         return 'Заполните название и описание.'

@@ -286,6 +286,8 @@ SESSION_SAVE_EVERY_REQUEST = True
 
 # СОР/СОЧ открываются внутри полноэкранной страницы-оболочки (iframe того же сайта)
 X_FRAME_OPTIONS = 'SAMEORIGIN'
+# Мастерская игр: код игры до 5 МБ может прийти и полем формы (вставленный код), и файлом — запас на оба
+DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024
 
 # Сессии читаются из кеша (а в базу — только при записи): меньше запросов к Neon на каждой странице и при опросах игр.
 SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'
