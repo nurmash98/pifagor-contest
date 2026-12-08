@@ -132,15 +132,21 @@ def challenge_promo(request):
     user = getattr(request, 'user', None)
     if user is None or not user.is_authenticated or user.is_staff:
         return none
-    ch = CHALLENGES['gta6']
-    if timezone.localdate().isoformat() < '2026-11-19' or not is_open(ch):
+    today = timezone.localdate().isoformat()
+    key = None
+    kz = CHALLENGES.get('kz35')
+    if kz and kz.get('live') and today >= kz.get('starts', '') and is_open(kz):
+        key = 'kz35'
+    elif today >= '2026-11-19' and is_open(CHALLENGES['gta6']):
+        key = 'gta6'
+    if key is None:
         return none
     from .models import Student
     from .scratch_levels import is_junior
     st = Student.objects.filter(user=user).first()
     if st is None or is_junior(st):
         return none
-    return {'challenge_promo': 'gta6', 'challenge_ends': ends_at(ch).isoformat()}
+    return {'challenge_promo': key, 'challenge_ends': ends_at(CHALLENGES[key]).isoformat()}
 
 
 def room_open(request):

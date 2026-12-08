@@ -18,16 +18,19 @@ class KZ35CaseTests(TestCase):
         for t in self.tasks[:n]:
             Submission.objects.create(student=self.st, task=t, code='x', score=10, is_graded=True)
 
-    def test_ten_hidden_tasks_and_preview_only_for_staff(self):
+    def test_published_tasks_page_and_promo(self):
         self.assertEqual(len(self.tasks), 10)
-        self.assertTrue(all(t.hidden for t in self.tasks))
+        self.assertFalse(any(t.hidden for t in self.tasks))
         self.client.force_login(self.u)
-        self.assertEqual(self.client.get(reverse('challenge', args=['kz35'])).status_code, 404)
-        t = User.objects.create_user('t35', password='p', is_staff=True)
-        self.client.force_login(t)
         r = self.client.get(reverse('challenge', args=['kz35']))
-        self.assertContains(r, 'Предпросмотр')
         self.assertContains(r, 'kz35-banner-ru.webp')
+        self.assertNotContains(r, 'Предпросмотр')
+        from unittest import mock as m
+        from datetime import date
+        with m.patch('django.utils.timezone.localdate', return_value=date(2026, 12, 10)):
+            self.assertContains(self.client.get(reverse('all_tasks')), '35 лет Независимости!')
+        with mock.patch.dict(banners.CHALLENGES['kz35'], live=False):
+            self.assertEqual(self.client.get(reverse('challenge', args=['kz35'])).status_code, 404)
 
     def test_pools_match_prices(self):
         leg = dict(cases.banner_pool('legend')); epi = dict(cases.banner_pool('epic'))

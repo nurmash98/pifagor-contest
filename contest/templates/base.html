@@ -251,6 +251,15 @@
         </div>
     </div>
     {% endif %}
+    {% if challenge_promo == 'kz35' and request.resolver_match.url_name != 'challenge' %}
+    <div class="site-promo" style="background:linear-gradient(90deg,#00a6c8,#006c84 40%,#004556 75%,#00303d);border-bottom:3px solid #ffd600">
+        <div class="container py-2 d-flex align-items-center justify-content-center gap-2 flex-wrap text-center" style="color:#fff;font-weight:600">
+            🇰🇿 <span>{% if content_lang == 'kk' %}<b style="color:#ffd600">Тәуелсіздікке 35 жыл!</b> 10 есептің 7-ін шеш те, кейс аш — ішінде монеталар, баннерлер және ағайлардың аватары{% else %}<b style="color:#ffd600">35 лет Независимости!</b> Реши 7 задач из 10 и открой кейс — монеты, баннеры и аватары ағай{% endif %}</span>
+            <span class="rounded-pill px-3 py-1" style="background:rgba(0,0,0,.3);font-variant-numeric:tabular-nums;white-space:nowrap" title="{% if content_lang == 'kk' %}Челлендж аяқталғанға дейін{% else %}До конца челленджа{% endif %}">⏳ <span data-countdown="{{ challenge_ends }}"></span></span>
+            <a href="{% url 'challenge' 'kz35' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#ffd600;color:#003646">{% if content_lang == 'kk' %}Челленджге{% else %}К челленджу{% endif %} →</a>
+        </div>
+    </div>
+    {% endif %}
     {% if challenge_promo == 'gta6' and request.resolver_match.url_name != 'challenge' %}
     <div class="site-promo" style="background:linear-gradient(90deg,#2a0b4a,#8e1d79 45%,#e8476b 75%,#ff9a3c);border-bottom:2px solid #ff4fd8">
         <div class="container py-2 d-flex align-items-center justify-content-center gap-2 flex-wrap text-center" style="color:#fff;font-weight:600">
