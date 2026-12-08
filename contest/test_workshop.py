@@ -30,10 +30,19 @@ class WorkshopTests(TestCase):
         self.client.force_login(self.up)
         self.assertEqual(self.client.get(reverse('workshop_game', args=[g.id])).status_code, 404)
         self.assertEqual(self.client.get(reverse('workshop_frame', args=[g.id])).status_code, 404)
-        # учитель (не админ) проверять не может
+        # учитель чужого класса игру не видит; учитель класса автора — видит и может проверять
+        from .models import Teacher
         t = User.objects.create_user('t', password='p', is_staff=True)
+        Teacher.objects.create(user=t, full_name='Чужой', classes='7A')
         self.client.force_login(t)
-        self.assertEqual(self.client.get(reverse('workshop_review')).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('workshop_review')), 'Циклы')
+        self.assertEqual(self.client.get(reverse('workshop_game', args=[g.id])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'publish'}).status_code, 404)
+        t8 = User.objects.create_user('t8', password='p', is_staff=True)
+        Teacher.objects.create(user=t8, full_name='Свой', classes='8B')
+        self.client.force_login(t8)
+        self.assertContains(self.client.get(reverse('workshop_review')), 'Циклы')
+        self.assertContains(self.client.get(reverse('workshop_game', args=[g.id])), 'Проверка (учитель)')
         # админ публикует
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse('workshop_review')), 'Циклы')

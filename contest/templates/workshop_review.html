@@ -5,6 +5,7 @@
 <div class="ws-wrap">
     <a href="{% url 'workshop' %}" class="small text-decoration-none">← Мастерская игр</a>
     <h3 class="fw-bold my-2">🧐 Проверка игр</h3>
+    <div class="small text-muted mb-3">{% if scope is None %}Вы админ — видны игры всех учеников.{% else %}Игры учеников ваших классов: {{ scope|join:", " }}.{% endif %}</div>
     <div class="ws-box">
         <h6 class="fw-bold">Ждут проверки ({{ queue|length }})</h6>
         {% for g in queue %}

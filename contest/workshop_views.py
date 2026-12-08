@@ -1,4 +1,4 @@
-"""«Мастерская игр»: ученики делают обучающие игры (один HTML-файл), администратор проверяет и публикует.
+"""«Мастерская игр»: ученики делают обучающие игры (один HTML-файл), учитель класса автора (или админ) проверяет и публикует.
 Автор получает +20 монет за публикацию и +1 за каждого нового игрока. Игроки ставят 0–5 ⭐.
 
 Безопасность: игра отдаётся отдельным адресом с заголовком CSP `sandbox allow-scripts` (без allow-same-origin) —
@@ -43,10 +43,33 @@ def _is_admin(user):
     return user.is_authenticated and user.is_superuser
 
 
+def _review_classes(user):
+    """Чьи игры может проверять: None — все (админ), список классов — учитель, False — никто."""
+    if not (user.is_authenticated and user.is_staff):
+        return False
+    if user.is_superuser:
+        return None
+    from .models import Teacher
+    t = Teacher.objects.filter(user=user).first()
+    return t.class_list() if t is not None else False
+
+
+def _review_qs(user, qs):
+    cls = _review_classes(user)
+    if cls is False:
+        return qs.none()
+    return qs if cls is None else qs.filter(author__school_class__in=cls)
+
+
+def _can_review(user, game):
+    cls = _review_classes(user)
+    return cls is None or (cls is not False and game.author.school_class in cls)
+
+
 def _can_view(request, game):
     if game.status == 'published':
         return True
-    if _is_admin(request.user):
+    if _can_review(request.user, game):
         return True
     st = _student(request)
     return st is not None and game.author_id == st.id
@@ -76,14 +99,15 @@ def workshop_list(request):
     else:
         games = games.order_by('-rating', '-players', '-published_at')
     mine = _with_stats(WorkshopGame.objects.filter(author=st)).order_by('-updated_at') if st else []
-    pending = WorkshopGame.objects.filter(status='pending').count() if _is_admin(request.user) else 0
+    can_review = _review_classes(request.user) is not False
+    pending = _review_qs(request.user, WorkshopGame.objects.filter(status='pending')).count() if can_review else 0
     played = set(WorkshopPlay.objects.filter(student=st).values_list('game_id', flat=True)) if st else set()
     earned = 0
     if st:
         earned = sum(CoinTransaction.objects.filter(student=st, kind='workshop').values_list('amount', flat=True))
     return render(request, 'workshop_list.html', {
         'games': games, 'mine': mine, 'st': st, 'sort': sort, 'subject': subject, 'subjects': SUBJECTS,
-        'pending': pending, 'played': played, 'earned': earned, 'is_admin': _is_admin(request.user),
+        'pending': pending, 'played': played, 'earned': earned, 'is_admin': can_review,
         'bonus': PUBLISH_BONUS, 'per_player': PLAYER_COINS})
 
 
@@ -131,7 +155,7 @@ def workshop_edit(request, game_id=None):
             game.status, game.submitted_at = 'pending', timezone.now()
             if was_published:
                 game.version += 1      # пока идёт проверка, игра скрыта из списка
-            messages.success(request, 'Игра отправлена на проверку. Когда администратор её проверит, придёт уведомление.')
+            messages.success(request, 'Игра отправлена на проверку. Когда учитель её проверит, придёт уведомление.')
         elif not was_published:
             game.status = 'draft' if game.status in ('draft', 'rejected') else game.status
             messages.success(request, 'Черновик сохранён.')
@@ -152,7 +176,7 @@ def workshop_game(request, game_id):
     play = WorkshopPlay.objects.filter(game=game, student=st).first() if st else None
     return render(request, 'workshop_game.html', {
         'game': game, 'st': st, 'play': play, 'is_author': st is not None and game.author_id == st.id,
-        'is_admin': _is_admin(request.user), 'criteria': CRITERIA, 'checks': set((game.checks or '').split(',')),
+        'is_admin': _can_review(request.user, game), 'criteria': CRITERIA, 'checks': set((game.checks or '').split(',')),
         'min_seconds': MIN_PLAY_SECONDS, 'per_player': PLAYER_COINS})
 
 
@@ -210,19 +234,21 @@ def workshop_rate(request, game_id):
 
 @login_required
 def workshop_review(request):
-    if not _is_admin(request.user):
+    cls = _review_classes(request.user)
+    if cls is False:
         raise Http404
-    queue = WorkshopGame.objects.filter(status='pending').select_related('author').order_by('submitted_at')
-    recent = WorkshopGame.objects.exclude(status__in=['pending', 'draft']).select_related('author', 'reviewed_by').order_by('-updated_at')[:20]
-    return render(request, 'workshop_review.html', {'queue': queue, 'recent': recent})
+    queue = _review_qs(request.user, WorkshopGame.objects.filter(status='pending')).select_related('author').order_by('submitted_at')
+    recent = _review_qs(request.user, WorkshopGame.objects.exclude(status__in=['pending', 'draft'])).select_related(
+        'author', 'reviewed_by').order_by('-updated_at')[:20]
+    return render(request, 'workshop_review.html', {'queue': queue, 'recent': recent, 'scope': cls})
 
 
 @login_required
 @require_POST
 def workshop_decide(request, game_id):
-    if not _is_admin(request.user):
-        raise Http404
     game = get_object_or_404(WorkshopGame.objects.select_related('author'), id=game_id)
+    if not _can_review(request.user, game):
+        raise Http404
     action = request.POST.get('action')
     comment = (request.POST.get('comment') or '').strip()[:1000]
     checks = [k for k, _ in CRITERIA if request.POST.get('c_' + k)]

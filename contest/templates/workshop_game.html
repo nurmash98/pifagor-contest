@@ -15,7 +15,7 @@
     {% if is_author and game.status == 'revision' or is_author and game.status == 'rejected' %}
     <div class="alert alert-warning rounded-4"><b>Комментарий проверяющего:</b> {{ game.review_comment }}</div>
     {% endif %}
-    {% if is_author and game.status == 'pending' %}<div class="alert alert-info rounded-4">Игра на проверке. Когда администратор её посмотрит, придёт уведомление.</div>{% endif %}
+    {% if is_author and game.status == 'pending' %}<div class="alert alert-info rounded-4">Игра на проверке. Когда учитель её посмотрит, придёт уведомление.</div>{% endif %}
 
     <div class="ws-frame-wrap mb-3">
         <iframe id="ws-frame" class="ws-frame" src="{% url 'workshop_frame' game.id %}" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen" title="{{ game.title }}"></iframe>
@@ -51,7 +51,7 @@
             {% if is_admin and game.status != 'draft' %}
             <form method="post" action="{% url 'workshop_decide' game.id %}" class="ws-box mt-3">
                 {% csrf_token %}
-                <h6 class="fw-bold">Проверка (администратор)</h6>
+                <h6 class="fw-bold">Проверка (учитель)</h6>
                 {% for k, c in criteria %}
                 <div class="form-check small"><input class="form-check-input" type="checkbox" name="c_{{ k }}" id="c_{{ k }}" {% if k in checks %}checked{% endif %}><label class="form-check-label" for="c_{{ k }}">{{ c }}</label></div>
                 {% endfor %}

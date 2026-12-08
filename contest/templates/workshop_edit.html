@@ -10,7 +10,7 @@
     <div class="alert alert-warning rounded-4"><b>Комментарий проверяющего:</b> {{ game.review_comment }}</div>
     {% endif %}
     {% if game.status == 'published' %}
-    <div class="alert alert-info rounded-4">Игра опубликована. Если отправить изменения на проверку, она будет скрыта, пока администратор их не примет.</div>
+    <div class="alert alert-info rounded-4">Игра опубликована. Если отправить изменения на проверку, она будет скрыта, пока учитель их не примет.</div>
     {% endif %}
 
     <div class="ws-box">
@@ -21,7 +21,7 @@
             <li>Интернет внутри игры не работает: внешние ссылки, библиотеки и запросы на другие сайты запрещены.</li>
         </ul>
         <div class="small mb-2">📄 Не знаешь, с чего начать? <a href="{% static 'workshop/example.html' %}" download>Скачай пример игры</a> — викторину «Что выведет код?» — и измени под себя.</div>
-        <div class="small text-muted">Публикует администратор. За публикацию +20 <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">, за каждого нового игрока +1 <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">.</div>
+        <div class="small text-muted">Проверяет и публикует учитель твоего класса. За публикацию +20 <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">, за каждого нового игрока +1 <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">.</div>
     </div>
 
     <form method="post" enctype="multipart/form-data" class="ws-box">

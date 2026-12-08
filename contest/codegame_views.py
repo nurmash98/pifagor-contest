@@ -133,7 +133,8 @@ def games_hub(request):
         runs = CodeGameRun.objects.filter(game__in=mine).count() if mine else 0
         cards.append(dict(t, total=len(mine), active=sum(1 for g in mine if g.is_active), classes=classes, runs=runs))
     from .models import WorkshopGame
-    ws_pending = WorkshopGame.objects.filter(status='pending').count() if request.user.is_superuser else 0
+    from .workshop_views import _review_qs
+    ws_pending = _review_qs(request.user, WorkshopGame.objects.filter(status='pending')).count()
     return render(request, 'games_hub.html', {'cards': cards, 'ws_pending': ws_pending})
 
 
