@@ -27,7 +27,7 @@
             <div class="text-muted small mb-3 d-flex align-items-center gap-2">{% user_photo post.author 28 %}<span>{{ post.author_name }} · {{ post.created_at|date:"d.m.Y H:i" }}</span></div>
             <div class="news-body">{% news_body post.show_body %}</div>
             <div class="d-flex align-items-center gap-2 mt-3">
-                <button type="button" class="like-btn{% if post.liked %} on{% endif %}" data-url="{% url 'news_like' post.id %}"><span class="heart">❤</span> <span class="n">{{ post.n_likes }}</span></button>
+                <button type="button" class="like-btn{% if post.liked %} on{% endif %}" data-url="{% url 'news_like' post.id %}"><span class="heart">❤</span> <span class="n">{{ post.n_likes }}</span></button>{% if likers is not None %}<details class="d-inline-block ms-2 small"><summary class="text-muted">кто лайкнул ({{ likers|length }})</summary><div class="mt-1 p-2 rounded-3 border" style="max-height:260px;overflow:auto;min-width:240px">{% for n, cl, at in likers %}<div>❤ {{ n }}{% if cl %} <span class="text-muted">{{ cl }}</span>{% endif %} <span class="text-muted">· {{ at|date:"d.m H:i" }}</span></div>{% empty %}<span class="text-muted">Пока никто.</span>{% endfor %}</div></details>{% endif %}
                 <span class="text-muted small">💬 {{ comments|length }}</span>
                 {% if post.can_edit %}<a href="{% url 'news_edit' post.id %}" class="btn btn-sm btn-link ms-auto text-muted">✏️ {% t "Изменить" %}</a>{% endif %}
             </div>

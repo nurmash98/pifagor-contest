@@ -202,6 +202,7 @@ urlpatterns = [
     path('workshop/<int:game_id>/frame/', workshop_views.workshop_frame, name='workshop_frame'),
     path('workshop/<int:game_id>/played/', workshop_views.workshop_played, name='workshop_played'),
     path('workshop/<int:game_id>/rate/', workshop_views.workshop_rate, name='workshop_rate'),
+    path('workshop/<int:game_id>/like/', workshop_views.workshop_like, name='workshop_like'),
     path('workshop/<int:game_id>/decide/', workshop_views.workshop_decide, name='workshop_decide'),
     path('news/new/', news_views.news_edit, name='news_new'),
     path('news/<int:post_id>/', news_views.news_detail, name='news_detail'),

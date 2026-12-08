@@ -67,7 +67,11 @@ def news_detail(request, post_id):
         c.name = _author_name(c.user)
         c.can_delete = request.user.is_staff or c.user_id == request.user.id
         c.is_teacher = c.user.is_staff
-    return render(request, 'news_detail.html', {'post': post, 'comments': comments, 'comment_max': COMMENT_MAX})
+    likers = None
+    if request.user.is_staff:      # учителям: кто лайкнул
+        likers = [(_author_name(l.user), getattr(getattr(l.user, 'student', None), 'school_class', '') or '', l.at)
+                  for l in post.likes.select_related('user', 'user__student', 'user__teacher').order_by('-at')]
+    return render(request, 'news_detail.html', {'post': post, 'comments': comments, 'comment_max': COMMENT_MAX, 'likers': likers})
 
 
 @login_required

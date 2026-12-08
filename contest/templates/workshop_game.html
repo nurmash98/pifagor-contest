@@ -8,20 +8,35 @@
     <div class="d-flex flex-wrap align-items-center gap-2 my-2">
         <h3 class="fw-bold mb-0 me-2">{{ game.title }}</h3>
         {% if game.status != 'published' %}<span class="ws-st ws-st-{{ game.status }}">{{ game.get_status_display }}</span>{% endif %}
-        <span class="ms-auto ws-meta">⭐ <span id="ws-avg">{% if game.votes %}{{ game.rating|floatformat:1 }}{% else %}—{% endif %}</span> <small class="text-muted">(<span id="ws-votes">{{ game.votes }}</span>)</small> · 👥 {{ game.players }}</span>
+        <span class="ms-auto ws-meta">❤ <span id="ws-nlikes">{{ game.n_likes }}</span> · ⭐ <span id="ws-avg">{% if game.votes %}{{ game.rating|floatformat:1 }}{% else %}—{% endif %}</span> <small class="text-muted">(<span id="ws-votes">{{ game.votes }}</span>)</small> · 👥 {{ game.players }}</span>
     </div>
     <div class="small text-muted mb-3">{{ game.subject }}{% if game.grade %} · {{ game.grade }}{% endif %} · автор: {% include 'workshop_author.html' with st=game.author %}</div>
 
     {% if is_author and game.status == 'revision' or is_author and game.status == 'rejected' %}
     <div class="alert alert-warning rounded-4"><b>Комментарий проверяющего:</b> {{ game.review_comment }}</div>
     {% endif %}
+    {% if is_author and game.status == 'published' and game.upd_status %}
+    <div class="alert {% if game.upd_status == 'pending' %}alert-info{% elif game.upd_status == 'draft' %}alert-secondary{% else %}alert-warning{% endif %} rounded-4">
+        {% if game.upd_status == 'pending' %}🕓 Обновление на проверке. Пока игроки играют в текущую версию.
+        {% elif game.upd_status == 'draft' %}💾 Есть черновик обновления — отправьте его на проверку в «Изменить».
+        {% else %}🛠 Обновление нужно доработать: {{ game.upd_comment }}{% endif %}
+        {% if game.upd %}<a href="?v=new" class="ms-2">посмотреть новую версию →</a>{% endif %}
+    </div>
+    {% endif %}
+    {% if is_admin and upd_pending %}
+    <div class="alert alert-warning rounded-4 d-flex flex-wrap gap-2 align-items-center">🆕 Автор прислал обновление.
+        <a class="btn btn-sm {% if not show_new %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill" href="?">Текущая версия</a>
+        <a class="btn btn-sm {% if show_new %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill" href="?v=new">Новая версия</a>
+    </div>
+    {% endif %}
     {% if is_author and game.status == 'pending' %}<div class="alert alert-info rounded-4">Игра на проверке. Когда учитель её посмотрит, придёт уведомление.</div>{% endif %}
 
     <div class="ws-frame-wrap mb-3">
-        <iframe id="ws-frame" class="ws-frame" src="{% url 'workshop_frame' game.id %}" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen" title="{{ game.title }}"></iframe>
+        <iframe id="ws-frame" class="ws-frame" src="{% url 'workshop_frame' game.id %}{% if show_new %}?v=new{% endif %}" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen" title="{{ game.title }}"></iframe>
     </div>
     <div class="d-flex flex-wrap gap-2 mb-3">
         <button class="btn btn-outline-secondary rounded-pill px-3" id="ws-full">⛶ На весь экран</button>
+        {% if game.status == 'published' and st and not is_author %}<button class="btn rounded-pill px-3 {% if liked %}btn-danger{% else %}btn-outline-danger{% endif %}" id="ws-like">❤ <span>{{ game.n_likes }}</span></button>{% endif %}
         <button class="btn btn-outline-secondary rounded-pill px-3" onclick="document.getElementById('ws-frame').src=document.getElementById('ws-frame').src">↻ Заново</button>
         {% if is_author %}<a href="{% url 'workshop_edit' game.id %}" class="btn btn-outline-primary rounded-pill px-3 ms-auto">✏️ Изменить</a>{% endif %}
     </div>
@@ -57,15 +72,31 @@
                 {% endfor %}
                 <textarea name="comment" class="form-control rounded-3 mt-2" rows="2" placeholder="Комментарий ученику (обязателен для доработки/отказа)">{{ game.review_comment }}</textarea>
                 <div class="d-flex flex-wrap gap-2 mt-2">
-                    {% if game.status != 'published' %}<button class="btn btn-success btn-sm rounded-pill px-3" name="action" value="publish">✅ Опубликовать</button>{% endif %}
-                    {% if game.status == 'pending' %}<button class="btn btn-warning btn-sm rounded-pill px-3" name="action" value="revision">🛠 На доработку</button>
+                    {% if game.status != 'published' or upd_pending %}<button class="btn btn-success btn-sm rounded-pill px-3" name="action" value="publish">✅ Опубликовать{% if upd_pending %} обновление{% endif %}</button>{% endif %}
+                    {% if game.status == 'pending' or upd_pending %}<button class="btn btn-warning btn-sm rounded-pill px-3" name="action" value="revision">🛠 На доработку</button>
                     <button class="btn btn-outline-danger btn-sm rounded-pill px-3" name="action" value="reject">Отклонить</button>{% endif %}
-                    {% if game.status == 'published' %}<button class="btn btn-outline-danger btn-sm rounded-pill px-3" name="action" value="unpublish">Снять с публикации</button>{% endif %}
+                    {% if game.status == 'published' and not upd_pending %}<button class="btn btn-outline-danger btn-sm rounded-pill px-3" name="action" value="unpublish">Снять с публикации</button>{% endif %}
                 </div>
             </form>
             {% endif %}
         </div>
     </div>
+    {% if audience is not None %}
+    <div class="ws-box mt-3">
+        <h6 class="fw-bold mb-2">👥 Кто играл, оценил и лайкнул <small class="text-muted fw-normal">(видят только учителя)</small></h6>
+        {% if audience %}
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Ученик</th><th>Класс</th><th>Играл</th><th>Оценка</th><th>❤</th></tr></thead>
+            <tbody>{% for r in audience %}<tr>
+                <td>{{ r.st.full_name }}</td><td>{{ r.st.school_class }}</td>
+                <td>{% if r.played %}{{ r.played|date:"d.m H:i" }}{% else %}—{% endif %}</td>
+                <td>{% if r.stars is not None %}{{ r.stars }} ⭐{% else %}—{% endif %}</td>
+                <td>{% if r.liked %}❤{% else %}—{% endif %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}<div class="text-muted small">Пока никто не играл.</div>{% endif %}
+    </div>
+    {% endif %}
 </div>
 <script>
 (function () {
@@ -75,6 +106,16 @@
         var w = fr.parentNode; (w.requestFullscreen || w.webkitRequestFullscreen || function () {}).call(w);
     });
     {% if game.status == 'published' and st and not is_author %}
+    var lk = document.getElementById('ws-like');
+    if (lk) lk.addEventListener('click', function () {
+        var fd = new FormData();
+        fetch('{% url "workshop_like" game.id %}', {method: 'POST', body: fd, headers: {'X-CSRFToken': csrf}, credentials: 'same-origin'})
+            .then(function (r) { return r.json(); }).then(function (r) {
+                if (!r.ok) return;
+                lk.className = 'btn rounded-pill px-3 ' + (r.on ? 'btn-danger' : 'btn-outline-danger');
+                lk.querySelector('span').textContent = r.n; document.getElementById('ws-nlikes').textContent = r.n;
+            });
+    });
     function post(url, data) {
         var fd = new FormData(); for (var k in data) fd.append(k, data[k]);
         return fetch(url, {method: 'POST', body: fd, headers: {'X-CSRFToken': csrf}, credentials: 'same-origin'}).then(function (r) { return r.json(); });

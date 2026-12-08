@@ -27,7 +27,7 @@
                     <span class="ws-st ws-st-{{ g.status }}">{{ g.get_status_display }}</span>
                 </div>
                 <div class="small text-muted mt-1">{{ g.subject }}{% if g.grade %} · {{ g.grade }}{% endif %}</div>
-                {% if g.status == 'published' %}<div class="small mt-2">👥 {{ g.players }} · ⭐ {% if g.votes %}{{ g.rating|floatformat:1 }}{% else %}—{% endif %}</div>{% endif %}
+                {% if g.status == 'published' %}<div class="small mt-2">👥 {{ g.players }} · ❤ {{ g.n_likes }} · ⭐ {% if g.votes %}{{ g.rating|floatformat:1 }}{% else %}—{% endif %}{% if g.upd_status == 'pending' %} · <span class="ws-st ws-st-pending">обновление на проверке</span>{% elif g.upd_status == 'revision' or g.upd_status == 'rejected' %} · <span class="ws-st ws-st-revision">обновление: доработать</span>{% endif %}</div>{% endif %}
                 {% if g.status == 'revision' or g.status == 'rejected' %}<div class="small mt-2 text-danger">💬 {{ g.review_comment|truncatechars:90 }}</div>{% endif %}
             </a>
         </div>
@@ -59,7 +59,7 @@
                 <div class="small text-muted ws-desc">{{ g.description|truncatechars:120 }}</div>
                 <div class="d-flex align-items-center justify-content-between mt-auto pt-3">
                     <span class="small">{% include 'workshop_author.html' with st=g.author %}</span>
-                    <span class="ws-meta">⭐ {% if g.votes %}{{ g.rating|floatformat:1 }}{% else %}—{% endif %} · 👥 {{ g.players }}</span>
+                    <span class="ws-meta">❤ {{ g.n_likes }} · ⭐ {% if g.votes %}{{ g.rating|floatformat:1 }}{% else %}—{% endif %} · 👥 {{ g.players }}</span>
                 </div>
             </a>
         </div>

@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
-from .models import CoinTransaction, Student, StudentNotice, WorkshopGame, WorkshopPlay
+from .models import CoinTransaction, Student, StudentNotice, WorkshopGame, WorkshopLike, WorkshopPlay
 
 PUBLISH_BONUS = 20
 PLAYER_COINS = 1
@@ -81,7 +81,22 @@ def _notify(st, ru, kk):
 
 def _with_stats(qs):
     return qs.annotate(players=Count('plays', distinct=True), rating=Avg('plays__stars'),
-                       votes=Count('plays', filter=Q(plays__stars__isnull=False), distinct=True))
+                       votes=Count('plays', filter=Q(plays__stars__isnull=False), distinct=True),
+                       n_likes=Count('likes', distinct=True))
+
+
+UPD_FIELDS = ('title', 'description', 'how_to_play', 'subject', 'grade', 'html')
+
+
+def _view_of(game):
+    """Объект для формы: у опубликованной игры с черновиком обновления — поля из обновления."""
+    if game.status == 'published' and game.upd:
+        v = WorkshopGame(id=game.id, author_id=game.author_id, status=game.status)
+        for k in UPD_FIELDS:
+            setattr(v, k, game.upd.get(k, getattr(game, k)))
+        v.upd_status, v.upd_comment, v.published_at = game.upd_status, game.upd_comment, game.published_at
+        return v
+    return game
 
 
 @login_required
@@ -100,7 +115,8 @@ def workshop_list(request):
         games = games.order_by('-rating', '-players', '-published_at')
     mine = _with_stats(WorkshopGame.objects.filter(author=st)).order_by('-updated_at') if st else []
     can_review = _review_classes(request.user) is not False
-    pending = _review_qs(request.user, WorkshopGame.objects.filter(status='pending')).count() if can_review else 0
+    pending = _review_qs(request.user, WorkshopGame.objects.filter(
+        Q(status='pending') | Q(status='published', upd_status='pending'))).count() if can_review else 0
     played = set(WorkshopPlay.objects.filter(student=st).values_list('game_id', flat=True)) if st else set()
     earned = 0
     if st:
@@ -145,26 +161,38 @@ def workshop_edit(request, game_id=None):
         messages.info(request, 'Создавать игры могут ученики.')
         return redirect('workshop')
     game = get_object_or_404(WorkshopGame, id=game_id, author=st) if game_id else WorkshopGame(author=st)
+    ctx = lambda g: {'game': g, 'subjects': SUBJECTS, 'criteria': CRITERIA}
     if request.method == 'POST':
+        if game.status == 'published':
+            # обновление: игроки играют в текущую версию, новая ждёт проверки
+            draft = _view_of(game)
+            err = _read_form(request, draft)
+            if err:
+                messages.error(request, err)
+                return render(request, 'workshop_edit.html', ctx(draft))
+            game.upd = {k: getattr(draft, k) for k in UPD_FIELDS}
+            game.upd_at = timezone.now()
+            if request.POST.get('submit'):
+                game.upd_status = 'pending'
+                messages.success(request, 'Обновление отправлено на проверку. Пока его проверяют, игроки играют в текущую версию.')
+            else:
+                game.upd_status = 'draft'
+                messages.success(request, 'Черновик обновления сохранён.')
+            game.save(update_fields=['upd', 'upd_at', 'upd_status'])
+            return redirect('workshop_game', game_id=game.id)
         err = _read_form(request, game)
         if err:
             messages.error(request, err)
-            return render(request, 'workshop_edit.html', {'game': game, 'subjects': SUBJECTS, 'criteria': CRITERIA})
-        was_published = game.status == 'published'
+            return render(request, 'workshop_edit.html', ctx(game))
         if request.POST.get('submit'):
             game.status, game.submitted_at = 'pending', timezone.now()
-            if was_published:
-                game.version += 1      # пока идёт проверка, игра скрыта из списка
             messages.success(request, 'Игра отправлена на проверку. Когда учитель её проверит, придёт уведомление.')
-        elif not was_published:
+        else:
             game.status = 'draft' if game.status in ('draft', 'rejected') else game.status
             messages.success(request, 'Черновик сохранён.')
-        else:
-            messages.info(request, 'Опубликованную игру можно изменить только через проверку — нажмите «Отправить на проверку».')
-            return render(request, 'workshop_edit.html', {'game': game, 'subjects': SUBJECTS, 'criteria': CRITERIA})
         game.save()
         return redirect('workshop_game', game_id=game.id)
-    return render(request, 'workshop_edit.html', {'game': game, 'subjects': SUBJECTS, 'criteria': CRITERIA})
+    return render(request, 'workshop_edit.html', ctx(_view_of(game)))
 
 
 @login_required
@@ -174,10 +202,25 @@ def workshop_game(request, game_id):
         raise Http404
     st = _student(request)
     play = WorkshopPlay.objects.filter(game=game, student=st).first() if st else None
+    liked = st is not None and WorkshopLike.objects.filter(game=game, student=st).exists()
+    is_author = st is not None and game.author_id == st.id
+    can_review = _can_review(request.user, game)
+    audience = None
+    if request.user.is_staff:          # учителям: кто играл, кто оценил, кто лайкнул
+        likes = dict(WorkshopLike.objects.filter(game=game).values_list('student_id', 'at'))
+        rows = {}
+        for p in WorkshopPlay.objects.filter(game=game).select_related('student').order_by('-at'):
+            rows[p.student_id] = {'st': p.student, 'played': p.at, 'stars': p.stars, 'liked': likes.get(p.student_id)}
+        for sid, at in likes.items():
+            if sid not in rows:
+                rows[sid] = {'st': Student.objects.filter(id=sid).first(), 'played': None, 'stars': None, 'liked': at}
+        audience = [r for r in rows.values() if r['st'] is not None]
+    show_new = (can_review or is_author) and game.status == 'published' and game.upd and request.GET.get('v') == 'new'
     return render(request, 'workshop_game.html', {
-        'game': game, 'st': st, 'play': play, 'is_author': st is not None and game.author_id == st.id,
-        'is_admin': _can_review(request.user, game), 'criteria': CRITERIA, 'checks': set((game.checks or '').split(',')),
-        'min_seconds': MIN_PLAY_SECONDS, 'per_player': PLAYER_COINS})
+        'game': game, 'st': st, 'play': play, 'liked': liked, 'is_author': is_author,
+        'is_admin': can_review, 'criteria': CRITERIA, 'checks': set((game.checks or '').split(',')),
+        'min_seconds': MIN_PLAY_SECONDS, 'per_player': PLAYER_COINS, 'audience': audience,
+        'show_new': show_new, 'upd_pending': game.status == 'published' and game.upd_status == 'pending'})
 
 
 @login_required
@@ -186,7 +229,12 @@ def workshop_frame(request, game_id):
     game = get_object_or_404(WorkshopGame, id=game_id)
     if not _can_view(request, game):
         raise Http404
-    resp = HttpResponse(game.html, content_type='text/html; charset=utf-8')
+    html = game.html
+    if request.GET.get('v') == 'new' and game.upd and game.status == 'published':
+        st = _student(request)
+        if _can_review(request.user, game) or (st is not None and st.id == game.author_id):
+            html = game.upd.get('html', html)
+    resp = HttpResponse(html, content_type='text/html; charset=utf-8')
     resp['Content-Security-Policy'] = FRAME_CSP
     resp['Cache-Control'] = 'no-store'
     resp['X-Content-Type-Options'] = 'nosniff'
@@ -214,6 +262,26 @@ def workshop_played(request, game_id):
 
 @login_required
 @require_POST
+def workshop_like(request, game_id):
+    game = get_object_or_404(WorkshopGame, id=game_id, status='published')
+    st = _student(request)
+    if st is None or st.id == game.author_id:
+        return JsonResponse({'ok': False}, status=400)
+    obj = WorkshopLike.objects.filter(game=game, student=st).first()
+    if obj:
+        obj.delete()
+        on = False
+    else:
+        try:
+            WorkshopLike.objects.create(game=game, student=st)
+        except IntegrityError:
+            pass
+        on = True
+    return JsonResponse({'ok': True, 'on': on, 'n': WorkshopLike.objects.filter(game=game).count()})
+
+
+@login_required
+@require_POST
 def workshop_rate(request, game_id):
     game = get_object_or_404(WorkshopGame, id=game_id, status='published')
     st = _student(request)
@@ -237,7 +305,8 @@ def workshop_review(request):
     cls = _review_classes(request.user)
     if cls is False:
         raise Http404
-    queue = _review_qs(request.user, WorkshopGame.objects.filter(status='pending')).select_related('author').order_by('submitted_at')
+    queue = _review_qs(request.user, WorkshopGame.objects.filter(Q(status='pending') | Q(status='published', upd_status='pending'))
+                       ).select_related('author').order_by('submitted_at')
     recent = _review_qs(request.user, WorkshopGame.objects.exclude(status__in=['pending', 'draft'])).select_related(
         'author', 'reviewed_by').order_by('-updated_at')[:20]
     return render(request, 'workshop_review.html', {'queue': queue, 'recent': recent, 'scope': cls})
@@ -254,6 +323,27 @@ def workshop_decide(request, game_id):
     checks = [k for k, _ in CRITERIA if request.POST.get('c_' + k)]
     game.checks, game.review_comment, game.reviewed_by = ','.join(checks), comment, request.user
     st = game.author
+    if game.status == 'published' and game.upd_status == 'pending' and action in ('publish', 'revision', 'reject'):
+        if action == 'publish':
+            for k in UPD_FIELDS:
+                if k in (game.upd or {}):
+                    setattr(game, k, game.upd[k])
+            game.version += 1
+            game.upd, game.upd_status, game.upd_comment = None, '', comment
+            game.save()
+            _notify(st, f'🎮 Обновление игры «{game.title}» опубликовано!' + (f' Комментарий: {comment}' if comment else ''),
+                    f'🎮 «{game.title}» ойынының жаңартуы жарияланды!' + (f' Пікір: {comment}' if comment else ''))
+            messages.success(request, f'Обновление опубликовано: «{game.title}».')
+        else:
+            if not comment:
+                messages.error(request, 'Напишите комментарий — что исправить в обновлении.')
+                return redirect('workshop_game', game_id=game.id)
+            game.upd_status, game.upd_comment = action, comment
+            game.save(update_fields=['upd_status', 'upd_comment', 'checks', 'review_comment', 'reviewed_by'])
+            _notify(st, f'🛠 Обновление игры «{game.title}» нужно доработать: {comment} (текущая версия остаётся у игроков)',
+                    f'🛠 «{game.title}» ойынының жаңартуын түзету керек: {comment} (қазіргі нұсқасы ойыншыларда қалады)')
+            messages.success(request, 'Решение отправлено ученику. Текущая версия игры осталась опубликованной.')
+        return redirect('workshop_review')
     if action == 'publish':
         first = game.published_at is None
         game.status, game.published_at = 'published', game.published_at or timezone.now()

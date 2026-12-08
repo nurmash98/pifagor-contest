@@ -1310,6 +1310,11 @@ class WorkshopGame(models.Model):
     submitted_at = models.DateTimeField(null=True, blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
     version = models.PositiveIntegerField(default=1)
+    # обновление опубликованной игры: новая версия ждёт проверки, а игроки пока играют в текущую
+    upd = models.JSONField(null=True, blank=True)        # {title, description, how_to_play, subject, grade, html}
+    upd_status = models.CharField(max_length=10, blank=True, default='')   # '' | draft | pending | revision | rejected
+    upd_comment = models.TextField(blank=True, default='')
+    upd_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-published_at', '-updated_at']
@@ -1318,6 +1323,15 @@ class WorkshopGame(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class WorkshopLike(models.Model):
+    game = models.ForeignKey(WorkshopGame, on_delete=models.CASCADE, related_name='likes')
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='workshop_likes')
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['game', 'student'], name='unique_workshop_like')]
 
 
 class WorkshopPlay(models.Model):
