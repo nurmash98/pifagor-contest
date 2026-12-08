@@ -18,7 +18,7 @@
     .cm-s-monokai .cm-operator { color: #f8f8f2; }
     /* кнопка «Запустить» (Python в браузере, Pyodide) */
     .run-panel { margin: .5rem 0 .75rem; }
-    .run-panel .run-in { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 13px; background: #1f201b; color: #f8f8f2; border: 1px solid #49483e; border-radius: .5rem; width: 100%; min-height: 60px; padding: .4rem .6rem; resize: vertical; }
+    .run-panel .run-in { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 13px; background: #1f201b; color: #f8f8f2; border: 1px solid #49483e; border-radius: .5rem; width: 100%; min-height: 60px; max-height: 420px; padding: .4rem .6rem; resize: vertical; overflow-y: auto; }
     .run-panel .run-out { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 13px; background: #111; color: #e6e6e6; border-radius: .5rem; padding: .5rem .7rem; margin: .4rem 0 0; max-height: 260px; overflow: auto; white-space: pre-wrap; }
     .run-panel .run-out.err { color: #ff8a8a; }
     .run-panel .run-st { font-size: 12px; }
@@ -182,11 +182,14 @@
             inp = box.querySelector('.run-in'), out = box.querySelector('.run-out'), expect = ta.getAttribute('data-expect');
         btn.textContent = TXT.run; tg.textContent = TXT.input + ' ▾'; st.textContent = TXT.note;
         inp.value = ta.getAttribute('data-stdin') || '';
-        if (inp.value) { inp.style.display = ''; }
-        tg.onclick = function () { inp.style.display = inp.style.display ? '' : 'none'; };
+        // высота поля «Входные данные» — по числу строк (до 420 px, дальше прокрутка)
+        function grow() { if (inp.style.display === 'none') return; inp.style.height = 'auto'; inp.style.height = Math.min(Math.max(inp.scrollHeight + 2, 60), 420) + 'px'; }
+        inp.addEventListener('input', grow);
+        if (inp.value) { inp.style.display = ''; setTimeout(grow, 0); }
+        tg.onclick = function () { inp.style.display = inp.style.display ? '' : 'none'; grow(); };
         var running = false, timer = null;
         function finish() { running = false; btn.textContent = TXT.run; clearTimeout(timer); pending = null; }
-        function show(text, isErr) { out.style.display = ''; out.textContent = text; out.classList.toggle('err', !!isErr); }
+        function show(text, isErr) { out.style.display = ''; out.textContent = text; out.classList.toggle('err', !!isErr); grow(); }
         function verdictFor(outText) {
             if (expect !== null && expect.trim() && inp.value === (ta.getAttribute('data-stdin') || '')) {
                 return norm(outText) === norm(expect) ? ' · ✅ ' + TXT.ok : ' · ⚠️ ' + TXT.diff;

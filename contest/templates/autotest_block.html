@@ -1,4 +1,5 @@
 {% load ui_i18n %}
+<style>.at-in{background:#e7efff;color:#0b2a6b;border:1px solid #b6c8f5;max-height:220px;overflow:auto;white-space:pre-wrap}.at-in-l{color:#1d4ed8}[data-bs-theme="dark"] .at-in{background:#13233f;color:#dbe7ff;border-color:#2f4a7a}[data-bs-theme="dark"] .at-in-l{color:#93b4ff}</style>
             {% if sub.autotest_checked_at and sub.autotest_total %}
             <div class="alert {% if sub.autotest_passed == sub.autotest_total %}alert-success{% else %}alert-warning{% endif %} rounded-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
@@ -21,7 +22,7 @@
                 {% if ff %}{% with r=ff %}
                     <div class="small mb-2 p-2 rounded-3 border bg-white">
                         <div class="fw-semibold mb-1">{% t "Не прошёл тест" %} №{{ r.number }}</div>
-                        {% if r.input %}<div class="text-muted">{% t "Входные данные" %}:</div><pre class="mb-1 small">{{ r.input }}</pre>{% endif %}
+                        <div class="fw-semibold at-in-l">{% t "Входные данные" %}:</div><pre class="mb-2 small p-2 rounded-2 at-in">{% if r.input %}{{ r.input }}{% else %}{% t "(пусто)" %}{% endif %}</pre>
                         {% if r.error == 'timeout' %}<div>⏱ {% t "Превышено время выполнения" %}</div>
                         {% elif r.error == 'memory' %}<div>💾 {% t "Превышена память" %}</div>
                         {% elif r.error and open_help %}{# подсказка про ввод данных показана ниже #}
