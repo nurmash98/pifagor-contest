@@ -929,7 +929,7 @@ class CoinTransaction(models.Model):
     key уникален для ученика — одно и то же начисление не может прийти дважды
     (например, 'task:15', 'day:2026-10-23', 'm:50', 'exam:7', 'buy:banner:gold')."""
     KIND_CHOICES = [('task', 'Задача 10/10'), ('day', 'Первая задача дня'), ('milestone', 'Каждые 50 задач'),
-                    ('exam', 'СОР/СОЧ на 10'), ('award', 'Награда четверти'), ('gift', 'Подарок дня'), ('game', 'Игра'), ('scratch', 'Scratch-тренажёр'), ('office', 'Офис выходного дня'), ('login', 'Вход на сайт'), ('streak', 'Огонёк (дни подряд)'), ('five', 'Каждые 5 задач за день'), ('grant', 'От учителя'), ('aihint', 'ИИ-подсказка'), ('workshop', 'Мастерская игр'), ('buy', 'Покупка')]
+                    ('exam', 'СОР/СОЧ на 10'), ('award', 'Награда четверти'), ('gift', 'Подарок дня'), ('game', 'Игра'), ('scratch', 'Scratch-тренажёр'), ('office', 'Офис выходного дня'), ('login', 'Вход на сайт'), ('streak', 'Огонёк (дни подряд)'), ('five', 'Каждые 5 задач за день'), ('grant', 'От учителя'), ('aihint', 'ИИ-подсказка'), ('workshop', 'Мастерская игр'), ('case', 'Кейс'), ('buy', 'Покупка')]
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='coin_transactions')
     key = models.CharField(max_length=60)
     kind = models.CharField(max_length=20, choices=KIND_CHOICES)
@@ -1343,3 +1343,19 @@ class WorkshopPlay(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['game', 'student'], name='unique_workshop_play')]
+
+
+
+class LootCase(models.Model):
+    """Кейс-награда за челлендж: один на ученика; при открытии выпадает случайный приз (contest/cases.py)."""
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='cases')
+    key = models.CharField(max_length=20)                       # челлендж: 'kz35'
+    earned_at = models.DateTimeField(auto_now_add=True)
+    opened_at = models.DateTimeField(null=True, blank=True)
+    rarity = models.CharField(max_length=10, blank=True, default='')      # common|rare|epic|legend|jackpot
+    prize_kind = models.CharField(max_length=10, blank=True, default='')  # coins|banner|avatar|pick
+    prize_key = models.CharField(max_length=30, blank=True, default='')
+    amount = models.PositiveIntegerField(default=0)            # монеты (в т.ч. замена уже имеющегося приза)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['student', 'key'], name='unique_case_per_challenge')]

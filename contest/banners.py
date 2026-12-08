@@ -15,6 +15,10 @@ CHALLENGES = {
     # ends — до какого момента (время Алматы) можно заработать награду; потом челлендж закрыт
     'gta6': dict(tag=GTA_TAG, need=6, banner='vice', pick=[f'gta{i:02d}' for i in range(1, 12)], ru='Челлендж GTA VI', kk='GTA VI челленджі',
                  ends='2026-11-24 23:59:59'),
+    # «Тәуелсіздік 35»: 7 из 10 задач на 10/10 → кейс со случайной наградой (contest/cases.py)
+    # live=False — челлендж виден только учителям (предпросмотр), ученики его не видят и кейсы не выдаются
+    'kz35': dict(tag='Тәуелсіздік 35', need=7, banner=None, case=True, pick=[], ru='Челлендж «Тәуелсіздік 35»',
+                 kk='«Тәуелсіздік 35» челленджі', ends='2026-12-17 23:59:59', live=False),
 }
 
 
@@ -139,7 +143,13 @@ def sync(student):
         if not student.name_banner:
             student.name_banner = 'kz_flag'
             student.save(update_fields=['name_banner'])
-    for ch in CHALLENGES.values():
+    for key, ch in CHALLENGES.items():
+        if ch.get('case'):
+            if ch.get('live', True) and is_open(ch) and progress(student, ch['tag']) >= ch['need']:
+                from . import cases
+                if cases.grant(student, key):
+                    new.append('case:' + key)
+            continue
         if ch['banner'] in owned(student) or not is_open(ch) or progress(student, ch['tag']) < ch['need']:
             continue
         give(student, ch['banner'])

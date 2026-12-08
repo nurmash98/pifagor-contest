@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+{% load ui_i18n static %}
+{% block title %}{% if content_lang == 'kk' %}«Тәуелсіздік 35» челленджі{% else %}Челлендж «Тәуелсіздік 35»{% endif %} - Pifagor Contest{% endblock %}
+{% block content %}
+{% if not live %}<div class="alert alert-warning rounded-4">👁 Предпросмотр: челлендж ещё не опубликован — ученики его не видят и кейсы не получают.</div>{% endif %}
+
+<img class="kz-hero mb-4" src="{% if content_lang == 'kk' %}{% static 'img/kz35-banner-kk.webp' %}{% else %}{% static 'img/kz35-banner-ru.webp' %}{% endif %}" alt="Тәуелсіздік 35">
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="kz-card h-100">
+            <h4 class="fw-bold mb-2">{% if content_lang == 'kk' %}Челлендж: 10 есептің 7-ін шеш{% else %}Челлендж: реши 7 задач из 10{% endif %}</h4>
+            <p class="mb-3 text-muted">{% if content_lang == 'kk' %}Тәуелсіздік пен Қазақстан туралы {{ total }} есеп. Кез келген <b>{{ need }}</b> есепті 10/10 шеш — <b>«Тәуелсіздік 35» кейсін</b> аласың. Ішінде — монеталар, сирек баннерлер және ең сәттілерге — ағайлардың аватары!{% else %}{{ total }} задач о Независимости и Казахстане. Решите любые <b>{{ need }}</b> на 10/10 — получите <b>кейс «Тәуелсіздік 35»</b>. Внутри — монеты, редкие баннеры, а самым везучим — аватар одного из ағай!{% endif %}</p>
+            {% if ends_iso %}
+            <div class="mb-3">{% if is_open %}<span class="kz-timer">⏳ {% if content_lang == 'kk' %}Аяқталуына{% else %}До конца{% endif %}: <b data-countdown="{{ ends_iso }}"></b></span>
+                {% else %}<span class="kz-timer">🏁 {% if content_lang == 'kk' %}Челлендж аяқталды{% else %}Челлендж завершён{% endif %}</span>{% endif %}</div>
+            {% endif %}
+            {% if student %}
+            <div class="kz-bar"><i style="width:{{ percent }}%"></i></div>
+            <div class="small mt-1">{% if content_lang == 'kk' %}Шешілді{% else %}Решено{% endif %}: <b>{{ done }} / {{ need }}</b></div>
+            {% endif %}
+            <div class="kz-odds mt-3">
+                <span class="r-jackpot">🔴 {% if content_lang == 'kk' %}Джекпот — ағай аватары{% else %}Джекпот — аватар ағай{% endif %} 1%</span>
+                <span class="r-legend">🟡 {% if content_lang == 'kk' %}Аңыздық баннер{% else %}Легендарный баннер{% endif %} 5%</span>
+                <span class="r-epic">🟣 {% if content_lang == 'kk' %}Эпикалық баннер{% else %}Эпический баннер{% endif %} 10%</span>
+                <span class="r-rare">🔵 50–100 {% if content_lang == 'kk' %}монета{% else %}монет{% endif %} 30%</span>
+                <span class="r-common">⚪ 10–49 {% if content_lang == 'kk' %}монета{% else %}монет{% endif %} 54%</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="kz-card kz-case-card h-100 text-center">
+            {% if case and case.opened_at %}
+                <div class="kz-result r-{{ prize.rarity }}">
+                    <div class="kz-rlabel">{{ prize.label }}</div>
+                    {% if prize.kind == 'coins' %}<div class="kz-prize"><img src="{% static 'icons/coin-64.png' %}" alt="" class="kz-coin"> +{{ prize.amount }}</div>
+                    {% elif prize.kind == 'banner' %}<div class="kz-prize-s">{% if content_lang == 'kk' %}Баннер{% else %}Баннер{% endif %}</div><span class="nb b-{{ prize.key }}">{{ student.full_name }}</span><div class="small mt-2">«{{ prize.name }}»</div>
+                    {% elif prize.kind == 'avatar' %}<img src="{{ prize.img }}" class="kz-ava" alt=""><div class="fw-bold mt-2">{{ prize.name }}</div>
+                    {% elif prize.kind == 'pick' %}<div class="kz-prize">🎉 {% if content_lang == 'kk' %}Ағайды таңда!{% else %}Выберите ағай!{% endif %}</div>{% endif %}
+                </div>
+                {% if prize.kind == 'pick' %}
+                <div class="kz-picks mt-3">
+                    {% for a in jackpot %}
+                    <form method="post" action="{% url 'challenge_case_pick' key %}" onsubmit="return confirm('{% if content_lang == 'kk' %}Осы аватарды таңдайсың ба? Кейін ауыстыру мүмкін емес.{% else %}Выбрать этот аватар? Поменять потом нельзя.{% endif %}');">{% csrf_token %}
+                        <input type="hidden" name="avatar" value="{{ a.key }}">
+                        <button class="kz-pick" {% if a.owned %}disabled{% endif %}><img src="{{ a.img }}" alt=""><span>{{ a.name }}</span>{% if a.owned %}<small>{% if content_lang == 'kk' %}бар{% else %}уже есть{% endif %}</small>{% endif %}</button>
+                    </form>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% elif case %}
+                <div class="kz-stage" id="kz-stage">
+                    <div class="kz-rays"></div>
+                    <button class="kz-box lv-0" id="kz-box" type="button" aria-label="open">
+                        <span class="kz-lid"></span><span class="kz-body"><span class="kz-35">35</span></span>
+                    </button>
+                    <div class="kz-taps" id="kz-taps">{% if content_lang == 'kk' %}Ашу үшін бас!{% else %}Нажимайте, чтобы открыть!{% endif %}</div>
+                    <div class="kz-reveal" id="kz-reveal"></div>
+                </div>
+            {% else %}
+                <div class="kz-box lv-0 locked"><span class="kz-lid"></span><span class="kz-body"><span class="kz-35">🔒</span></span></div>
+                <div class="mt-3 text-muted">{% if content_lang == 'kk' %}{{ need }} есепті 10/10 шешкенде кейс ашылады.{% else %}Кейс откроется, когда решите {{ need }} задач на 10/10.{% endif %}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<h5 class="fw-bold mb-3 text-pifagor-blue">🇰🇿 {% if content_lang == 'kk' %}Челлендж есептері{% else %}Задачи челленджа{% endif %}</h5>
+<div class="row g-3 mb-4">
+    {% for task in tasks %}
+    <div class="col-md-6">
+        <a href="{% url 'task_detail' task.id %}?back={{ request.path|urlencode }}" class="card border-0 shadow-sm rounded-4 p-3 h-100 text-decoration-none d-flex flex-row align-items-center gap-3">
+            <span class="badge badge-level-{{ task.level }}">{{ task.level }}</span>
+            <span class="fw-semibold flex-grow-1 text-pifagor-blue">{{ task.display_title }}</span>
+            {% if task.user_sub and task.user_sub.score == 10 and task.user_sub.is_graded %}<span class="badge bg-success rounded-pill">✓ 10/10</span>
+            {% elif task.user_sub %}<span class="badge bg-warning text-dark rounded-pill">{% if content_lang == 'kk' %}үдерісте{% else %}в работе{% endif %}</span>{% endif %}
+        </a>
+    </div>
+    {% empty %}<p class="text-muted">—</p>{% endfor %}
+</div>
+
+{% if winners is not None %}
+<div class="kz-card mb-4">
+    <h6 class="fw-bold mb-2">🎁 Кейсы учеников <small class="text-muted fw-normal">(видят только учителя)</small></h6>
+    {% if winners %}
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Ученик</th><th>Класс</th><th>Получил</th><th>Открыл</th><th>Редкость</th><th>Приз</th></tr></thead>
+        <tbody>{% for w in winners %}<tr>
+            <td>{{ w.student.full_name }}</td><td>{{ w.student.school_class }}</td><td>{{ w.earned_at|date:"d.m H:i" }}</td>
+            <td>{% if w.opened_at %}{{ w.opened_at|date:"d.m H:i" }}{% else %}—{% endif %}</td>
+            <td>{% if w.opened_at %}<span class="kz-chip r-{{ w.rarity }}">{{ w.label }}</span>{% endif %}</td><td>{{ w.what }}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="text-muted small">Пока никто не получил кейс.</div>{% endif %}
+</div>
+{% endif %}
+
+<style>
+    .kz-hero { width: 100%; border-radius: 22px; box-shadow: 0 12px 34px rgba(0, 60, 80, .25); display: block; }
+    .kz-card { background: var(--bs-body-bg); border-radius: 22px; padding: 22px 24px; box-shadow: 0 4px 18px rgba(26, 26, 75, .09); }
+    .kz-timer { display: inline-block; padding: 7px 16px; border-radius: 999px; background: #004556; color: #fff; font-variant-numeric: tabular-nums; }
+    .kz-timer b { color: #ffd600; }
+    .kz-bar { height: 12px; border-radius: 9px; background: rgba(0, 166, 200, .15); overflow: hidden; }
+    .kz-bar i { display: block; height: 100%; background: linear-gradient(90deg, #00a6c8, #ffd600); }
+    .kz-odds { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; font-weight: 700; }
+    .kz-odds span, .kz-chip { padding: 4px 10px; border-radius: 999px; }
+    .r-common { background: #e5e7eb; color: #374151; } .r-rare { background: #dbeafe; color: #1e40af; }
+    .r-epic { background: #ede9fe; color: #6d28d9; } .r-legend { background: #fef3c7; color: #92400e; }
+    .r-jackpot { background: #fee2e2; color: #b91c1c; }
+    [data-bs-theme="dark"] .r-common { background: #374151; color: #e5e7eb; } [data-bs-theme="dark"] .r-rare { background: #1e3a8a; color: #dbeafe; }
+    [data-bs-theme="dark"] .r-epic { background: #4c1d95; color: #ede9fe; } [data-bs-theme="dark"] .r-legend { background: #78350f; color: #fef3c7; }
+    [data-bs-theme="dark"] .r-jackpot { background: #7f1d1d; color: #fee2e2; }
+
+    /* --- кейс в стиле Brawl Stars: жми — он трясётся, растёт и меняет цвет до своей редкости --- */
+    .kz-case-card { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 360px;
+        background: radial-gradient(circle at 50% 40%, #0b6f87 0%, #004556 55%, #002a35 100%); color: #fff; }
+    .kz-case-card .text-muted { color: rgba(255,255,255,.75) !important; }
+    .kz-stage { position: relative; width: 100%; min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .kz-rays { position: absolute; left: 50%; top: 45%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; opacity: .0;
+        background: repeating-conic-gradient(var(--glow, #9ca3af) 0 8deg, transparent 8deg 22deg); animation: kz-spin 14s linear infinite; transition: opacity .3s;
+        -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%); mask-image: radial-gradient(circle, #000 20%, transparent 68%); }
+    .kz-stage.on .kz-rays { opacity: .45; }
+    @keyframes kz-spin { to { transform: rotate(360deg); } }
+    .kz-box { --c1: #9ca3af; --c2: #4b5563; position: relative; width: 170px; height: 150px; border: 0; background: none; cursor: pointer; padding: 0;
+        transition: transform .18s cubic-bezier(.3,1.6,.5,1); animation: kz-idle 2.2s ease-in-out infinite; z-index: 1; }
+    .kz-box.locked { cursor: default; filter: grayscale(.6) brightness(.8); animation: none; }
+    .kz-body { position: absolute; left: 0; right: 0; bottom: 0; height: 104px; border-radius: 18px; background: linear-gradient(180deg, var(--c1), var(--c2));
+        box-shadow: inset 0 -8px 0 rgba(0,0,0,.18), 0 10px 26px rgba(0,0,0,.35), 0 0 30px var(--glow, transparent); display: grid; place-items: center;
+        border: 4px solid rgba(255,255,255,.35); }
+    .kz-lid { position: absolute; left: -8px; right: -8px; top: 14px; height: 46px; border-radius: 14px; background: linear-gradient(180deg, var(--c1), var(--c2));
+        border: 4px solid rgba(255,255,255,.45); box-shadow: 0 6px 0 rgba(0,0,0,.18); z-index: 2; transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+    .kz-lid::after { content: ""; position: absolute; left: 50%; top: -18px; width: 40px; height: 22px; margin-left: -20px; border-radius: 10px 10px 0 0;
+        border: 6px solid rgba(255,255,255,.55); border-bottom: 0; }
+    .kz-35 { font: 900 40px/1 'Golos Text', Arial, sans-serif; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.25); margin-top: 22px; }
+    .kz-box.lv-1 { --c1: #60a5fa; --c2: #1d4ed8; --glow: #60a5fa; }
+    .kz-box.lv-2 { --c1: #c084fc; --c2: #6d28d9; --glow: #c084fc; }
+    .kz-box.lv-3 { --c1: #fde047; --c2: #d97706; --glow: #fde047; }
+    .kz-box.lv-4 { --c1: #f87171; --c2: #b91c1c; --glow: #ff4d4d; }
+    .kz-box.hit { animation: kz-hit .32s ease; }
+    .kz-box.big { transform: scale(1.12); }
+    .kz-box.open .kz-lid { transform: translateY(-90px) rotate(-24deg); opacity: 0; transition: transform .45s, opacity .45s .2s; }
+    .kz-box.open { animation: kz-pop .5s ease forwards; }
+    @keyframes kz-idle { 50% { transform: translateY(-6px) rotate(-1.5deg); } }
+    @keyframes kz-hit { 0% { transform: scale(1); } 25% { transform: scale(1.18, .86) rotate(-6deg); } 55% { transform: scale(.92, 1.1) rotate(5deg); } 100% { transform: scale(1.06); } }
+    @keyframes kz-pop { 60% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(.2); opacity: 0; } }
+    .kz-taps { margin-top: 18px; font-weight: 800; letter-spacing: .02em; z-index: 1; animation: kz-blink 1.2s ease-in-out infinite; }
+    @keyframes kz-blink { 50% { opacity: .55; } }
+    .kz-flash { position: fixed; inset: 0; background: #fff; opacity: .0; pointer-events: none; z-index: 2000; animation: kz-flash .6s ease; }
+    @keyframes kz-flash { 15% { opacity: .85; } 100% { opacity: 0; } }
+    .kz-reveal { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 3; }
+    .kz-reveal.show { display: flex; animation: kz-in .5s cubic-bezier(.3,1.5,.5,1); }
+    @keyframes kz-in { from { transform: scale(.4); opacity: 0; } }
+    .kz-result { padding: 18px 22px; border-radius: 20px; min-width: 240px; }
+    .kz-rlabel { font-weight: 900; font-size: 1.4rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+    .kz-prize { font: 900 2.6rem/1.1 'Golos Text', Arial, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .kz-prize-s { font-weight: 700; margin-bottom: 8px; }
+    .kz-coin { width: 46px; height: 46px; }
+    .kz-ava { width: 120px; height: 120px; border-radius: 50%; box-shadow: 0 0 0 4px #ffd600, 0 0 24px rgba(255, 214, 0, .6); }
+    .kz-picks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; }
+    .kz-pick { width: 100%; border: 2px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; border-radius: 16px; padding: 10px;
+        display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: transform .12s, border-color .12s; }
+    .kz-pick:hover:not(:disabled) { transform: translateY(-3px); border-color: #ffd600; }
+    .kz-pick:disabled { opacity: .45; cursor: default; }
+    .kz-pick img { width: 78px; height: 78px; border-radius: 50%; }
+    .kz-confetti { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 2001; pointer-events: none; animation: kz-fall linear forwards; }
+    @keyframes kz-fall { to { transform: translateY(105vh) rotate(720deg); } }
+    @media (prefers-reduced-motion: reduce) { .kz-box, .kz-rays, .kz-taps { animation: none !important; } }
+</style>
+{% if case and not case.opened_at %}
+<script>
+(function () {
+    var box = document.getElementById('kz-box'), stage = document.getElementById('kz-stage'),
+        taps = document.getElementById('kz-taps'), reveal = document.getElementById('kz-reveal');
+    var KK = {% if content_lang == 'kk' %}true{% else %}false{% endif %};
+    var ORDER = ['common', 'rare', 'epic', 'legend', 'jackpot'];
+    var COLORS = {common: '#9ca3af', rare: '#60a5fa', epic: '#c084fc', legend: '#fde047', jackpot: '#ff4d4d'};
+    var result = null, step = 0, busy = false, finalLv = 0, steps = 3;
+    var COIN = "{% static 'icons/coin-64.png' %}";
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+    function setLv(lv) {
+        box.className = box.className.replace(/\blv-\d\b/, 'lv-' + lv);
+        stage.style.setProperty('--glow', COLORS[ORDER[lv]]);
+    }
+    function confetti(color) {
+        for (var i = 0; i < 70; i++) {
+            var c = document.createElement('div'); c.className = 'kz-confetti';
+            c.style.left = Math.random() * 100 + 'vw';
+            c.style.background = [color, '#ffd600', '#00a6c8', '#fff'][i % 4];
+            c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+            c.style.animationDelay = Math.random() * .4 + 's';
+            document.body.appendChild(c); setTimeout(function (el) { el.remove(); }.bind(null, c), 3800);
+        }
+    }
+    function showPrize() {
+        var r = result, html = '<div class="kz-result r-' + r.rarity + '"><div class="kz-rlabel">' + esc(r.label) + '</div>';
+        if (r.kind === 'coins') html += '<div class="kz-prize"><img src="' + COIN + '" class="kz-coin" alt=""> +' + r.amount + '</div>';
+        else if (r.kind === 'banner') html += '<div class="kz-prize-s">' + (KK ? 'Жаңа баннер!' : 'Новый баннер!') + '</div><span class="nb b-' + esc(r.key) + '">{{ student.full_name|escapejs }}</span><div class="small mt-2">«' + esc(r.name) + '»</div>';
+        else if (r.kind === 'pick') html += '<div class="kz-prize">🎉 ' + (KK ? 'ДЖЕКПОТ!' : 'ДЖЕКПОТ!') + '</div><div class="mt-1">' + (KK ? 'Ағайдың аватарын таңда' : 'Выберите аватар ағай') + '</div>';
+        html += '</div><button class="btn btn-light rounded-pill px-4 fw-bold mt-3" onclick="location.reload()">' + (r.kind === 'pick' ? (KK ? 'Таңдау →' : 'Выбрать →') : (KK ? 'Керемет!' : 'Супер!')) + '</button>';
+        reveal.innerHTML = html; reveal.classList.add('show');
+        var f = document.createElement('div'); f.className = 'kz-flash'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 700);
+        if (finalLv >= 1) confetti(COLORS[r.rarity]);
+    }
+    function tap() {
+        if (busy) return;
+        if (!result) {
+            busy = true; taps.textContent = '…';
+            fetch('{% url "challenge_case_open" key %}', {method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'}, credentials: 'same-origin'})
+                .then(function (r) { return r.json(); }).then(function (r) {
+                    busy = false;
+                    if (!r.ok) { taps.textContent = r.error || 'Ошибка'; return; }
+                    result = r; finalLv = Math.max(0, ORDER.indexOf(r.rarity));
+                    steps = 3 + (finalLv >= 3 ? 1 : 0);        // для легендарных и джекпота — на один тап больше
+                    stage.classList.add('on'); hit();
+                }).catch(function () { busy = false; taps.textContent = KK ? 'Қате, қайта бас' : 'Ошибка, нажмите ещё'; });
+            return;
+        }
+        hit();
+    }
+    function hit() {
+        step++;
+        // цвет растёт по ступенькам, пока не дойдёт до выпавшей редкости
+        var lv = Math.min(finalLv, Math.round(finalLv * step / (steps - 1)));
+        setLv(lv);
+        box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit', 'big');
+        if (navigator.vibrate) navigator.vibrate(30 + lv * 20);
+        var left = steps - step;
+        if (left > 0) { taps.textContent = (KK ? 'Тағы ' : 'Ещё ') + left + '! 👆'; return; }
+        busy = true; taps.textContent = '';
+        setTimeout(function () { box.classList.add('open'); }, 250);
+        setTimeout(showPrize, 750);
+    }
+    box.addEventListener('click', tap);
+})();
+</script>
+{% endif %}
+{% endblock %}
