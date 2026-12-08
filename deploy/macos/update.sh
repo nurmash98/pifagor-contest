@@ -22,6 +22,8 @@ if [ "$(date +%H)" -ge 3 ] && [ "$(cat "$PIFAGOR_DATA/backup.last" 2>/dev/null)"
   touch "$PIFAGOR_DATA/backup.try"
   /bin/bash "$PROJECT/deploy/macos/backup.sh" >/dev/null 2>&1
 fi
+# разовые задачи на сервере (каждая выполняется один раз; лог: oneshot.log)
+[ -f "$PROJECT/deploy/macos/oneshot.sh" ] && PIFAGOR_DATA="$PIFAGOR_DATA" GIT_TERMINAL_PROMPT=0 /bin/bash "$PROJECT/deploy/macos/oneshot.sh"
 BRANCH="${DEPLOY_BRANCH:-feature/tags-and-courses}"
 git fetch -q origin "$BRANCH" 2>>"$LOG" || exit 0
 OLD="$(git rev-parse HEAD)"; NEW="$(git rev-parse "origin/$BRANCH")"
