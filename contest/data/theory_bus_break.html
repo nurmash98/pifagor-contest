@@ -1,0 +1,199 @@
+<section data-block="bus-break" style="margin-top:2rem">
+<style>
+  .bb { --bb-ink:#1e293b; --bb-mute:#64748b; --bb-card:#ffffff; --bb-line:#e2e8f0; font-family: inherit; color: var(--bb-ink); }
+  @media (prefers-color-scheme: dark) { .bb { --bb-ink:#e2e8f0; --bb-mute:#94a3b8; --bb-card:#111827; --bb-line:#334155; } }
+  .bb h2 { margin: 0 0 .4rem; }
+  .bb .bb-task { background: rgba(59,130,246,.08); border-left: 4px solid #3b82f6; border-radius: 0 12px 12px 0; padding: 12px 16px; margin: 10px 0 16px; line-height: 1.55; }
+  .bb .bb-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .bb .bb-grid { grid-template-columns: 1fr; } }
+  .bb .bb-scene { background: linear-gradient(#bfe3ff, #eaf6ff 62%, #cfe8c8 62%, #b9dcae); border-radius: 16px; overflow: hidden; border: 1px solid var(--bb-line); }
+  .bb svg { display: block; width: 100%; height: auto; }
+  .bb .bb-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .bb button { border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 700; cursor: pointer; font-size: 15px; }
+  .bb .go { background: #16a34a; color: #fff; } .bb .go:disabled { opacity: .5; cursor: default; }
+  .bb .alt { background: #e2e8f0; color: #1e293b; }
+  .bb input[type=text] { border: 1px solid var(--bb-line); border-radius: 10px; padding: 7px 10px; font-size: 15px; width: 210px; background: var(--bb-card); color: var(--bb-ink); }
+  .bb label { font-size: 14px; color: var(--bb-mute); }
+  .bb .bb-code { background: #0f172a; color: #e2e8f0; border-radius: 14px; padding: 12px 0; font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x: auto; }
+  .bb .bb-code div { padding: 1px 16px; white-space: pre; border-left: 4px solid transparent; transition: background .25s; }
+  .bb .bb-code div.on { background: rgba(250,204,21,.22); border-left-color: #facc15; }
+  .bb .bb-code div.hit { background: rgba(239,68,68,.3); border-left-color: #ef4444; }
+  .bb .bb-code div.ok { background: rgba(34,197,94,.3); border-left-color: #22c55e; }
+  .bb .kw { color: #c084fc; } .bb .fn { color: #60a5fa; } .bb .st { color: #86efac; } .bb .cm { color: #64748b; } .bb .nm { color: #fdba74; }
+  .bb .bb-box { background: var(--bb-card); border: 1px solid var(--bb-line); border-radius: 14px; padding: 10px 14px; margin-top: 12px; }
+  .bb .bb-box > b { font-size: 13px; color: var(--bb-mute); text-transform: uppercase; letter-spacing: .05em; }
+  .bb .bb-out { font: 17px ui-monospace, Menlo, Consolas, monospace; min-height: 26px; margin-top: 4px; }
+  .bb .bb-say { min-height: 48px; margin-top: 4px; line-height: 1.45; }
+  .bb .bb-vars { font: 15px ui-monospace, Menlo, Consolas, monospace; margin-top: 4px; }
+  .bb table { border-collapse: collapse; margin: 8px 0; }
+  .bb td, .bb th { border: 1px solid var(--bb-line); padding: 6px 12px; text-align: left; }
+</style>
+<div class="bb" id="bb">
+  <h2>🚌 Пример: автобус и мосты (break и else у цикла)</h2>
+  <div class="bb-task">
+    <b>Задача.</b> Высота автобуса — <b>200 см</b>. На пути <b>N</b> мостов, высота каждого вводится на отдельной строке.
+    Если мост <b>не выше</b> автобуса (≤ 200), автобус не проедет: выведите <code>STOP</code> и номер этого моста — и дальше не едем.
+    Если автобус проехал под всеми мостами — выведите <code>Успешно доставлено</code>.
+  </div>
+
+  <div class="bb-grid">
+    <div>
+      <div class="bb-scene"><svg id="bb-svg" viewBox="0 0 900 300" aria-label="Автобус и мосты"></svg></div>
+      <div class="bb-ctrl">
+        <button class="go" id="bb-go">▶ Запустить</button>
+        <button class="alt" id="bb-step">⏭ По шагам</button>
+        <button class="alt" id="bb-reset">⟲ Сначала</button>
+      </div>
+      <div class="bb-ctrl">
+        <label for="bb-in">Мосты (см):</label>
+        <input type="text" id="bb-in" value="300 400 250 150 350">
+        <button class="alt" id="bb-ex1">Пример 1</button>
+        <button class="alt" id="bb-ex2">Пример 2</button>
+        <label>Скорость <input type="range" id="bb-speed" min="1" max="5" value="2" style="vertical-align:middle"></label>
+      </div>
+    </div>
+    <div>
+      <div class="bb-code" id="bb-code"></div>
+      <div class="bb-box"><b>Переменные</b><div class="bb-vars" id="bb-vars">h = 200</div></div>
+      <div class="bb-box"><b>Что происходит</b><div class="bb-say" id="bb-say">Нажмите «▶ Запустить» или «⏭ По шагам».</div></div>
+      <div class="bb-box"><b>Вывод программы</b><div class="bb-out" id="bb-out"></div></div>
+    </div>
+  </div>
+
+  <h3>Как работают <code>break</code> и <code>else</code> у цикла</h3>
+  <table>
+    <tr><th>Что случилось в цикле</th><th>Выполнится ли <code>else</code>?</th><th>Вывод</th></tr>
+    <tr><td>Встретили низкий мост → сработал <code>break</code></td><td>❌ нет — цикл прерван</td><td><code>STOP 4</code></td></tr>
+    <tr><td>Все мосты высокие → цикл дошёл до конца сам</td><td>✅ да</td><td><code>Успешно доставлено</code></td></tr>
+  </table>
+  <p>💡 <b>Запомни:</b> <code>else</code> у цикла <code>for</code> выполняется только тогда, когда цикл закончился <b>сам</b>, без <code>break</code>.
+  Это удобно для задач «найти первое, что мешает» — не нужна лишняя переменная-флажок.</p>
+</div>
+<script>
+(function () {
+  var H = 200;
+  var CODE = [
+    '<span class="cm"># автобус высотой 200 см</span>',
+    'h = <span class="nm">200</span>',
+    'n = <span class="fn">int</span>(<span class="fn">input</span>())',
+    '<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="nm">1</span>, n + <span class="nm">1</span>):',
+    '    b = <span class="fn">int</span>(<span class="fn">input</span>())',
+    '    <span class="kw">if</span> b &lt;= h:',
+    '        <span class="fn">print</span>(<span class="st">"STOP"</span>, i)',
+    '        <span class="kw">break</span>',
+    '<span class="kw">else</span>:',
+    '    <span class="fn">print</span>(<span class="st">"Успешно доставлено"</span>)'
+  ];
+  var codeEl = document.getElementById('bb-code'), svg = document.getElementById('bb-svg');
+  var say = document.getElementById('bb-say'), out = document.getElementById('bb-out'), vars = document.getElementById('bb-vars');
+  var inp = document.getElementById('bb-in'), go = document.getElementById('bb-go'), stepBtn = document.getElementById('bb-step');
+  codeEl.innerHTML = CODE.map(function (l, i) { return '<div data-l="' + i + '">' + l + '</div>'; }).join('');
+  function mark(line, cls) {
+    codeEl.querySelectorAll('div').forEach(function (d) { d.className = ''; });
+    if (line != null) codeEl.querySelector('[data-l="' + line + '"]').className = cls || 'on';
+  }
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+  var ROAD = 250, SCALE = 0.5;            // 1 см = 0.5 px
+  var bridges = [], bus = null, flag = null, xs = [];
+  function parse() { return inp.value.split(/[\s,;]+/).filter(Boolean).map(Number).filter(function (x) { return x > 0 && x < 600; }).slice(0, 6); }
+
+  function draw() {
+    svg.innerHTML = '';
+    var hs = parse(); if (!hs.length) hs = [300];
+    el('rect', {x: 0, y: ROAD, width: 900, height: 50, fill: '#4b5563'});
+    for (var k = 0; k < 900; k += 40) el('rect', {x: k + 8, y: ROAD + 22, width: 22, height: 4, fill: '#f8fafc', opacity: .8});
+    var start = 110, gap = (850 - start) / hs.length;
+    xs = []; bridges = [];
+    hs.forEach(function (h, i) {
+      var x = start + gap * i + gap / 2 - 20, top = ROAD - h * SCALE;
+      var g = el('g', {});
+      el('rect', {x: x - 4, y: top - 14, width: 48, height: 14, rx: 3, fill: '#a16207'}, g);
+      el('rect', {x: x - 4, y: top, width: 6, height: h * SCALE, fill: '#78716c'}, g);
+      el('rect', {x: x + 38, y: top, width: 6, height: h * SCALE, fill: '#78716c'}, g);
+      var t = el('text', {x: x + 20, y: top - 20, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: '#0f172a'}, g); t.textContent = h + ' см';
+      var n = el('text', {x: x + 20, y: ROAD + 44, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: '#f8fafc'}, g); n.textContent = '№' + (i + 1);
+      bridges.push({g: g, h: h, x: x});
+      xs.push(x);
+    });
+    flag = el('g', {});
+    el('rect', {x: 868, y: ROAD - 70, width: 4, height: 70, fill: '#334155'}, flag);
+    el('path', {d: 'M872 ' + (ROAD - 70) + ' l24 9 l-24 9z', fill: '#22c55e'}, flag);
+    var ft = el('text', {x: 875, y: ROAD - 76, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#166534'}, flag); ft.textContent = 'ФИНИШ';
+    // линия высоты автобуса 200 см
+    var hy = ROAD - H * SCALE;
+    el('line', {x1: 0, x2: 900, y1: hy, y2: hy, stroke: '#ef4444', 'stroke-width': 1.5, 'stroke-dasharray': '6 6', opacity: .55});
+    var ht = el('text', {x: 6, y: hy - 6, 'font-size': 12, fill: '#b91c1c', 'font-weight': 700}); ht.textContent = 'высота автобуса 200 см';
+    bus = el('g', {transform: 'translate(14,0)'});
+    var bh = H * SCALE, by = ROAD - bh - 6;
+    el('rect', {x: 0, y: by, width: 60, height: bh, rx: 9, fill: '#f59e0b', stroke: '#b45309', 'stroke-width': 2}, bus);
+    for (var w = 0; w < 2; w++) el('rect', {x: 6 + w * 20, y: by + 10, width: 15, height: 20, rx: 3, fill: '#e0f2fe'}, bus);
+    el('rect', {x: 46, y: by + 10, width: 9, height: 36, rx: 2, fill: '#bae6fd'}, bus);
+    el('circle', {cx: 14, cy: ROAD - 4, r: 8, fill: '#111827'}, bus);
+    el('circle', {cx: 46, cy: ROAD - 4, r: 8, fill: '#111827'}, bus);
+    var bt = el('text', {x: 30, y: by + bh - 12, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 800, fill: '#7c2d12'}, bus); bt.textContent = '200 см';
+    busX = 14;
+  }
+
+  var busX = 14, steps = [], si = 0, timer = null, running = false;
+  function speed() { return [0, 1600, 1150, 800, 550, 350][+document.getElementById('bb-speed').value]; }
+  function moveBus(toX, ms, done) {
+    var from = busX, t0 = null;
+    function f(ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min(1, (ts - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      busX = from + (toX - from) * e; bus.setAttribute('transform', 'translate(' + busX + ',0)');
+      if (p < 1) requestAnimationFrame(f); else if (done) done();
+    }
+    requestAnimationFrame(f);
+  }
+  function build() {
+    var hs = parse(); steps = [];
+    steps.push({line: 1, say: 'Запоминаем высоту автобуса: h = 200.', v: 'h = 200'});
+    steps.push({line: 2, say: 'Читаем количество мостов: n = ' + hs.length + '.', v: 'h = 200, n = ' + hs.length});
+    for (var i = 0; i < hs.length; i++) {
+      var b = hs[i], v = 'h = 200, n = ' + hs.length + ', i = ' + (i + 1);
+      steps.push({line: 3, say: 'Цикл: следующий мост, i = ' + (i + 1) + '.', v: v, drive: i});
+      steps.push({line: 4, say: 'Читаем высоту моста №' + (i + 1) + ': b = ' + b + '.', v: v + ', b = ' + b});
+      if (b <= H) {
+        steps.push({line: 5, cls: 'hit', say: 'Проверка: ' + b + ' ≤ 200 — <b>правда</b>. Мост слишком низкий! 🛑', v: v + ', b = ' + b, stop: i});
+        steps.push({line: 6, cls: 'hit', say: 'Выводим STOP и номер моста.', v: v + ', b = ' + b, print: 'STOP ' + (i + 1)});
+        steps.push({line: 7, cls: 'hit', say: '<b>break</b> — сразу выходим из цикла. Остальные мосты не проверяем, и <b>else не выполнится</b>.', v: v + ', b = ' + b, end: true});
+        return;
+      }
+      steps.push({line: 5, cls: 'ok', say: 'Проверка: ' + b + ' ≤ 200 — <b>ложь</b>. Мост выше автобуса, едем дальше ✅', v: v + ', b = ' + b, pass: i});
+    }
+    steps.push({line: 8, cls: 'ok', say: 'Цикл закончился <b>сам</b> (break ни разу не сработал) — поэтому выполняется <b>else</b>.', v: 'все мосты пройдены', finish: true});
+    steps.push({line: 9, cls: 'ok', say: 'Выводим «Успешно доставлено» 🎉', print: 'Успешно доставлено', end: true});
+  }
+  function doStep(next) {
+    if (si >= steps.length) { finish(); return; }
+    var s = steps[si++];
+    mark(s.line, s.cls); say.innerHTML = s.say; if (s.v) vars.textContent = s.v;
+    var ms = speed();
+    if (s.print) out.textContent = s.print;
+    if (s.drive != null) { moveBus(Math.max(busX, xs[s.drive] - 68), ms * 1.4, next); return; }
+    if (s.pass != null) { moveBus(xs[s.pass] + 50, ms * 1.1, next); return; }
+    if (s.stop != null) {
+      var g = bridges[s.stop].g; g.querySelectorAll('rect').forEach(function (r) { r.setAttribute('fill', '#dc2626'); });
+      moveBus(xs[s.stop] - 62, ms * .5, function () { moveBus(xs[s.stop] - 72, ms * .4, next); });
+      return;
+    }
+    if (s.finish) { moveBus(800, ms * 1.4, next); return; }
+    if (s.end) { finish(); return; }
+    if (next) setTimeout(next, ms);
+  }
+  function auto() { if (!running) return; doStep(function () { if (running) setTimeout(auto, speed() * .35); }); }
+  function finish() { running = false; go.disabled = false; go.textContent = '▶ Запустить ещё раз'; stepBtn.disabled = false; }
+  function reset() { running = false; si = 0; draw(); build(); mark(null); out.textContent = ''; vars.textContent = 'h = 200';
+    say.innerHTML = 'Нажмите «▶ Запустить» или «⏭ По шагам».'; go.disabled = false; go.textContent = '▶ Запустить'; stepBtn.disabled = false; }
+  go.onclick = function () { if (si > 0) reset(); running = true; go.disabled = true; stepBtn.disabled = true; auto(); };
+  stepBtn.onclick = function () { if (si >= steps.length) reset(); stepBtn.disabled = true; doStep(function () { stepBtn.disabled = false; }); };
+  document.getElementById('bb-reset').onclick = reset;
+  document.getElementById('bb-ex1').onclick = function () { inp.value = '300 400 250 150 350'; reset(); };
+  document.getElementById('bb-ex2').onclick = function () { inp.value = '300 400 250 210 350'; reset(); };
+  inp.addEventListener('change', reset);
+  reset();
+})();
+</script>
+</section>
