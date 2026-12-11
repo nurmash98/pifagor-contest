@@ -88,7 +88,11 @@
             <div class="form-text">Лучше до 5 человек в команде.</div></div>
         <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Минут</label>
             <input name="minutes" type="number" min="5" max="90" class="form-control" value="40"></div>
-        <div class="col-md-4"><label class="form-label small fw-semibold d-block">Темы «что выведет код» (трава)</label>
+        <div class="col-12"><div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" name="tasks_only" id="tasks-only">
+            <label class="form-check-label fw-semibold" for="tasks-only">💻 Только задачи на код — без вопросов «что выведет код» (на траве тоже задача уровня A)</label>
+        </div></div>
+        <div class="col-md-4" id="topics-box"><label class="form-label small fw-semibold d-block">Темы «что выведет код» (трава)</label>
             {% for key, label in topics %}
             <input type="checkbox" class="btn-check" name="topics" id="t-{{ forloop.counter }}" value="{{ key }}" checked>
             <label class="btn btn-outline-primary btn-sm mb-1" for="t-{{ forloop.counter }}">{{ label }}</label>
@@ -125,6 +129,14 @@
         document.getElementById('teams-box').style.visibility = document.getElementById('m-solo').checked ? 'hidden' : 'visible';
     }
     document.querySelectorAll('input[name="mode"], input[name="variant"]').forEach(function (r) { r.addEventListener('change', sync); });
+})();
+</script>
+<script>
+(function () {
+    var sw = document.getElementById('tasks-only'), box = document.getElementById('topics-box');
+    if (!sw || !box) return;
+    function sync() { box.style.opacity = sw.checked ? .35 : 1; box.querySelectorAll('input').forEach(function (i) { i.disabled = sw.checked; }); }
+    sw.addEventListener('change', sync); sync();
 })();
 </script>
 {% endblock %}

@@ -39,6 +39,7 @@ def _save_form(request, game):
     topics = [t for t in request.POST.getlist('topics') if t in cg.TOPIC_LABELS]
     game.topics = ','.join(topics or list(cg.TOPIC_LABELS))
     game.levels = ''.join(c for c in 'ABC' if c in request.POST.getlist('levels')) or 'ABC'
+    game.tasks_only = bool(request.POST.get('tasks_only'))
     mine = {c for c, _ in _my_classes(request.user)}
     game.set_classes({c for c in request.POST.getlist('classes') if c in mine})
     name = 'Империя' if game.variant == 'empire' else 'Битва за остров'
@@ -293,7 +294,7 @@ def _texts(lang):
         'wrong': 'Неверно. Пауза', 'sec': 'сек', 'tests': 'Пройдено тестов', 'captured': 'Клетка захвачена!',
         'cooldown': 'Пауза после ошибки', 'enemy': 'Чужая клетка — задача сложнее', 'points': 'очк.',
         'over': 'Игра окончена', 'place': 'место', 'your_team': 'Ваша команда', 'you': 'Вы', 'coins': 'Монеты за игру',
-        'unavailable': 'Проверка сейчас недоступна, попробуйте ещё раз.', 'noquestion': 'Не получилось подобрать задачу, попробуйте другую клетку.',
+        'unavailable': 'Проверка сейчас недоступна, попробуйте ещё раз.', 'noquestion': 'Не получилось подобрать задачу, попробуйте другую клетку.', 'notask': 'Нет задач на код с выбранными темами и уровнями — учителю нужно добавить темы.',
         'far': 'Можно шагнуть только на соседнюю клетку суши.', 'me_btn': 'К моей точке', 'score': 'Очки',
         'grass': 'Трава', 'forest': 'Лес', 'fort': 'Крепость', 'own': 'Своя клетка — проход свободный',
         'help': 'Нажмите на соседнюю клетку (или стрелки), решите задачу — клетка станет вашей.',

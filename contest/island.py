@@ -478,9 +478,12 @@ def move(game, player, x, y, rng=None, now=None):
     ch = player.challenge or {}
     if not (ch.get('kind') == 'code' and (ch.get('x'), ch.get('y')) == (x, y) and ch.get('level') == level):
         base = {'x': x, 'y': y, 'points': POINTS[terrain(game, x, y)], 'level': level, 'enemy': owner is not None}
-        task_id = _pick_task(game, player, level, rng) if level > 1 else None
+        only = getattr(game, 'tasks_only', False)          # учитель выбрал «только задачи» — и трава тоже задача (уровень A)
+        task_id = _pick_task(game, player, max(level, 2) if only else level, rng) if (level > 1 or only) else None
         if task_id:
             ch = dict(base, kind='code', task=task_id)
+        elif only:
+            return {'error': 'notask'}
         else:                                               # трава или в банке нет задач на код
             q = _output_question(game, rng)
             if not q:
@@ -506,9 +509,12 @@ def _move_empire(game, player, x, y, owner, rng, now):
     ch = player.challenge or {}
     if not (ch.get('kind') == 'code' and (ch.get('x'), ch.get('y')) == (x, y) and ch.get('level') == level):
         base = {'x': x, 'y': y, 'points': rule['points'], 'level': level, 'enemy': rule['enemy'], 'city': rule['city']}
-        task_id = _pick_task(game, player, level, rng) if level > 1 else None
+        only = getattr(game, 'tasks_only', False)          # учитель выбрал «только задачи» — и трава тоже задача (уровень A)
+        task_id = _pick_task(game, player, max(level, 2) if only else level, rng) if (level > 1 or only) else None
         if task_id:
             ch = dict(base, kind='code', task=task_id)
+        elif only:
+            return {'error': 'notask'}
         else:
             q = _output_question(game, rng)
             if not q:

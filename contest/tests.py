@@ -4189,6 +4189,24 @@ class IslandGameTests(TestCase):
         r = self.client.post(reverse('island_lang', args=[self.game.id]), {'lang': 'ru', 'keys': '["Очки"]'}).json()
         self.assertEqual(r['tr'], {'Очки': 'Очки'})
 
+    def test_tasks_only_gives_code_task_on_grass(self):
+        island = self._run()
+        p, (x, y) = self._player_with(island, island.GRASS)
+        self.assertEqual(island.move(self.game, p, x, y), {'challenge': True})
+        p.refresh_from_db()
+        self.assertEqual(p.challenge['kind'], 'output')                     # по умолчанию трава — вопрос
+        p.challenge = {}; p.save(update_fields=['challenge'])
+        self.game.tasks_only = True; self.game.save(update_fields=['tasks_only'])
+        self.assertEqual(island.move(self.game, p, x, y), {'challenge': True})
+        p.refresh_from_db()
+        self.assertEqual((p.challenge['kind'], p.challenge['task']), ('code', self.code_task.id))
+        self.client.force_login(self.tu)
+        self.assertContains(self.client.get(reverse('island_manage')), 'name="tasks_only"')
+        self.client.post(reverse('island_manage'), {'variant': 'island', 'mode': 'teams', 'teams_count': 2, 'minutes': 30,
+                                                     'classes': ['7A'], 'tasks_only': 'on'})
+        from .models import IslandGame
+        self.assertTrue(IslandGame.objects.order_by('-id').first().tasks_only)
+
     def _neutral_neighbour(self, island, p, kind):
         owned = {(c.x, c.y) for c in self.game.cells.all()}
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
