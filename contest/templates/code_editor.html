@@ -191,6 +191,7 @@
         function finish() { running = false; btn.textContent = TXT.run; clearTimeout(timer); pending = null; }
         function show(text, isErr) { out.style.display = ''; out.textContent = text; out.classList.toggle('err', !!isErr); grow(); }
         function verdictFor(outText) {
+            expect = ta.getAttribute('data-expect');   // может меняться (Остров: новая задача в том же редакторе)
             if (expect !== null && expect.trim() && inp.value === (ta.getAttribute('data-stdin') || '')) {
                 return norm(outText) === norm(expect) ? ' · ✅ ' + TXT.ok : ' · ⚠️ ' + TXT.diff;
             }
