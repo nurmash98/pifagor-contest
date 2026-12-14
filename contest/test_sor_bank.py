@@ -40,3 +40,11 @@ class SorBankTests(TestCase):
         self.assertContains(r, 'СОР/СОЧ: цикл FOR')
         ids = exam_views._slot_candidates({'tag': self.tag.id, 'level': 'A'})
         self.assertEqual(len(ids), 40)
+
+    def test_teacher_reads_bank_in_catalog(self):
+        t = self.bank.first()
+        self.client.force_login(self.tu)
+        r = self.client.get(reverse('all_tasks') + f'?tag={self.tag.id}')
+        self.assertContains(r, '🔒 СОР/СОЧ')
+        self.assertContains(r, t.title)
+        self.assertContains(self.client.get(reverse('task_detail', args=[t.id])), t.title)

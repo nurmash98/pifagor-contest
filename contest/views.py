@@ -302,6 +302,8 @@ def all_tasks_view(request):
 
     level_filter = request.GET.get('level', '')
     tasks = Task.objects.prefetch_related('tags').filter(hidden=False)   # олимпиадные — только на олимпиаде
+    if student is None:                     # учитель видит и банк СОР/СОЧ (ученикам он закрыт)
+        tasks = Task.objects.prefetch_related('tags').filter(Q(hidden=False) | Q(exam_only=True))
     if level_filter in ['A', 'B', 'C']:
         tasks = tasks.filter(level=level_filter)
 
@@ -358,7 +360,7 @@ def all_tasks_view(request):
         base = reverse('all_tasks')
         return f'{base}?{urlencode(params)}' if params else f'{base}?all=1'
 
-    all_tags = list(Tag.visible())
+    all_tags = list(Tag.visible() if student is not None else Tag.for_exams())
     context = {
         'tasks': tasks,
         'current_level': level_filter,
