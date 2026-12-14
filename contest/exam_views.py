@@ -56,7 +56,7 @@ def task_max(exam):
 def _slot_candidates(slot, exclude=()):
     """id задач с тестами, подходящих под условие {'tag': id|None, 'level': 'A'|'B'|'C'|''}.
     exclude — id задач, которые выбирать нельзя."""
-    qs = Task.objects.exclude(test_cases=[]).filter(hidden=False)
+    qs = Task.objects.exclude(test_cases=[]).filter(Q(hidden=False) | Q(exam_only=True))   # + банк СОР/СОЧ
     if exclude:
         qs = qs.exclude(id__in=list(exclude))
     if slot.get('tag'):
@@ -561,7 +561,7 @@ def _teacher_exam_list(request):
 def _exam_form(request, exam):
     is_new = exam.pk is None
     classes = _teacher_classes(request.user)
-    tasks = Task.objects.exclude(test_cases=[]).filter(hidden=False).defer('test_cases').prefetch_related('tags').order_by('level', 'title')
+    tasks = Task.objects.exclude(test_cases=[]).filter(Q(hidden=False) | Q(exam_only=True)).defer('test_cases').prefetch_related('tags').order_by('level', 'title')
 
     if request.method == 'POST':
         errors = []
@@ -690,7 +690,7 @@ def _exam_form(request, exam):
     return render(request, 'exam_form.html', {
         'exam': exam, 'is_new': is_new, 'v': values, 'tasks': tasks, 'selected': selected,
         'class_choices': sorted(set(classes)) if classes is not None else None,
-        'all_tags': Tag.visible(), 'max_duration': EXAM_MAX_DURATION, 'olym_subs': OLYMPIAD_MAX_SUBMISSIONS,
+        'all_tags': Tag.for_exams(), 'max_duration': EXAM_MAX_DURATION, 'olym_subs': OLYMPIAD_MAX_SUBMISSIONS,
         'levels': Task.LEVEL_CHOICES, 'max_slots': EXAM_MAX_RANDOM_SLOTS,
         'slots': slot_values or [{'tag': None, 'level': '', 'pool': ''} for _ in range(3)],
     })

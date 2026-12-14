@@ -72,6 +72,12 @@ class Tag(models.Model):
         olymp_only = cls.objects.filter(tasks__hidden=True).exclude(tasks__hidden=False).values('id')
         return cls.objects.exclude(id__in=olymp_only).exclude(name__in=SPECIAL_TAGS)
 
+    @classmethod
+    def for_exams(cls):
+        """Теги для выбора задач в СОР/СОЧ: видимые + теги банка задач «только для СОР/СОЧ»."""
+        bank = cls.objects.filter(tasks__exam_only=True).values('id')
+        return cls.objects.filter(models.Q(id__in=cls.visible().values('id')) | models.Q(id__in=bank)).distinct()
+
     class Meta:
         verbose_name = "Тег"
         verbose_name_plural = "Теги"
@@ -100,6 +106,9 @@ class Task(models.Model):
     # Скрытая задача (олимпиадная): её нет в каталоге, дуэлях и случайных СОР/СОЧ —
     # её видят только участники олимпиады, в которую она добавлена.
     hidden = models.BooleanField(default=False, verbose_name="Скрыта (только для олимпиады)")
+    # Банк задач для СОР/СОЧ: hidden=True (ученики не видят её в каталоге, курсах, играх),
+    # но учитель может поставить её в СОР/СОЧ — там ученик и откроет её впервые.
+    exam_only = models.BooleanField(default=False, verbose_name="Только для СОР/СОЧ")
     # Олимпиадная оценка по группам тестов: баллы групп [20, 50, 30] (группа N — test_cases[i]['group'] == N;
     # группа 0 — примеры, без баллов). Баллы группы даются, только если пройдены ВСЕ её тесты.
     test_groups = models.JSONField(default=list, blank=True, verbose_name="Баллы групп тестов")

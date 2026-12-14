@@ -136,7 +136,7 @@
                 {% for task in tasks %}
                 <div class="form-check py-1 task-row" data-title="{{ task.title|lower }}" data-level="{{ task.level }}" data-tagids="|{% for tag in task.tags.all %}{{ tag.id }}|{% endfor %}" data-tags="|{% for tag in task.tags.all %}{{ tag.name }}|{% endfor %}">
                     <input class="form-check-input" type="checkbox" name="tasks" value="{{ task.id }}" id="t{{ task.id }}" {% if task.id in selected %}checked{% endif %}>
-                    <label class="form-check-label" for="t{{ task.id }}">[{{ task.level }}] {{ task.title }}{% if task.hidden %} <span class="badge bg-dark ms-1" title="Скрыта из каталога — только для олимпиады">🔒 олимп.</span>{% endif %}
+                    <label class="form-check-label" for="t{{ task.id }}">[{{ task.level }}] {{ task.title }}{% if task.exam_only %} <span class="badge bg-primary ms-1" title="Банк СОР/СОЧ: ученики не видят её до СОР/СОЧ">🔒 СОР/СОЧ</span>{% elif task.hidden %} <span class="badge bg-dark ms-1" title="Скрыта из каталога — только для олимпиады">🔒 олимп.</span>{% endif %}
                         {% for tag in task.tags.all %}<span class="badge bg-light text-dark border ms-1">#{{ tag.name }}</span>{% endfor %}</label>
                 </div>
                 {% empty %}<div class="text-muted small p-2">Нет задач с тестами.</div>{% endfor %}
