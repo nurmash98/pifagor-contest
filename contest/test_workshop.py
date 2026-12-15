@@ -189,3 +189,12 @@ class NewsLikersTests(TestCase):
         self.assertContains(self.client.get(f'/news/{p.id}/'), 'Лайкнувший Ученик')
         self.client.force_login(u)
         self.assertNotContains(self.client.get(f'/news/{p.id}/'), 'кто лайкнул')
+
+
+class WorkshopQuickCommentTests(TestCase):
+    def test_quick_comments_and_no_checklist(self):
+        from . import workshop_views
+        src = open(workshop_views.__file__.replace('workshop_views.py', 'templates/workshop_game.html'), encoding='utf-8').read()
+        self.assertNotIn('name="c_{{ k }}"', src)
+        self.assertIn('ws-qc', src)
+        self.assertTrue(any('не работает' in ru for ru, kk in workshop_views.QUICK_COMMENTS))

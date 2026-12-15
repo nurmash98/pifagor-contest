@@ -30,6 +30,18 @@ CRITERIA = [
     ('info', 'Есть название, описание, предмет и класс'),
 ]
 
+# Быстрые комментарии учителя при проверке (рус / қаз)
+QUICK_COMMENTS = [
+    ('Игра не работает. Надо доработать.', 'Ойын жұмыс істемейді. Түзету керек.'),
+    ('Игра ничему не обучает — добавь учебные задания.', 'Ойын ештеңеге үйретпейді — оқу тапсырмаларын қос.'),
+    ('Непонятные правила — добавь инструкцию «как играть».', 'Ережесі түсініксіз — «қалай ойнау керек» нұсқаулығын қос.'),
+    ('Игру нельзя закончить — добавь конец и результат.', 'Ойынды аяқтау мүмкін емес — соңы мен нәтижесін қос.'),
+    ('Убери чужой контент, рекламу и ссылки.', 'Бөтен контентті, жарнаманы және сілтемелерді алып таста.'),
+    ('Заполни название, описание, предмет и класс.', 'Атауын, сипаттамасын, пәні мен сыныбын толтыр.'),
+    ('Есть ошибки в тексте — исправь.', 'Мәтінде қателер бар — түзет.'),
+    ('Отличная игра, молодец!', 'Керемет ойын, жарайсың!'),
+]
+
 FRAME_CSP = ("sandbox allow-scripts allow-pointer-lock; default-src 'none'; script-src 'unsafe-inline'; "
              "style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; "
              "connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'")
@@ -218,7 +230,7 @@ def workshop_game(request, game_id):
     show_new = (can_review or is_author) and game.status == 'published' and game.upd and request.GET.get('v') == 'new'
     return render(request, 'workshop_game.html', {
         'game': game, 'st': st, 'play': play, 'liked': liked, 'is_author': is_author,
-        'is_admin': can_review, 'criteria': CRITERIA, 'checks': set((game.checks or '').split(',')),
+        'is_admin': can_review, 'criteria': CRITERIA, 'quick_comments': QUICK_COMMENTS, 'checks': set((game.checks or '').split(',')),
         'min_seconds': MIN_PLAY_SECONDS, 'per_player': PLAYER_COINS, 'audience': audience,
         'show_new': show_new, 'upd_pending': game.status == 'published' and game.upd_status == 'pending'})
 

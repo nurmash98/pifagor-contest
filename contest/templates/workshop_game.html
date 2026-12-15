@@ -67,10 +67,12 @@
             <form method="post" action="{% url 'workshop_decide' game.id %}" class="ws-box mt-3">
                 {% csrf_token %}
                 <h6 class="fw-bold">Проверка (учитель)</h6>
-                {% for k, c in criteria %}
-                <div class="form-check small"><input class="form-check-input" type="checkbox" name="c_{{ k }}" id="c_{{ k }}" {% if k in checks %}checked{% endif %}><label class="form-check-label" for="c_{{ k }}">{{ c }}</label></div>
-                {% endfor %}
-                <textarea name="comment" class="form-control rounded-3 mt-2" rows="2" placeholder="Комментарий ученику (обязателен для доработки/отказа)">{{ game.review_comment }}</textarea>
+                <div class="d-flex align-items-center gap-2 small text-muted mb-1">Быстрый комментарий — нажмите, чтобы добавить:
+                    <button type="button" class="btn btn-link btn-sm p-0 ms-auto" id="ws-qc-lang">Қаз</button></div>
+                <div class="d-flex flex-wrap gap-1" id="ws-qc">
+                    {% for ru, kk in quick_comments %}<button type="button" class="btn btn-outline-secondary btn-sm rounded-pill ws-qc" data-ru="{{ ru }}" data-kk="{{ kk }}">{{ ru }}</button>{% endfor %}
+                </div>
+                <textarea name="comment" id="ws-comment" class="form-control rounded-3 mt-2" rows="3" placeholder="Комментарий ученику (обязателен для доработки/отказа)">{{ game.review_comment }}</textarea>
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     {% if game.status != 'published' or upd_pending %}<button class="btn btn-success btn-sm rounded-pill px-3" name="action" value="publish">✅ Опубликовать{% if upd_pending %} обновление{% endif %}</button>{% endif %}
                     {% if game.status == 'pending' or upd_pending %}<button class="btn btn-warning btn-sm rounded-pill px-3" name="action" value="revision">🛠 На доработку</button>
@@ -78,6 +80,23 @@
                     {% if game.status == 'published' and not upd_pending %}<button class="btn btn-outline-danger btn-sm rounded-pill px-3" name="action" value="unpublish">Снять с публикации</button>{% endif %}
                 </div>
             </form>
+            <script>
+            (function () {
+                var box = document.getElementById('ws-comment'), kk = false;
+                document.querySelectorAll('.ws-qc').forEach(function (b) {
+                    b.addEventListener('click', function () {
+                        var t = b.textContent.trim(), v = box.value;
+                        if (v.indexOf(t) !== -1) { box.value = v.replace(t, '').replace(/\s{2,}/g, ' ').trim(); b.classList.remove('active'); }
+                        else { box.value = (v.trim() ? v.trim() + ' ' : '') + t; b.classList.add('active'); }
+                        box.focus();
+                    });
+                });
+                document.getElementById('ws-qc-lang').addEventListener('click', function () {
+                    kk = !kk; this.textContent = kk ? 'Рус' : 'Қаз';
+                    document.querySelectorAll('.ws-qc').forEach(function (b) { b.textContent = kk ? b.dataset.kk : b.dataset.ru; b.classList.toggle('active', box.value.indexOf(b.textContent) !== -1); });
+                });
+            })();
+            </script>
             {% endif %}
         </div>
     </div>
