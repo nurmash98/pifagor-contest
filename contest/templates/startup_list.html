@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Стартапы - Pifagor Contest{% endblock %}
+{% block content %}
+{% include 'startup_style.html' %}
+<div class="ws-wrap">
+    {% include 'startup_tabs.html' with tab='startups' %}
+    <div class="ws-hero sp-hero mb-4">
+        <div>
+            <div class="ws-hero-t">🚀 Стартап-движение</div>
+            <div class="ws-hero-s">Собери команду и покажи свой проект: что вы делаете, на каком вы этапе, презентация и ссылка.
+                Для учеников <b>8–11 классов</b>. После проверки учителем стартап увидит вся школа.</div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            {% if can_create %}<a href="{% url 'startup_new' %}" class="btn btn-light rounded-pill px-4 fw-bold">+ Добавить стартап</a>{% endif %}
+        </div>
+    </div>
+
+    {% if is_admin and queue %}
+    <div class="ws-box">
+        <h6 class="fw-bold mb-2">📝 На проверке: {{ queue|length }}</h6>
+        {% for s in queue %}<div class="d-flex justify-content-between border-bottom py-2"><a href="{% url 'startup_detail' s.id %}" class="fw-semibold">{{ s.title }}</a><span class="small text-muted">{{ s.author.full_name }} · {{ s.author.school_class }} · {{ s.submitted_at|date:"d.m H:i" }}</span></div>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if mine %}
+    <h5 class="fw-bold mb-2">Мои стартапы</h5>
+    <div class="row g-3 mb-4">
+        {% for s in mine %}
+        <div class="col-md-6 col-lg-4">
+            <a href="{% url 'startup_detail' s.id %}" class="ws-card">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div class="fw-bold">{{ s.title }}</div>
+                    <span class="ws-st ws-st-{{ s.status }}">{{ s.get_status_display }}</span>
+                </div>
+                <div class="mt-2"><span class="sp-stage sp-stage-{{ s.stage }}">{{ s.get_stage_display }}</span></div>
+                {% if s.status == 'revision' or s.status == 'rejected' %}<div class="small mt-2 text-danger">💬 {{ s.review_comment|truncatechars:90 }}</div>{% endif %}
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h5 class="fw-bold mb-0 me-2">Стартапы учеников</h5>
+        <div class="btn-group btn-group-sm flex-wrap">
+            <a href="?" class="btn btn-outline-primary {% if not stage %}active{% endif %}">Все</a>
+            {% for k, v in stages %}<a href="?stage={{ k }}" class="btn btn-outline-primary {% if stage == k %}active{% endif %}">{{ v }}</a>{% endfor %}
+        </div>
+    </div>
+    <div class="row g-3">
+        {% for s in items %}
+        <div class="col-md-6 col-lg-4">
+            <a href="{% url 'startup_detail' s.id %}" class="ws-card">
+                <div><span class="sp-stage sp-stage-{{ s.stage }}">{{ s.get_stage_display }}</span></div>
+                <div class="ws-title mt-2">{{ s.title }}</div>
+                <div class="small text-muted mb-2">{{ s.description|truncatechars:140 }}</div>
+                <div class="sp-team mt-auto">👥 {{ s.author.full_name }}{% for m in s.members.all %}, {{ m.full_name }}{% endfor %}</div>
+            </a>
+        </div>
+        {% empty %}
+        <div class="col-12"><div class="ws-empty">Пока нет опубликованных стартапов.{% if can_create %} Будьте первыми! 🚀{% endif %}</div></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

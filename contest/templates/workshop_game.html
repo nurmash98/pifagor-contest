@@ -10,7 +10,7 @@
         {% if game.status != 'published' %}<span class="ws-st ws-st-{{ game.status }}">{{ game.get_status_display }}</span>{% endif %}
         <span class="ms-auto ws-meta">❤ <span id="ws-nlikes">{{ game.n_likes }}</span> · ⭐ <span id="ws-avg">{% if game.votes %}{{ game.rating|floatformat:1 }}{% else %}—{% endif %}</span> <small class="text-muted">(<span id="ws-votes">{{ game.votes }}</span>)</small> · 👥 {{ game.players }}</span>
     </div>
-    <div class="small text-muted mb-3">{{ game.subject }}{% if game.grade %} · {{ game.grade }}{% endif %} · автор: {% include 'workshop_author.html' with st=game.author %}</div>
+    <div class="small text-muted mb-3">{{ game.subject }}{% if game.grade %} · {{ game.grade }}{% endif %} · автор: {% include 'workshop_author.html' with st=game.author %}{% with team=game.members.all %}{% if team %} · 👥 команда: {% for m in team %}{{ m.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endwith %}</div>
 
     {% if is_author and game.status == 'revision' or is_author and game.status == 'rejected' %}
     <div class="alert alert-warning rounded-4"><b>Комментарий проверяющего:</b> {{ game.review_comment }}</div>
@@ -67,12 +67,8 @@
             <form method="post" action="{% url 'workshop_decide' game.id %}" class="ws-box mt-3">
                 {% csrf_token %}
                 <h6 class="fw-bold">Проверка (учитель)</h6>
-                <div class="d-flex align-items-center gap-2 small text-muted mb-1">Быстрый комментарий — нажмите, чтобы добавить:
-                    <button type="button" class="btn btn-link btn-sm p-0 ms-auto" id="ws-qc-lang">Қаз</button></div>
-                <div class="d-flex flex-wrap gap-1" id="ws-qc">
-                    {% for ru, kk in quick_comments %}<button type="button" class="btn btn-outline-secondary btn-sm rounded-pill ws-qc" data-ru="{{ ru }}" data-kk="{{ kk }}">{{ ru }}</button>{% endfor %}
-                </div>
-                <textarea name="comment" id="ws-comment" class="form-control rounded-3 mt-2" rows="3" placeholder="Комментарий ученику (обязателен для доработки/отказа)">{{ game.review_comment }}</textarea>
+                {% include 'quick_comments.html' %}
+                <textarea name="comment" id="qc-target" class="form-control rounded-3 mt-2" rows="3" placeholder="Комментарий ученику (обязателен для доработки/отказа)">{{ game.review_comment }}</textarea>
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     {% if game.status != 'published' or upd_pending %}<button class="btn btn-success btn-sm rounded-pill px-3" name="action" value="publish">✅ Опубликовать{% if upd_pending %} обновление{% endif %}</button>{% endif %}
                     {% if game.status == 'pending' or upd_pending %}<button class="btn btn-warning btn-sm rounded-pill px-3" name="action" value="revision">🛠 На доработку</button>
@@ -80,23 +76,6 @@
                     {% if game.status == 'published' and not upd_pending %}<button class="btn btn-outline-danger btn-sm rounded-pill px-3" name="action" value="unpublish">Снять с публикации</button>{% endif %}
                 </div>
             </form>
-            <script>
-            (function () {
-                var box = document.getElementById('ws-comment'), kk = false;
-                document.querySelectorAll('.ws-qc').forEach(function (b) {
-                    b.addEventListener('click', function () {
-                        var t = b.textContent.trim(), v = box.value;
-                        if (v.indexOf(t) !== -1) { box.value = v.replace(t, '').replace(/\s{2,}/g, ' ').trim(); b.classList.remove('active'); }
-                        else { box.value = (v.trim() ? v.trim() + ' ' : '') + t; b.classList.add('active'); }
-                        box.focus();
-                    });
-                });
-                document.getElementById('ws-qc-lang').addEventListener('click', function () {
-                    kk = !kk; this.textContent = kk ? 'Рус' : 'Қаз';
-                    document.querySelectorAll('.ws-qc').forEach(function (b) { b.textContent = kk ? b.dataset.kk : b.dataset.ru; b.classList.toggle('active', box.value.indexOf(b.textContent) !== -1); });
-                });
-            })();
-            </script>
             {% endif %}
         </div>
     </div>

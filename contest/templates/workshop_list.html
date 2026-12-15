@@ -2,8 +2,9 @@
 {% load ui_i18n static %}
 {% block title %}Мастерская игр - Pifagor Contest{% endblock %}
 {% block content %}
-{% include 'workshop_style.html' %}
+{% include 'startup_style.html' %}
 <div class="ws-wrap">
+    {% include 'startup_tabs.html' with tab='games' %}
     <div class="ws-hero mb-4">
         <div>
             <div class="ws-hero-t">🛠 Мастерская игр</div>
@@ -11,7 +12,7 @@
                 За публикацию <b>+{{ bonus }}</b> <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">, за каждого нового игрока <b>+{{ per_player }}</b> <img src="{% static 'icons/coin-64.png' %}" class="ws-coin" alt="">.</div>
         </div>
         <div class="d-flex gap-2 flex-wrap">
-            {% if st %}<a href="{% url 'workshop_new' %}" class="btn btn-light rounded-pill px-4 fw-bold">+ Создать игру</a>{% endif %}
+            {% if can_create %}<a href="{% url 'workshop_new' %}" class="btn btn-light rounded-pill px-4 fw-bold">+ Создать игру</a>{% endif %}
             {% if is_admin %}<a href="{% url 'workshop_review' %}" class="btn btn-warning rounded-pill px-3 fw-bold">Проверка{% if pending %} <span class="badge bg-danger">{{ pending }}</span>{% endif %}</a>{% endif %}
         </div>
     </div>

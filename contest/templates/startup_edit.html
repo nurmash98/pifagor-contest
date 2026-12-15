@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{% if sp.id %}Изменить стартап{% else %}Новый стартап{% endif %} - Pifagor Contest{% endblock %}
+{% block content %}
+{% include 'startup_style.html' %}
+<div class="ws-wrap" style="max-width:900px">
+    <a href="{% url 'startups' %}" class="small text-decoration-none">← Стартапы</a>
+    <h3 class="fw-bold my-2">{% if sp.id %}✏️ {{ sp.title }}{% else %}🚀 Новый стартап{% endif %}</h3>
+    {% if sp.status == 'revision' or sp.status == 'rejected' %}
+    <div class="alert alert-warning rounded-4"><b>Комментарий учителя:</b> {{ sp.review_comment }}</div>
+    {% endif %}
+    {% if sp.status == 'published' %}<div class="alert alert-info rounded-4">Стартап опубликован. Изменения сразу появятся на странице проекта.</div>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="ws-box">
+        {% csrf_token %}
+        <div class="row g-3">
+            <div class="col-md-8"><label class="form-label small fw-semibold">Название стартапа</label>
+                <input name="title" class="form-control rounded-3" maxlength="100" required value="{{ sp.title }}"></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Этап</label>
+                <select name="stage" class="form-select rounded-3">{% for k, v in stages %}<option value="{{ k }}" {% if k == sp.stage %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+            <div class="col-12"><label class="form-label small fw-semibold">Что вы делаете? Для кого и какую проблему решаете?</label>
+                <textarea name="description" class="form-control rounded-3" rows="5" maxlength="2000" required>{{ sp.description }}</textarea></div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">📄 Презентация (PDF, до 15 МБ)</label>
+                <input type="file" name="pdf" accept="application/pdf,.pdf" class="form-control rounded-3">
+                {% if sp.pdf_name %}<div class="small mt-1">Загружено: {{ sp.pdf_name }} · <label><input type="checkbox" name="pdf_remove" value="1"> удалить</label></div>{% endif %}</div>
+            <div class="col-md-6"><label class="form-label small fw-semibold">…или ссылка на презентацию</label>
+                <input name="presentation_url" class="form-control rounded-3" maxlength="400" placeholder="Canva, Google Slides…" value="{{ sp.presentation_url }}"></div>
+            <div class="col-12"><label class="form-label small fw-semibold">🔗 Ссылка на проект <span class="text-muted fw-normal">(если пока нет — добавите потом)</span></label>
+                <input name="project_url" class="form-control rounded-3" maxlength="400" placeholder="https://…" value="{{ sp.project_url }}"></div>
+            <div class="col-12">{% include 'team_picker.html' %}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            {% if sp.status == 'published' %}
+            <button class="btn btn-pifagor-green rounded-pill px-4 fw-bold" name="save" value="1">💾 Сохранить</button>
+            {% else %}
+            <button class="btn btn-outline-primary rounded-pill px-3" name="save" value="1">💾 Сохранить черновик</button>
+            <button class="btn btn-pifagor-green rounded-pill px-4 fw-bold" name="submit" value="1">📨 Отправить на проверку</button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1325,11 +1325,43 @@ class WorkshopGame(models.Model):
     upd_status = models.CharField(max_length=10, blank=True, default='')   # '' | draft | pending | revision | rejected
     upd_comment = models.TextField(blank=True, default='')
     upd_at = models.DateTimeField(null=True, blank=True)
+    members = models.ManyToManyField(Student, blank=True, related_name='workshop_team')   # участники команды
 
     class Meta:
         ordering = ['-published_at', '-updated_at']
         verbose_name = 'Игра мастерской'
         verbose_name_plural = 'Мастерская игр'
+
+    def __str__(self):
+        return self.title
+
+
+class Startup(models.Model):
+    """«Стартап-движение»: проект команды учеников 8–11 классов. Публикует учитель класса автора (или админ)."""
+    STAGE_CHOICES = [('idea', '💡 Идея'), ('prototype', '🛠 Прототип'), ('mvp', '🚀 MVP'), ('launched', '🌍 Запущен')]
+    STATUS_CHOICES = WorkshopGame.STATUS_CHOICES
+    author = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='startups')
+    members = models.ManyToManyField(Student, blank=True, related_name='startup_team')
+    title = models.CharField(max_length=100)
+    description = models.TextField(max_length=2000)          # что делает проект, для кого, какую проблему решает
+    stage = models.CharField(max_length=10, choices=STAGE_CHOICES, default='idea')
+    project_url = models.URLField(max_length=400, blank=True, default='')
+    presentation_url = models.URLField(max_length=400, blank=True, default='')
+    pdf = models.BinaryField(null=True, blank=True, editable=False)      # презентация PDF, до 15 МБ
+    pdf_name = models.CharField(max_length=120, blank=True, default='')
+    pdf_ver = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='draft', db_index=True)
+    review_comment = models.TextField(blank=True, default='')
+    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-published_at', '-updated_at']
+        verbose_name = 'Стартап'
+        verbose_name_plural = 'Стартапы'
 
     def __str__(self):
         return self.title

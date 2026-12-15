@@ -14,6 +14,7 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
 from .models import CoinTransaction, Student, StudentNotice, WorkshopGame, WorkshopLike, WorkshopPlay
+from .teams import GAME_GRADES, MAX_MEMBERS, eligible, in_grades, read_members
 
 PUBLISH_BONUS = 20
 PLAYER_COINS = 1
@@ -83,8 +84,12 @@ def _can_view(request, game):
         return True
     if _can_review(request.user, game):
         return True
+    return _is_team(request, game)
+
+
+def _is_team(request, game):
     st = _student(request)
-    return st is not None and game.author_id == st.id
+    return st is not None and (game.author_id == st.id or game.members.filter(id=st.id).exists())
 
 
 def _notify(st, ru, kk):
@@ -125,7 +130,7 @@ def workshop_list(request):
         games = games.order_by('-players', '-published_at')
     else:
         games = games.order_by('-rating', '-players', '-published_at')
-    mine = _with_stats(WorkshopGame.objects.filter(author=st)).order_by('-updated_at') if st else []
+    mine = _with_stats(WorkshopGame.objects.filter(Q(author=st) | Q(members=st)).distinct()).order_by('-updated_at') if st else []
     can_review = _review_classes(request.user) is not False
     pending = _review_qs(request.user, WorkshopGame.objects.filter(
         Q(status='pending') | Q(status='published', upd_status='pending'))).count() if can_review else 0
@@ -135,7 +140,7 @@ def workshop_list(request):
         earned = sum(CoinTransaction.objects.filter(student=st, kind='workshop').values_list('amount', flat=True))
     return render(request, 'workshop_list.html', {
         'games': games, 'mine': mine, 'st': st, 'sort': sort, 'subject': subject, 'subjects': SUBJECTS,
-        'pending': pending, 'played': played, 'earned': earned, 'is_admin': can_review,
+        'can_create': in_grades(st, GAME_GRADES), 'pending': pending, 'played': played, 'earned': earned, 'is_admin': can_review,
         'bonus': PUBLISH_BONUS, 'per_player': PLAYER_COINS})
 
 
@@ -172,9 +177,19 @@ def workshop_edit(request, game_id=None):
     if st is None:
         messages.info(request, 'Создавать игры могут ученики.')
         return redirect('workshop')
-    game = get_object_or_404(WorkshopGame, id=game_id, author=st) if game_id else WorkshopGame(author=st)
-    ctx = lambda g: {'game': g, 'subjects': SUBJECTS, 'criteria': CRITERIA}
+    if game_id:
+        game = get_object_or_404(WorkshopGame.objects.filter(Q(author=st) | Q(members=st)).distinct(), id=game_id)
+    else:
+        if not in_grades(st, GAME_GRADES):
+            messages.info(request, 'Игры в Мастерской делают ученики 5–7 классов. Для 8–11 классов — Стартапы 🚀')
+            return redirect('workshop')
+        game = WorkshopGame(author=st)
+    chosen = set(game.members.values_list('id', flat=True)) if game.id else set()
+    ctx = lambda g: {'game': g, 'subjects': SUBJECTS, 'criteria': CRITERIA, 'max_members': MAX_MEMBERS,
+                     'people': eligible(GAME_GRADES, exclude=game.author), 'chosen': chosen}
     if request.method == 'POST':
+        members = read_members(request, GAME_GRADES, game.author)
+        chosen = {m.id for m in members}
         if game.status == 'published':
             # обновление: игроки играют в текущую версию, новая ждёт проверки
             draft = _view_of(game)
@@ -191,6 +206,7 @@ def workshop_edit(request, game_id=None):
                 game.upd_status = 'draft'
                 messages.success(request, 'Черновик обновления сохранён.')
             game.save(update_fields=['upd', 'upd_at', 'upd_status'])
+            game.members.set(members)
             return redirect('workshop_game', game_id=game.id)
         err = _read_form(request, game)
         if err:
@@ -203,6 +219,7 @@ def workshop_edit(request, game_id=None):
             game.status = 'draft' if game.status in ('draft', 'rejected') else game.status
             messages.success(request, 'Черновик сохранён.')
         game.save()
+        game.members.set(members)
         return redirect('workshop_game', game_id=game.id)
     return render(request, 'workshop_edit.html', ctx(_view_of(game)))
 
@@ -215,7 +232,7 @@ def workshop_game(request, game_id):
     st = _student(request)
     play = WorkshopPlay.objects.filter(game=game, student=st).first() if st else None
     liked = st is not None and WorkshopLike.objects.filter(game=game, student=st).exists()
-    is_author = st is not None and game.author_id == st.id
+    is_author = _is_team(request, game)
     can_review = _can_review(request.user, game)
     audience = None
     if request.user.is_staff:          # учителям: кто играл, кто оценил, кто лайкнул
@@ -259,7 +276,7 @@ def workshop_played(request, game_id):
     """Игрок провёл в игре MIN_PLAY_SECONDS — засчитываем один раз, автору +1 монета."""
     game = get_object_or_404(WorkshopGame, id=game_id, status='published')
     st = _student(request)
-    if st is None or st.id == game.author_id:
+    if st is None or _is_team(request, game):
         return JsonResponse({'ok': False})
     try:
         _, created = WorkshopPlay.objects.get_or_create(game=game, student=st)
@@ -277,7 +294,7 @@ def workshop_played(request, game_id):
 def workshop_like(request, game_id):
     game = get_object_or_404(WorkshopGame, id=game_id, status='published')
     st = _student(request)
-    if st is None or st.id == game.author_id:
+    if st is None or _is_team(request, game):
         return JsonResponse({'ok': False}, status=400)
     obj = WorkshopLike.objects.filter(game=game, student=st).first()
     if obj:

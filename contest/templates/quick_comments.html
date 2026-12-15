@@ -1,0 +1,23 @@
+{# Быстрые комментарии учителя: quick_comments — [(рус, қаз)], поле — #qc-target #}
+<div class="d-flex align-items-center gap-2 small text-muted mb-1">Быстрый комментарий — нажмите, чтобы добавить:
+    <button type="button" class="btn btn-link btn-sm p-0 ms-auto" id="qc-lang">Қаз</button></div>
+<div class="d-flex flex-wrap gap-1">
+    {% for ru, kk in quick_comments %}<button type="button" class="btn btn-outline-secondary btn-sm rounded-pill qc-b" data-ru="{{ ru }}" data-kk="{{ kk }}">{{ ru }}</button>{% endfor %}
+</div>
+<script>
+(function () {
+    var box = document.getElementById('qc-target'), kk = false;
+    document.querySelectorAll('.qc-b').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var t = b.textContent.trim(), v = box.value;
+            if (v.indexOf(t) !== -1) { box.value = v.replace(t, '').replace(/\s{2,}/g, ' ').trim(); b.classList.remove('active'); }
+            else { box.value = (v.trim() ? v.trim() + ' ' : '') + t; b.classList.add('active'); }
+            box.focus();
+        });
+    });
+    document.getElementById('qc-lang').addEventListener('click', function () {
+        kk = !kk; this.textContent = kk ? 'Рус' : 'Қаз';
+        document.querySelectorAll('.qc-b').forEach(function (b) { b.textContent = kk ? b.dataset.kk : b.dataset.ru; b.classList.toggle('active', box.value.indexOf(b.textContent) !== -1); });
+    });
+})();
+</script>

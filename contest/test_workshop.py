@@ -11,7 +11,7 @@ class WorkshopTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_superuser('adm', 'a@x.kz', 'p')
         self.ua = User.objects.create_user('auth', password='p')
-        self.author = Student.objects.create(user=self.ua, full_name='Автор Игры', school_class='8B')
+        self.author = Student.objects.create(user=self.ua, full_name='Автор Игры', school_class='6B')
         self.up = User.objects.create_user('pl', password='p')
         self.player = Student.objects.create(user=self.up, full_name='Игрок Один', school_class='7A')
 
@@ -39,7 +39,7 @@ class WorkshopTests(TestCase):
         self.assertEqual(self.client.get(reverse('workshop_game', args=[g.id])).status_code, 404)
         self.assertEqual(self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'publish'}).status_code, 404)
         t8 = User.objects.create_user('t8', password='p', is_staff=True)
-        Teacher.objects.create(user=t8, full_name='Свой', classes='8B')
+        Teacher.objects.create(user=t8, full_name='Свой', classes='6B')
         self.client.force_login(t8)
         self.assertContains(self.client.get(reverse('workshop_review')), 'Циклы')
         self.assertContains(self.client.get(reverse('workshop_game', args=[g.id])), 'Проверка (учитель)')
@@ -196,5 +196,5 @@ class WorkshopQuickCommentTests(TestCase):
         from . import workshop_views
         src = open(workshop_views.__file__.replace('workshop_views.py', 'templates/workshop_game.html'), encoding='utf-8').read()
         self.assertNotIn('name="c_{{ k }}"', src)
-        self.assertIn('ws-qc', src)
+        self.assertIn('quick_comments.html', src)
         self.assertTrue(any('не работает' in ru for ru, kk in workshop_views.QUICK_COMMENTS))

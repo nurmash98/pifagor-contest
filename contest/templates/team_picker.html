@@ -1,0 +1,37 @@
+{# Выбор участников команды: people — кого можно выбрать, chosen — id уже выбранных #}
+<label class="form-label small fw-semibold">👥 Участники команды <span class="text-muted fw-normal">(кроме автора, до {{ max_members }})</span></label>
+<input type="search" class="form-control rounded-3 mb-2" id="tp-q" placeholder="Поиск по имени или классу…">
+<div class="tp-chips mb-2" id="tp-chips"></div>
+<div class="tp-list" id="tp-list">
+    {% for p in people %}
+    <label class="tp-row" data-s="{{ p.full_name|lower }} {{ p.school_class|lower }}">
+        <input type="checkbox" name="members" value="{{ p.id }}" {% if p.id in chosen %}checked{% endif %}>
+        <span>{{ p.full_name }}</span> <span class="text-muted small ms-auto">{{ p.school_class }}</span>
+    </label>
+    {% empty %}<div class="text-muted small p-2">Пока некого выбрать.</div>{% endfor %}
+</div>
+<style>
+    .tp-list { max-height: 240px; overflow-y: auto; border: 1px solid rgba(148,163,184,.35); border-radius: 12px; padding: 4px; }
+    .tp-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; cursor: pointer; margin: 0; }
+    .tp-row:hover { background: rgba(124,58,237,.08); }
+    .tp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tp-chip { background: #ede9fe; color: #5b21b6; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+    [data-bs-theme="dark"] .tp-chip { background: #3b2a66; color: #ddd6fe; }
+</style>
+<script>
+(function () {
+    var q = document.getElementById('tp-q'), list = document.getElementById('tp-list'), chips = document.getElementById('tp-chips'),
+        max = {{ max_members }};
+    function sync() {
+        var on = list.querySelectorAll('input:checked');
+        chips.innerHTML = '';
+        on.forEach(function (i) { var c = document.createElement('span'); c.className = 'tp-chip'; c.textContent = i.nextElementSibling.textContent; chips.appendChild(c); });
+        list.querySelectorAll('input').forEach(function (i) { i.disabled = !i.checked && on.length >= max; });
+    }
+    q.addEventListener('input', function () {
+        var v = q.value.trim().toLowerCase();
+        list.querySelectorAll('.tp-row').forEach(function (r) { r.style.display = !v || r.dataset.s.indexOf(v) !== -1 ? '' : 'none'; });
+    });
+    list.addEventListener('change', sync); sync();
+})();
+</script>

@@ -1,5 +1,5 @@
 from django.urls import path
-from . import room_views, office_views, views, news_views, aihint_views, workshop_views, teacher_profile_views
+from . import room_views, office_views, views, news_views, aihint_views, workshop_views, teacher_profile_views, startup_views
 from . import exam_views, exam_report, scratch_views
 from . import exam_guard
 from . import moderation_views
@@ -196,6 +196,12 @@ urlpatterns = [
     path('news/', news_views.news_list, name='news_list'),
     path('teacher/profile/', teacher_profile_views.teacher_profile, name='teacher_profile'),
     path('teacher/photo/<int:user_id>/', teacher_profile_views.teacher_photo, name='teacher_photo'),
+    path('startups/', startup_views.startup_list, name='startups'),
+    path('startups/new/', startup_views.startup_edit, name='startup_new'),
+    path('startups/<int:sid>/', startup_views.startup_detail, name='startup_detail'),
+    path('startups/<int:sid>/edit/', startup_views.startup_edit, name='startup_edit'),
+    path('startups/<int:sid>/pdf/', startup_views.startup_pdf, name='startup_pdf'),
+    path('startups/<int:sid>/decide/', startup_views.startup_decide, name='startup_decide'),
     path('workshop/', workshop_views.workshop_list, name='workshop'),
     path('workshop/new/', workshop_views.workshop_edit, name='workshop_new'),
     path('workshop/review/', workshop_views.workshop_review, name='workshop_review'),

@@ -37,6 +37,14 @@
             <a href="{% url 'workshop' %}" class="btn btn-light rounded-pill px-4 mt-auto align-self-start fw-bold">{% t "Открыть" %} →</a>
         </div>
     </div>
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 p-4 gcard-ws" style="background:linear-gradient(135deg,#0ea5e9,#2563eb 55%,#7c3aed)">
+            <div style="font-size:40px">🚀</div>
+            <h5 class="fw-bold mt-2">{% t "Стартапы" %}</h5>
+            <p class="small gcard-ws-t">{% t "Стартап-движение для 8–11 классов: собери команду, добавь свой проект и презентацию." %}</p>
+            <a href="{% url 'startups' %}" class="btn btn-light rounded-pill px-4 mt-auto align-self-start fw-bold">{% t "Открыть" %} →</a>
+        </div>
+    </div>
     {% if duels_visible %}
     <div class="col-md-6 col-lg-4">
         <div class="card border-0 shadow-sm rounded-4 h-100 p-4 gcard-duel">
