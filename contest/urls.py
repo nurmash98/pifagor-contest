@@ -1,4 +1,6 @@
 from django.urls import path
+from django.views.decorators.clickjacking import xframe_options_sameorigin
+from . import workshop_kinds
 from . import room_views, office_views, views, news_views, aihint_views, workshop_views, teacher_profile_views, startup_views
 from . import exam_views, exam_report, scratch_views
 from . import exam_guard
@@ -203,6 +205,7 @@ urlpatterns = [
     path('startups/<int:sid>/pdf/', startup_views.startup_pdf, name='startup_pdf'),
     path('startups/<int:sid>/decide/', startup_views.startup_decide, name='startup_decide'),
     path('workshop/', workshop_views.workshop_list, name='workshop'),
+    path('workshop/f/<str:token>/<path:path>', xframe_options_sameorigin(workshop_kinds.asset), name='workshop_asset'),
     path('workshop/new/', workshop_views.workshop_edit, name='workshop_new'),
     path('workshop/review/', workshop_views.workshop_review, name='workshop_review'),
     path('workshop/<int:game_id>/', workshop_views.workshop_game, name='workshop_game'),

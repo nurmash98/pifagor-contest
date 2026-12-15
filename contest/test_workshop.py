@@ -198,3 +198,80 @@ class WorkshopQuickCommentTests(TestCase):
         self.assertNotIn('name="c_{{ k }}"', src)
         self.assertIn('quick_comments.html', src)
         self.assertTrue(any('не работает' in ru for ru, kk in workshop_views.QUICK_COMMENTS))
+
+
+class WorkshopKindsTests(TestCase):
+    def setUp(self):
+        import io, zipfile
+        self.io, self.zipfile = io, zipfile
+        self.ua = User.objects.create_user('k6', password='p')
+        self.st = Student.objects.create(user=self.ua, full_name='Автор Шестой', school_class='6A')
+        self.admin = User.objects.create_superuser('adm2', 'b@x.kz', 'p')
+
+    def _zip(self, files):
+        b = self.io.BytesIO()
+        with self.zipfile.ZipFile(b, 'w') as z:
+            for n, c in files.items():
+                z.writestr(n, c)
+        return b.getvalue()
+
+    def _post(self, kind, **extra):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.force_login(self.ua)
+        data = {'title': 'Игра ' + kind, 'description': 'Учит', 'subject': 'Информатика', 'kind': kind, 'submit': '1'}
+        for k, v in extra.items():
+            data[k] = SimpleUploadedFile(v[0], v[1]) if isinstance(v, tuple) else v
+        self.client.post(reverse('workshop_new'), data)
+        return WorkshopGame.objects.filter(title='Игра ' + kind).first()
+
+    def test_zip_game_served_from_archive(self):
+        data = self._zip({'game/index.html': '<script src="js/app.js"></script>', 'game/js/app.js': 'console.log(1)'})
+        g = self._post('zip', game_file=('g.zip', data))
+        self.assertEqual((g.kind, g.blob_name, bytes(g.blob)), ('zip', 'g.zip', data))
+        r = self.client.get(reverse('workshop_frame', args=[g.id]))
+        self.assertEqual(r.status_code, 302)
+        self.client.logout()                       # песочница без куки — файлы по подписанной ссылке
+        idx = self.client.get(r['Location'])
+        self.assertEqual(idx.status_code, 200)
+        self.assertIn('sandbox allow-scripts', idx['Content-Security-Policy'])
+        js = self.client.get(r['Location'].replace('index.html', 'js/app.js'))
+        self.assertEqual((js.status_code, js['Access-Control-Allow-Origin']), (200, '*'))
+        self.assertEqual(self.client.get(r['Location'].replace('index.html', '../x')).status_code, 404)
+        self.assertEqual(self.client.get('/workshop/f/bad-token/index.html').status_code, 404)
+
+    def test_bad_uploads_rejected(self):
+        self.assertIsNone(self._post('zip', game_file=('g.zip', self._zip({'readme.txt': 'x'}))))
+        self.assertIsNone(self._post('scratch', game_file=('g.sb3', b'nope')))
+        self.assertIsNone(self._post('scratchurl', url='https://example.com/1'))
+
+    def test_scratch_python_links(self):
+        g = self._post('scratch', game_file=('cat.sb3', self._zip({'project.json': '{"targets": []}'})))
+        r = self.client.get(reverse('workshop_frame', args=[g.id]))
+        self.assertContains(r, 'scaffolding-min.js')
+        self.assertContains(r, '/project.sb3')
+        g = self._post('python', html='name = input("Как тебя зовут? ")\nprint("Привет,", name)')
+        r = self.client.get(reverse('workshop_frame', args=[g.id]))
+        self.assertContains(r, 'pyodide')
+        self.assertContains(r, 'print(')
+        g = self._post('scratchurl', url='scratch.mit.edu/projects/123456/editor')
+        self.assertEqual(g.url, 'https://scratch.mit.edu/projects/123456/')
+        self.assertContains(self.client.get(reverse('workshop_game', args=[g.id])), 'projects/123456/embed')
+        g = self._post('link', url='example.org/game')
+        self.assertContains(self.client.get(reverse('workshop_game', args=[g.id])), 'https://example.org/game')
+
+    def test_published_update_replaces_file_after_review(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        g = self._post('scratch', game_file=('a.sb3', self._zip({'project.json': '{"v": 1}'})))
+        self.client.force_login(self.admin)
+        self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'publish'})
+        self.client.force_login(self.ua)
+        new = self._zip({'project.json': '{"v": 2}'})
+        self.client.post(reverse('workshop_edit', args=[g.id]), {'title': g.title, 'description': 'Учит', 'subject': 'Информатика',
+                         'kind': 'scratch', 'game_file': SimpleUploadedFile('b.sb3', new), 'submit': '1'})
+        g.refresh_from_db()
+        self.assertEqual((g.upd_status, bytes(g.upd_blob)), ('pending', new))
+        self.assertNotEqual(bytes(g.blob), new)                 # игроки пока играют в старую версию
+        self.client.force_login(self.admin)
+        self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'publish'})
+        g.refresh_from_db()
+        self.assertEqual((bytes(g.blob), g.blob_name, g.upd_blob), (new, 'b.sb3', None))

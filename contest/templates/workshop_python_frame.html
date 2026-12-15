@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python</title>
+<style>
+    html, body { margin: 0; height: 100%; background: #0b1020; color: #e5e7eb; font: 15px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+    #wrap { display: flex; flex-direction: column; height: 100%; }
+    #top { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #111a33; font-family: system-ui, sans-serif; font-size: 13px; }
+    #top b { color: #fde047; }
+    #out { flex: 1; overflow-y: auto; padding: 12px 14px; white-space: pre-wrap; word-break: break-word; }
+    #out .err { color: #fca5a5; }
+    #out .sys { color: #93c5fd; font-family: system-ui, sans-serif; }
+    #in { display: none; gap: 8px; padding: 10px 12px; background: #111a33; }
+    #in input { flex: 1; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #0b1020; color: #fff; }
+    #in button, #again { border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; background: #22c55e; color: #052e16; }
+    #again { margin-left: auto; background: #334155; color: #e5e7eb; padding: 5px 12px; }
+</style></head>
+<body>
+<div id="wrap">
+    <div id="top">🐍 <b>Python-игра</b> <span id="st">загрузка Python…</span><button id="again">↻ Сначала</button></div>
+    <div id="out"></div>
+    <form id="in"><input id="inp" autocomplete="off" placeholder="Введи ответ и нажми Enter"><button>OK</button></form>
+</div>
+{{ code|json_script:"py-code" }}
+<script>
+(function () {
+    // Python работает в Web Worker (Pyodide). input() «перезапуском»: программа идёт до первого input(),
+    // ученик вводит ответ, и программа запускается заново с уже введёнными ответами (random — с тем же seed).
+    var CODE = JSON.parse(document.getElementById('py-code').textContent), PYO = '{{ pyodide }}';
+    var out = document.getElementById('out'), st = document.getElementById('st'), form = document.getElementById('in'),
+        inp = document.getElementById('inp'), inputs = [], seed = Math.floor(Math.random() * 1e9), worker = null, loaded = false, timer = null;
+    var HARNESS = [
+        'import sys, builtins, random, time',
+        'class _NeedInput(BaseException): pass',
+        'def _input(prompt=""):',
+        '    sys.stdout.write(str(prompt))',
+        '    if _INPUTS:',
+        '        v = _INPUTS.pop(0); sys.stdout.write(v + "\\n"); return v',
+        '    raise _NeedInput()',
+        'builtins.input = _input',
+        'time.sleep = lambda *a, **k: None',
+        'random.seed(_SEED)',
+    ].join('\n');
+    var WORKER = [
+        "importScripts('" + PYO + "pyodide.js');",
+        "var py = null, buf = '', dec = new TextDecoder();",
+        "function cap(s) { if (buf.length < 200000) buf += s; }",
+        "self.onmessage = async function (e) {",
+        "  try {",
+        "    if (!py) { py = await loadPyodide({indexURL: '" + PYO + "', stdout: function (s) { cap(s + '\\n'); }, stderr: function (s) { cap(s + '\\n'); }});",
+        "      py.setStdout({write: function (b) { cap(dec.decode(b, {stream: true})); return b.length; }}); }",
+        "    buf = ''; var d = e.data, g = py.globals.get('dict')();",
+        "    g.set('_INPUTS', py.toPy(d.inputs)); g.set('_SEED', d.seed); g.set('__name__', '__main__');",
+        "    var need = false, err = '';",
+        "    try { py.runPython(d.harness, {globals: g}); py.runPython(d.code, {globals: g}); }",
+        "    catch (x) { var m = String(x && x.message || x); if (m.indexOf('_NeedInput') !== -1) need = true; else err = m.split('\\n').filter(function (l) { return l.indexOf('File \"/lib/') === -1; }).slice(-6).join('\\n'); }",
+        "    try { py.runPython('import sys; sys.stdout.flush()'); } catch (x) {}",
+        "    g.destroy();",
+        "    self.postMessage({out: buf, need: need, err: err});",
+        "  } catch (x) { self.postMessage({out: buf, need: false, err: 'Python не загрузился: ' + x}); }",
+        "};"
+    ].join('\n');
+    function newWorker() {
+        if (worker) worker.terminate();
+        worker = new Worker(URL.createObjectURL(new Blob([WORKER], {type: 'text/javascript'})));
+        worker.onmessage = done;
+    }
+    function render(text, cls) {
+        out.textContent = text;
+        if (cls) { var s = document.createElement('div'); s.className = cls[0]; s.textContent = cls[1]; out.appendChild(s); }
+        out.scrollTop = out.scrollHeight;
+    }
+    function run() {
+        form.style.display = 'none'; st.textContent = 'работает…';
+        clearTimeout(timer);
+        timer = setTimeout(function () { newWorker(); loaded = false; render(out.textContent, ['err', '⏱ Программа работает слишком долго (больше 10 секунд) — возможно, бесконечный цикл.']); st.textContent = 'остановлено'; }, loaded ? 10000 : 60000);
+        worker.postMessage({code: CODE, harness: HARNESS, inputs: inputs.slice(), seed: seed});
+    }
+    function done(e) {
+        clearTimeout(timer); loaded = true;
+        var d = e.data;
+        if (d.err) { render(d.out, ['err', d.err]); st.textContent = 'ошибка'; return; }
+        render(d.out);
+        if (d.need) { form.style.display = 'flex'; st.textContent = 'ждёт ответа'; inp.value = ''; inp.focus(); }
+        else { st.textContent = 'игра окончена'; var s = document.createElement('div'); s.className = 'sys'; s.textContent = '— конец игры. Нажми «↻ Сначала», чтобы сыграть ещё —'; out.appendChild(s); out.scrollTop = out.scrollHeight; }
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); inputs.push(inp.value); run(); });
+    document.getElementById('again').onclick = function () { inputs = []; seed = Math.floor(Math.random() * 1e9); out.textContent = ''; run(); };
+    newWorker(); run();
+})();
+</script>
+</body></html>

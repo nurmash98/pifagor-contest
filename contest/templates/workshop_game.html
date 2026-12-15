@@ -31,13 +31,26 @@
     {% endif %}
     {% if is_author and game.status == 'pending' %}<div class="alert alert-info rounded-4">Игра на проверке. Когда учитель её посмотрит, придёт уведомление.</div>{% endif %}
 
-    <div class="ws-frame-wrap mb-3">
-        <iframe id="ws-frame" class="ws-frame" src="{% url 'workshop_frame' game.id %}{% if show_new %}?v=new{% endif %}" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen" title="{{ game.title }}"></iframe>
+    {% if view_kind == 'link' %}
+    <div class="ws-box text-center py-5 mb-3">
+        <div style="font-size:48px">🌍</div>
+        <div class="fw-bold mb-1">Эта игра работает на другом сайте</div>
+        <div class="small text-muted mb-3">{{ view_url }}</div>
+        <a href="{{ view_url }}" target="_blank" rel="noopener nofollow" class="btn btn-pifagor-green rounded-pill px-5 fw-bold">▶ Открыть игру</a>
     </div>
+    {% else %}
+    <div class="ws-frame-wrap mb-3">
+        {% if view_kind == 'scratchurl' %}
+        <iframe id="ws-frame" class="ws-frame" src="{{ view_url }}embed" allowtransparency="true" allowfullscreen allow="fullscreen" title="{{ game.title }}"></iframe>
+        {% else %}
+        <iframe id="ws-frame" class="ws-frame" src="{% url 'workshop_frame' game.id %}{% if show_new %}?v=new{% endif %}" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen" title="{{ game.title }}"></iframe>
+        {% endif %}
+    </div>
+    {% endif %}
     <div class="d-flex flex-wrap gap-2 mb-3">
-        <button class="btn btn-outline-secondary rounded-pill px-3" id="ws-full">⛶ На весь экран</button>
+        {% if view_kind != "link" %}<button class="btn btn-outline-secondary rounded-pill px-3" id="ws-full">⛶ На весь экран</button>{% endif %}
         {% if game.status == 'published' and st and not is_author %}<button class="btn rounded-pill px-3 {% if liked %}btn-danger{% else %}btn-outline-danger{% endif %}" id="ws-like">❤ <span>{{ game.n_likes }}</span></button>{% endif %}
-        <button class="btn btn-outline-secondary rounded-pill px-3" onclick="document.getElementById('ws-frame').src=document.getElementById('ws-frame').src">↻ Заново</button>
+        {% if view_kind != "link" %}<button class="btn btn-outline-secondary rounded-pill px-3" onclick="document.getElementById('ws-frame').src=document.getElementById('ws-frame').src">↻ Заново</button>{% endif %}
         {% if is_author %}<a href="{% url 'workshop_edit' game.id %}" class="btn btn-outline-primary rounded-pill px-3 ms-auto">✏️ Изменить</a>{% endif %}
     </div>
 
@@ -100,7 +113,8 @@
 (function () {
     var csrf = '{{ csrf_token }}';
     var fr = document.getElementById('ws-frame');
-    document.getElementById('ws-full').addEventListener('click', function () {
+    var fullBtn = document.getElementById('ws-full');
+    if (fullBtn) fullBtn.addEventListener('click', function () {
         var w = fr.parentNode; (w.requestFullscreen || w.webkitRequestFullscreen || function () {}).call(w);
     });
     {% if game.status == 'published' and st and not is_author %}

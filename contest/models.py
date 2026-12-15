@@ -1310,7 +1310,15 @@ class WorkshopGame(models.Model):
     how_to_play = models.TextField(max_length=1500, blank=True, default='')
     subject = models.CharField(max_length=40)
     grade = models.CharField(max_length=20, blank=True, default='')
-    html = models.TextField()
+    KIND_CHOICES = [('html', 'HTML-файл'), ('zip', 'ZIP-архив'), ('scratch', 'Scratch-файл .sb3'),
+                     ('scratchurl', 'Ссылка на Scratch'), ('python', 'Python'), ('link', 'Ссылка на игру')]
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='html')
+    html = models.TextField(blank=True, default='')       # HTML-код игры или код Python
+    url = models.CharField(max_length=400, blank=True, default='')        # ссылка Scratch / внешняя игра
+    blob = models.BinaryField(null=True, blank=True, editable=False)      # .sb3 или .zip
+    blob_name = models.CharField(max_length=120, blank=True, default='')
+    blob_ver = models.PositiveIntegerField(default=0)
+    upd_blob = models.BinaryField(null=True, blank=True, editable=False)  # новый файл в обновлении (ждёт проверки)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='draft', db_index=True)
     review_comment = models.TextField(blank=True, default='')
     checks = models.CharField(max_length=60, blank=True, default='')        # отмеченные критерии при проверке

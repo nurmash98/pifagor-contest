@@ -5,7 +5,7 @@ from .models import Student
 
 GAME_GRADES = range(5, 8)        # игры делают 5–7 классы
 STARTUP_GRADES = range(8, 12)    # стартапы — 8–11 классы
-MAX_MEMBERS = 6
+MAX_MEMBERS = 3
 
 
 def grade_of(school_class):

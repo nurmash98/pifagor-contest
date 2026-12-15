@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from .models import CoinTransaction, Student, StudentNotice, WorkshopGame, WorkshopLike, WorkshopPlay
 from .teams import GAME_GRADES, MAX_MEMBERS, eligible, in_grades, read_members
+from . import workshop_kinds as wk
 
 PUBLISH_BONUS = 20
 PLAYER_COINS = 1
@@ -97,12 +98,21 @@ def _notify(st, ru, kk):
 
 
 def _with_stats(qs):
-    return qs.annotate(players=Count('plays', distinct=True), rating=Avg('plays__stars'),
+    return qs.defer('blob', 'upd_blob').annotate(players=Count('plays', distinct=True), rating=Avg('plays__stars'),
                        votes=Count('plays', filter=Q(plays__stars__isnull=False), distinct=True),
                        n_likes=Count('likes', distinct=True))
 
 
-UPD_FIELDS = ('title', 'description', 'how_to_play', 'subject', 'grade', 'html')
+KIND_CARDS = [
+    ('html', 'HTML-файл', '🌐', 'HTML + CSS + JS в одном файле, до 5 МБ'),
+    ('zip', 'ZIP-архив', '🗂', 'папка с index.html, картинками и звуками; GDevelop, Construct'),
+    ('scratch', 'Scratch .sb3', '🐱', 'файл проекта Scratch — играет прямо у нас'),
+    ('scratchurl', 'Ссылка Scratch', '🔗', 'опубликованный проект на scratch.mit.edu'),
+    ('python', 'Python', '🐍', 'текстовая игра: input() и print()'),
+    ('link', 'Ссылка на игру', '🌍', 'игра на другом сайте, откроется в новой вкладке'),
+]
+
+UPD_FIELDS = ('title', 'description', 'how_to_play', 'subject', 'grade', 'html', 'kind', 'url', 'blob_name')
 
 
 def _view_of(game):
@@ -112,6 +122,7 @@ def _view_of(game):
         for k in UPD_FIELDS:
             setattr(v, k, game.upd.get(k, getattr(game, k)))
         v.upd_status, v.upd_comment, v.published_at = game.upd_status, game.upd_comment, game.published_at
+        v.blob_ver = game.blob_ver
         return v
     return game
 
@@ -145,29 +156,72 @@ def workshop_list(request):
 
 
 def _read_form(request, game):
+    """Поля формы → game. Новый файл (zip/sb3) кладётся в game._new_blob. Возвращает текст ошибки или None."""
     game.title = (request.POST.get('title') or '').strip()[:80]
     game.description = (request.POST.get('description') or '').strip()[:600]
     game.how_to_play = (request.POST.get('how_to_play') or '').strip()[:1500]
     subject = request.POST.get('subject') or ''
     game.subject = subject if subject in SUBJECTS else 'Другое'
     game.grade = (request.POST.get('grade') or '').strip()[:20]
-    html = request.POST.get('html') or ''
-    f = request.FILES.get('html_file')
-    if f:
-        if f.size > MAX_HTML:
-            return 'Файл больше 5 МБ.'
-        try:
-            html = f.read().decode('utf-8')
-        except UnicodeDecodeError:
-            return 'Файл должен быть в кодировке UTF-8.'
-    if html.strip():
-        if len(html.encode('utf-8')) > MAX_HTML:
-            return 'Код игры больше 5 МБ.'
-        game.html = html
+    kind = request.POST.get('kind') or game.kind or 'html'
+    if kind not in wk.KINDS:
+        kind = 'html'
+    if kind != game.kind:
+        game.blob_name = ''           # сменили вид — старый файл не подходит
+        if game.kind in ('html', 'python'):
+            game.html = ''
+    game.kind = kind
+    game._new_blob = None
     if not game.title or not game.description:
         return 'Заполните название и описание.'
-    if not (game.html or '').strip():
-        return 'Добавьте код игры (HTML) — вставьте его или загрузите файл .html.'
+    if kind in ('html', 'python'):
+        code = request.POST.get('html') or ''
+        f = request.FILES.get('code_file') or request.FILES.get('html_file')
+        limit = MAX_HTML if kind == 'html' else wk.MAX_PY
+        if f:
+            if f.size > limit:
+                return 'Файл больше 5 МБ.' if kind == 'html' else 'Файл больше 100 КБ.'
+            try:
+                code = f.read().decode('utf-8')
+            except UnicodeDecodeError:
+                return 'Файл должен быть в кодировке UTF-8.'
+        if code.strip():
+            if len(code.encode('utf-8')) > limit:
+                return 'Код игры больше 5 МБ.' if kind == 'html' else 'Код игры больше 100 КБ.'
+            game.html = code
+        game.url = ''
+        if not (game.html or '').strip():
+            return ('Добавьте код игры (HTML) — вставьте его или загрузите файл .html.' if kind == 'html'
+                    else 'Вставьте код игры на Python или загрузите файл .py.')
+        return None
+    if kind in wk.BLOB_KINDS:
+        f = request.FILES.get('game_file')
+        game.html, game.url = '', ''
+        if f:
+            limit = wk.MAX_ZIP if kind == 'zip' else wk.MAX_SB3
+            if f.size > limit:
+                return f'Файл больше {limit // 1_000_000} МБ.'
+            data = f.read()
+            err = wk.check_zip(data) if kind == 'zip' else wk.check_sb3(data)
+            if err:
+                return err
+            game._new_blob, game.blob_name = data, (f.name or 'game')[:120]
+        if not game._new_blob and not game.blob_name:
+            return 'Загрузите ZIP-архив с игрой.' if kind == 'zip' else 'Загрузите файл Scratch (.sb3).'
+        return None
+    # ссылки
+    raw = request.POST.get('url') or ''
+    game.html, game.blob_name = '', ''
+    if kind == 'scratchurl':
+        pid = wk.scratch_id(raw)
+        if not pid:
+            return 'Вставьте ссылку на проект Scratch, например https://scratch.mit.edu/projects/123456789'
+        game.url = f'https://scratch.mit.edu/projects/{pid}/'
+        return None
+    url = wk.clean_link(raw)
+    if not url:
+        return 'Вставьте ссылку на игру, например https://…'
+    game.url = url
     return None
 
 
@@ -178,14 +232,14 @@ def workshop_edit(request, game_id=None):
         messages.info(request, 'Создавать игры могут ученики.')
         return redirect('workshop')
     if game_id:
-        game = get_object_or_404(WorkshopGame.objects.filter(Q(author=st) | Q(members=st)).distinct(), id=game_id)
+        game = get_object_or_404(WorkshopGame.objects.filter(Q(author=st) | Q(members=st)).distinct().defer('blob', 'upd_blob'), id=game_id)
     else:
         if not in_grades(st, GAME_GRADES):
             messages.info(request, 'Игры в Мастерской делают ученики 5–7 классов. Для 8–11 классов — Стартапы 🚀')
             return redirect('workshop')
         game = WorkshopGame(author=st)
     chosen = set(game.members.values_list('id', flat=True)) if game.id else set()
-    ctx = lambda g: {'game': g, 'subjects': SUBJECTS, 'criteria': CRITERIA, 'max_members': MAX_MEMBERS,
+    ctx = lambda g: {'game': g, 'subjects': SUBJECTS, 'criteria': CRITERIA, 'max_members': MAX_MEMBERS, 'kinds': KIND_CARDS,
                      'people': eligible(GAME_GRADES, exclude=game.author), 'chosen': chosen}
     if request.method == 'POST':
         members = read_members(request, GAME_GRADES, game.author)
@@ -199,19 +253,30 @@ def workshop_edit(request, game_id=None):
                 return render(request, 'workshop_edit.html', ctx(draft))
             game.upd = {k: getattr(draft, k) for k in UPD_FIELDS}
             game.upd_at = timezone.now()
+            fields = ['upd', 'upd_at', 'upd_status']
+            if draft._new_blob:
+                game.upd_blob = draft._new_blob
+                fields.append('upd_blob')
+            elif draft.kind not in wk.BLOB_KINDS and game.upd_blob:
+                game.upd_blob = None
+                fields.append('upd_blob')
             if request.POST.get('submit'):
                 game.upd_status = 'pending'
                 messages.success(request, 'Обновление отправлено на проверку. Пока его проверяют, игроки играют в текущую версию.')
             else:
                 game.upd_status = 'draft'
                 messages.success(request, 'Черновик обновления сохранён.')
-            game.save(update_fields=['upd', 'upd_at', 'upd_status'])
+            game.save(update_fields=fields)
             game.members.set(members)
             return redirect('workshop_game', game_id=game.id)
         err = _read_form(request, game)
         if err:
             messages.error(request, err)
             return render(request, 'workshop_edit.html', ctx(game))
+        if game._new_blob:
+            game.blob, game.blob_ver = game._new_blob, game.blob_ver + 1
+        elif game.kind not in wk.BLOB_KINDS:
+            game.blob = None
         if request.POST.get('submit'):
             game.status, game.submitted_at = 'pending', timezone.now()
             messages.success(request, 'Игра отправлена на проверку. Когда учитель её проверит, придёт уведомление.')
@@ -245,8 +310,11 @@ def workshop_game(request, game_id):
                 rows[sid] = {'st': Student.objects.filter(id=sid).first(), 'played': None, 'stars': None, 'liked': at}
         audience = [r for r in rows.values() if r['st'] is not None]
     show_new = (can_review or is_author) and game.status == 'published' and game.upd and request.GET.get('v') == 'new'
+    src = game.upd if show_new else {}
+    view_kind, view_url = src.get('kind', game.kind), src.get('url', game.url)
     return render(request, 'workshop_game.html', {
         'game': game, 'st': st, 'play': play, 'liked': liked, 'is_author': is_author,
+        'view_kind': view_kind, 'view_url': view_url,
         'is_admin': can_review, 'criteria': CRITERIA, 'quick_comments': QUICK_COMMENTS, 'checks': set((game.checks or '').split(',')),
         'min_seconds': MIN_PLAY_SECONDS, 'per_player': PLAYER_COINS, 'audience': audience,
         'show_new': show_new, 'upd_pending': game.status == 'published' and game.upd_status == 'pending'})
@@ -255,14 +323,16 @@ def workshop_game(request, game_id):
 @login_required
 @xframe_options_sameorigin
 def workshop_frame(request, game_id):
-    game = get_object_or_404(WorkshopGame, id=game_id)
+    game = get_object_or_404(WorkshopGame.objects.defer('blob', 'upd_blob'), id=game_id)
     if not _can_view(request, game):
         raise Http404
-    html = game.html
+    html, kind, new = game.html, game.kind, False
     if request.GET.get('v') == 'new' and game.upd and game.status == 'published':
-        st = _student(request)
-        if _can_review(request.user, game) or (st is not None and st.id == game.author_id):
-            html = game.upd.get('html', html)
+        if _can_review(request.user, game) or _is_team(request, game):
+            html, kind, new = game.upd.get('html', html), game.upd.get('kind', kind), True
+    special = wk.frame_response(request, game, kind, html, new)
+    if special is not None:
+        return special
     resp = HttpResponse(html, content_type='text/html; charset=utf-8')
     resp['Content-Security-Policy'] = FRAME_CSP
     resp['Cache-Control'] = 'no-store'
@@ -357,6 +427,10 @@ def workshop_decide(request, game_id):
             for k in UPD_FIELDS:
                 if k in (game.upd or {}):
                     setattr(game, k, game.upd[k])
+            if game.upd_blob:
+                game.blob, game.blob_ver, game.upd_blob = game.upd_blob, game.blob_ver + 1, None
+            elif game.kind not in wk.BLOB_KINDS:
+                game.blob = None
             game.version += 1
             game.upd, game.upd_status, game.upd_comment = None, '', comment
             game.save()
