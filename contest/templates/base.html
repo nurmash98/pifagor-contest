@@ -299,7 +299,7 @@
         });
     })();
     </script>
-    {% if holiday %}
+    {% if holiday == 'republic' %}{# полоса «16 декабря» убрана по просьбе учителя; челлендж kz35 остаётся #}
     <div class="kz-holiday">
         <div class="container d-flex align-items-center justify-content-center gap-3 py-2">
             {% include "holiday_flag.html" with uid="banner" h=30 %}
