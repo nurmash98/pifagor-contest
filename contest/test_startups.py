@@ -77,3 +77,25 @@ class StartupTests(TestCase):
 
     def test_news_posted(self):
         self.assertTrue(NewsPost.objects.filter(title__contains='17 января').exists() or not User.objects.filter(is_superuser=True).exists())
+
+
+class StartupVoteTests(StartupTests):
+    def test_students_rate_team_cannot(self):
+        self._new()
+        sp = Startup.objects.get()
+        sp.status = 'published'; sp.save()
+        url = reverse('startup_rate', args=[sp.id])
+        self.client.force_login(self.x.user)
+        r = self.client.post(url, {'stars': 4}).json()
+        self.assertEqual((r['ok'], r['avg'], r['votes']), (True, 4.0, 1))
+        self.client.post(url, {'stars': 5})                                  # можно изменить
+        self.client.force_login(self.y.user)
+        self.assertEqual(self.client.post(url, {'stars': 2}).json()['avg'], 3.5)
+        self.assertFalse(self.client.post(url, {'stars': 9}).json()['ok'])
+        self.client.force_login(self.m.user)                                  # участник команды
+        self.assertFalse(self.client.post(url, {'stars': 5}).json()['ok'])
+        self.client.force_login(self.x.user)
+        self.assertContains(self.client.get(reverse('startup_detail', args=[sp.id])), 'Твоя оценка')
+        self.assertContains(self.client.get(reverse('startups') + '?sort=top'), '3.5')
+        self.client.force_login(self.t)
+        self.assertContains(self.client.get(reverse('startup_detail', args=[sp.id])), 'Кто оценил (2)')

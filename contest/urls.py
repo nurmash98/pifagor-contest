@@ -204,6 +204,7 @@ urlpatterns = [
     path('startups/<int:sid>/edit/', startup_views.startup_edit, name='startup_edit'),
     path('startups/<int:sid>/pdf/', startup_views.startup_pdf, name='startup_pdf'),
     path('startups/<int:sid>/decide/', startup_views.startup_decide, name='startup_decide'),
+    path('startups/<int:sid>/rate/', startup_views.startup_rate, name='startup_rate'),
     path('workshop/', workshop_views.workshop_list, name='workshop'),
     path('workshop/f/<str:token>/<path:path>', xframe_options_sameorigin(workshop_kinds.asset), name='workshop_asset'),
     path('workshop/new/', workshop_views.workshop_edit, name='workshop_new'),

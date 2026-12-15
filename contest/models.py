@@ -1396,6 +1396,17 @@ class WorkshopPlay(models.Model):
 
 
 
+class StartupVote(models.Model):
+    """Оценка стартапа учеником (1–5 звёзд), одна на ученика; команда свой стартап не оценивает."""
+    startup = models.ForeignKey(Startup, on_delete=models.CASCADE, related_name='votes')
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='startup_votes')
+    stars = models.PositiveSmallIntegerField()
+    at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['startup', 'student'], name='unique_startup_vote')]
+
+
 class LootCase(models.Model):
     """Кейс-награда за челлендж: один на ученика; при открытии выпадает случайный приз (contest/cases.py)."""
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='cases')

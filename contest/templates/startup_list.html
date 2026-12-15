@@ -43,8 +43,12 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <h5 class="fw-bold mb-0 me-2">Стартапы учеников</h5>
         <div class="btn-group btn-group-sm flex-wrap">
-            <a href="?" class="btn btn-outline-primary {% if not stage %}active{% endif %}">Все</a>
-            {% for k, v in stages %}<a href="?stage={{ k }}" class="btn btn-outline-primary {% if stage == k %}active{% endif %}">{{ v }}</a>{% endfor %}
+            <a href="?sort={{ sort }}" class="btn btn-outline-primary {% if not stage %}active{% endif %}">Все</a>
+            {% for k, v in stages %}<a href="?stage={{ k }}&sort={{ sort }}" class="btn btn-outline-primary {% if stage == k %}active{% endif %}">{{ v }}</a>{% endfor %}
+        </div>
+        <div class="btn-group btn-group-sm ms-auto">
+            <a href="?stage={{ stage }}&sort=new" class="btn btn-outline-secondary {% if sort != 'top' %}active{% endif %}">Новые</a>
+            <a href="?stage={{ stage }}&sort=top" class="btn btn-outline-secondary {% if sort == 'top' %}active{% endif %}">⭐ Лучшие</a>
         </div>
     </div>
     <div class="row g-3">
@@ -54,6 +58,7 @@
                 <div><span class="sp-stage sp-stage-{{ s.stage }}">{{ s.get_stage_display }}</span></div>
                 <div class="ws-title mt-2">{{ s.title }}</div>
                 <div class="small text-muted mb-2">{{ s.description|truncatechars:140 }}</div>
+                <div class="small mb-1">{% if s.n_votes %}⭐ <b>{{ s.rating|floatformat:1 }}</b> <span class="text-muted">({{ s.n_votes }})</span>{% else %}<span class="text-muted">нет оценок</span>{% endif %}</div>
                 <div class="sp-team mt-auto">👥 {{ s.author.full_name }}{% for m in s.members.all %}, {{ m.full_name }}{% endfor %}</div>
             </a>
         </div>
