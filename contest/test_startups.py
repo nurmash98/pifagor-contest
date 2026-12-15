@@ -76,4 +76,4 @@ class StartupTests(TestCase):
         self.assertEqual(self.client.get(reverse('workshop_edit', args=[g.id])).status_code, 200)
 
     def test_news_posted(self):
-        self.assertTrue(NewsPost.objects.filter(title__contains='15 января').exists() or not User.objects.filter(is_superuser=True).exists())
+        self.assertTrue(NewsPost.objects.filter(title__contains='17 января').exists() or not User.objects.filter(is_superuser=True).exists())
