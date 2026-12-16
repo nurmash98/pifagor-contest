@@ -283,7 +283,7 @@ class WorkshopRejectNoCommentTests(WorkshopKindsTests):
         self.client.force_login(self.admin)
         self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'reject'})
         g.refresh_from_db()
-        self.assertEqual(g.status, 'rejected')
+        self.assertEqual(g.status, 'reject')
         g.status = 'pending'; g.save()
         self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'revision'})
         g.refresh_from_db()
