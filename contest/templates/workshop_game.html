@@ -81,7 +81,7 @@
                 {% csrf_token %}
                 <h6 class="fw-bold">Проверка (учитель)</h6>
                 {% include 'quick_comments.html' %}
-                <textarea name="comment" id="qc-target" class="form-control rounded-3 mt-2" rows="3" placeholder="Комментарий ученику (обязателен для доработки/отказа)">{{ game.review_comment }}</textarea>
+                <textarea name="comment" id="qc-target" class="form-control rounded-3 mt-2" rows="3" placeholder="Комментарий ученику (обязателен для доработки, при отказе — по желанию)">{{ game.review_comment }}</textarea>
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     {% if game.status != 'published' or upd_pending %}<button class="btn btn-success btn-sm rounded-pill px-3" name="action" value="publish">✅ Опубликовать{% if upd_pending %} обновление{% endif %}</button>{% endif %}
                     {% if game.status == 'pending' or upd_pending %}<button class="btn btn-warning btn-sm rounded-pill px-3" name="action" value="revision">🛠 На доработку</button>

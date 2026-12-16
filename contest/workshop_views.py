@@ -438,13 +438,19 @@ def workshop_decide(request, game_id):
                     f'🎮 «{game.title}» ойынының жаңартуы жарияланды!' + (f' Пікір: {comment}' if comment else ''))
             messages.success(request, f'Обновление опубликовано: «{game.title}».')
         else:
-            if not comment:
+            if not comment and action == 'revision':
                 messages.error(request, 'Напишите комментарий — что исправить в обновлении.')
                 return redirect('workshop_game', game_id=game.id)
             game.upd_status, game.upd_comment = action, comment
             game.save(update_fields=['upd_status', 'upd_comment', 'checks', 'review_comment', 'reviewed_by'])
-            _notify(st, f'🛠 Обновление игры «{game.title}» нужно доработать: {comment} (текущая версия остаётся у игроков)',
-                    f'🛠 «{game.title}» ойынының жаңартуын түзету керек: {comment} (қазіргі нұсқасы ойыншыларда қалады)')
+            if action == 'revision':
+                _notify(st, f'🛠 Обновление игры «{game.title}» нужно доработать: {comment} (текущая версия остаётся у игроков)',
+                        f'🛠 «{game.title}» ойынының жаңартуын түзету керек: {comment} (қазіргі нұсқасы ойыншыларда қалады)')
+            else:
+                _notify(st, f'Обновление игры «{game.title}» не принято.' + (f' Комментарий: {comment}' if comment else '')
+                        + ' Текущая версия остаётся у игроков.',
+                        f'«{game.title}» ойынының жаңартуы қабылданбады.' + (f' Пікір: {comment}' if comment else '')
+                        + ' Қазіргі нұсқасы ойыншыларда қалады.')
             messages.success(request, 'Решение отправлено ученику. Текущая версия игры осталась опубликованной.')
         return redirect('workshop_review')
     if action == 'publish':
@@ -463,15 +469,16 @@ def workshop_decide(request, game_id):
                 + (f' Пікір: {comment}' if comment else ''))
         messages.success(request, f'Опубликовано: «{game.title}».')
     elif action in ('revision', 'reject'):
-        if not comment:
-            messages.error(request, 'Напишите комментарий — что исправить или почему отклонено.')
+        if not comment and action == 'revision':                # отклонить можно без комментария
+            messages.error(request, 'Напишите комментарий — что нужно исправить.')
             return redirect('workshop_game', game_id=game.id)
         game.status = action
         game.save()
         if action == 'revision':
             _notify(st, f'🛠 Игру «{game.title}» нужно доработать: {comment}', f'🛠 «{game.title}» ойынын түзету керек: {comment}')
         else:
-            _notify(st, f'Игра «{game.title}» не принята: {comment}', f'«{game.title}» ойыны қабылданбады: {comment}')
+            _notify(st, f'Игра «{game.title}» не принята.' + (f' Комментарий: {comment}' if comment else ''),
+                    f'«{game.title}» ойыны қабылданбады.' + (f' Пікір: {comment}' if comment else ''))
         messages.success(request, 'Решение отправлено ученику.')
     elif action == 'unpublish':
         game.status = 'revision'

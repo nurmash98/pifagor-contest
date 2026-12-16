@@ -275,3 +275,16 @@ class WorkshopKindsTests(TestCase):
         self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'publish'})
         g.refresh_from_db()
         self.assertEqual((bytes(g.blob), g.blob_name, g.upd_blob), (new, 'b.sb3', None))
+
+
+class WorkshopRejectNoCommentTests(WorkshopKindsTests):
+    def test_reject_without_comment(self):
+        g = self._post('python', html='print(1)')
+        self.client.force_login(self.admin)
+        self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'reject'})
+        g.refresh_from_db()
+        self.assertEqual(g.status, 'rejected')
+        g.status = 'pending'; g.save()
+        self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'revision'})
+        g.refresh_from_db()
+        self.assertEqual(g.status, 'pending')                    # доработка без комментария — нельзя
