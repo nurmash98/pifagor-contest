@@ -133,31 +133,16 @@ class WorkshopUpdateLikeTests(WorkshopTests):
         g.refresh_from_db()
         return g
 
-    def test_update_keeps_current_version_until_approved(self):
+    def test_published_update_goes_live_without_review(self):
         g = self._published()
         self.client.force_login(self.ua)
         new = GAME.replace('Игра', 'Игра v2')
         self.client.post(reverse('workshop_edit', args=[g.id]), {'title': 'Циклы 2', 'description': 'Учит for', 'subject': 'Информатика',
                                                               'html': new, 'submit': '1'})
         g.refresh_from_db()
-        self.assertEqual((g.status, g.upd_status, g.title), ('published', 'pending', 'Циклы'))
-        self.client.force_login(self.up)                 # игроки видят старую версию
-        self.assertContains(self.client.get(reverse('workshop')), 'Циклы')
-        self.assertNotIn('v2', self.client.get(reverse('workshop_frame', args=[g.id]) + '?v=new').content.decode())
-        self.client.force_login(self.admin)              # проверяющий видит новую
-        self.assertIn('v2', self.client.get(reverse('workshop_frame', args=[g.id]) + '?v=new').content.decode())
-        self.assertContains(self.client.get(reverse('workshop_review')), 'обновление')
-        self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'revision', 'comment': 'Добавь уровни'})
-        g.refresh_from_db()
-        self.assertEqual((g.status, g.upd_status), ('published', 'revision'))
-        self.client.force_login(self.ua)
-        self.client.post(reverse('workshop_edit', args=[g.id]), {'title': 'Циклы 2', 'description': 'Учит for', 'subject': 'Информатика',
-                                                              'html': new, 'submit': '1'})
-        self.client.force_login(self.admin)
-        self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'publish'})
-        g.refresh_from_db()
         self.assertEqual((g.status, g.upd_status, g.title, g.version), ('published', '', 'Циклы 2', 2))
-        self.assertIn('v2', g.html)
+        self.client.force_login(self.up)                 # игроки сразу видят новую версию
+        self.assertIn('v2', self.client.get(reverse('workshop_frame', args=[g.id])).content.decode())
         self.assertEqual(CoinTransaction.objects.filter(student=self.author, key__startswith='ws:pub:').count(), 1)
 
     def test_likes_and_teacher_sees_audience(self):
@@ -259,7 +244,7 @@ class WorkshopKindsTests(TestCase):
         g = self._post('link', url='example.org/game')
         self.assertContains(self.client.get(reverse('workshop_game', args=[g.id])), 'https://example.org/game')
 
-    def test_published_update_replaces_file_after_review(self):
+    def test_published_update_replaces_file_at_once(self):
         from django.core.files.uploadedfile import SimpleUploadedFile
         g = self._post('scratch', game_file=('a.sb3', self._zip({'project.json': '{"v": 1}'})))
         self.client.force_login(self.admin)
@@ -269,12 +254,7 @@ class WorkshopKindsTests(TestCase):
         self.client.post(reverse('workshop_edit', args=[g.id]), {'title': g.title, 'description': 'Учит', 'subject': 'Информатика',
                          'kind': 'scratch', 'game_file': SimpleUploadedFile('b.sb3', new), 'submit': '1'})
         g.refresh_from_db()
-        self.assertEqual((g.upd_status, bytes(g.upd_blob)), ('pending', new))
-        self.assertNotEqual(bytes(g.blob), new)                 # игроки пока играют в старую версию
-        self.client.force_login(self.admin)
-        self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'publish'})
-        g.refresh_from_db()
-        self.assertEqual((bytes(g.blob), g.blob_name, g.upd_blob), (new, 'b.sb3', None))
+        self.assertEqual((g.status, bytes(g.blob), g.blob_name, g.upd_blob), ('published', new, 'b.sb3', None))
 
 
 class WorkshopRejectNoCommentTests(WorkshopKindsTests):

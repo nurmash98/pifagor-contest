@@ -10,7 +10,7 @@
     <div class="alert alert-warning rounded-4"><b>Комментарий проверяющего:</b> {{ game.review_comment }}</div>
     {% endif %}
     {% if game.status == 'published' %}
-    <div class="alert alert-info rounded-4">Игра опубликована. Изменения уйдут на проверку как <b>обновление</b> — пока учитель его не примет, игроки играют в текущую версию.</div>
+    <div class="alert alert-info rounded-4">Игра опубликована. После сохранения обновление сразу появится у игроков.</div>
     {% if game.upd_status == 'revision' or game.upd_status == 'rejected' %}<div class="alert alert-warning rounded-4"><b>Комментарий к обновлению:</b> {{ game.upd_comment }}</div>{% endif %}
     {% endif %}
 
@@ -71,8 +71,12 @@
         </div>
         <div class="d-flex flex-wrap gap-2 mt-3">
             <button type="button" class="btn btn-outline-secondary rounded-pill px-3 k-box" data-k="html" id="ws-preview-btn">▶ Проверить у себя</button>
+            {% if game.status == 'published' %}
+            <button class="btn btn-pifagor-green rounded-pill px-4 fw-bold" name="submit" value="1">🚀 Опубликовать обновление</button>
+            {% else %}
             <button class="btn btn-outline-primary rounded-pill px-3" name="save" value="1">💾 Сохранить черновик</button>
-            <button class="btn btn-pifagor-green rounded-pill px-4 fw-bold" name="submit" value="1">📨 {% if game.status == 'published' %}Отправить обновление{% else %}Отправить на проверку{% endif %}</button>
+            <button class="btn btn-pifagor-green rounded-pill px-4 fw-bold" name="submit" value="1">📨 Отправить на проверку</button>
+            {% endif %}
         </div>
         <div id="ws-preview" class="ws-frame-wrap mt-3" style="display:none">
             <iframe class="ws-frame" sandbox="allow-scripts" title="Предпросмотр"></iframe>

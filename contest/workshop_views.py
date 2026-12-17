@@ -245,29 +245,20 @@ def workshop_edit(request, game_id=None):
         members = read_members(request, GAME_GRADES, game.author)
         chosen = {m.id for m in members}
         if game.status == 'published':
-            # обновление: игроки играют в текущую версию, новая ждёт проверки
-            draft = _view_of(game)
-            err = _read_form(request, draft)
+            # обновление опубликованной игры — сразу видно игрокам, без проверки
+            err = _read_form(request, game)
             if err:
                 messages.error(request, err)
-                return render(request, 'workshop_edit.html', ctx(draft))
-            game.upd = {k: getattr(draft, k) for k in UPD_FIELDS}
-            game.upd_at = timezone.now()
-            fields = ['upd', 'upd_at', 'upd_status']
-            if draft._new_blob:
-                game.upd_blob = draft._new_blob
-                fields.append('upd_blob')
-            elif draft.kind not in wk.BLOB_KINDS and game.upd_blob:
-                game.upd_blob = None
-                fields.append('upd_blob')
-            if request.POST.get('submit'):
-                game.upd_status = 'pending'
-                messages.success(request, 'Обновление отправлено на проверку. Пока его проверяют, игроки играют в текущую версию.')
-            else:
-                game.upd_status = 'draft'
-                messages.success(request, 'Черновик обновления сохранён.')
-            game.save(update_fields=fields)
+                return render(request, 'workshop_edit.html', ctx(game))
+            if game._new_blob:
+                game.blob, game.blob_ver = game._new_blob, game.blob_ver + 1
+            elif game.kind not in wk.BLOB_KINDS:
+                game.blob = None
+            game.version += 1
+            game.upd, game.upd_blob, game.upd_status, game.upd_comment = None, None, '', ''
+            game.save()
             game.members.set(members)
+            messages.success(request, 'Обновление опубликовано — игроки уже видят новую версию.')
             return redirect('workshop_game', game_id=game.id)
         err = _read_form(request, game)
         if err:
