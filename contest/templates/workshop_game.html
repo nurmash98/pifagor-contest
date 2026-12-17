@@ -29,7 +29,11 @@
         <a class="btn btn-sm {% if show_new %}btn-dark{% else %}btn-outline-dark{% endif %} rounded-pill" href="?v=new">Новая версия</a>
     </div>
     {% endif %}
-    {% if is_author and game.status == 'pending' %}<div class="alert alert-info rounded-4">Игра на проверке. Когда учитель её посмотрит, придёт уведомление.</div>{% endif %}
+    {% if is_author and game.status == 'pending' %}<div class="alert alert-info rounded-4 d-flex flex-wrap align-items-center gap-2">
+        <span>Игра на проверке. Когда учитель её посмотрит, придёт уведомление.</span>
+        <form method="post" action="{% url 'workshop_withdraw' game.id %}" class="ms-auto" onsubmit="return confirm('Отменить проверку? Игра вернётся в черновик — потом её можно снова отправить.')">{% csrf_token %}
+            <button class="btn btn-sm btn-outline-secondary rounded-pill px-3">↩ Отменить проверку</button></form>
+    </div>{% endif %}
 
     {% if view_kind == 'link' %}
     <div class="ws-box text-center py-5 mb-3">

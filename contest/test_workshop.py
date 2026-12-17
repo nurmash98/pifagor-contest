@@ -268,3 +268,18 @@ class WorkshopRejectNoCommentTests(WorkshopKindsTests):
         self.client.post(reverse('workshop_decide', args=[g.id]), {'action': 'revision'})
         g.refresh_from_db()
         self.assertEqual(g.status, 'pending')                    # доработка без комментария — нельзя
+
+
+class WorkshopWithdrawTests(WorkshopKindsTests):
+    def test_student_cancels_review(self):
+        g = self._post('python', html='print(1)')
+        self.assertEqual(g.status, 'pending')
+        self.assertContains(self.client.get(reverse('workshop_game', args=[g.id])), 'Отменить проверку')
+        self.client.post(reverse('workshop_withdraw', args=[g.id]))
+        g.refresh_from_db()
+        self.assertEqual(g.status, 'draft')
+        other = User.objects.create_user('o6', password='p')
+        Student.objects.create(user=other, full_name='Чужой', school_class='6A')
+        g.status = 'pending'; g.save()
+        self.client.force_login(other)
+        self.assertEqual(self.client.post(reverse('workshop_withdraw', args=[g.id])).status_code, 404)

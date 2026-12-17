@@ -227,3 +227,16 @@ def startup_rate(request, sid):
     StartupVote.objects.update_or_create(startup=sp, student=st, defaults={'stars': stars})
     agg = sp.votes.aggregate(a=Avg('stars'), n=Count('id'))
     return JsonResponse({'ok': True, 'stars': stars, 'avg': round(agg['a'] or 0, 1), 'votes': agg['n']})
+
+
+@login_required
+@require_POST
+def startup_withdraw(request, sid):
+    """Команда отзывает стартап с проверки — он снова становится черновиком."""
+    sp = get_object_or_404(Startup.objects.defer('pdf'), id=sid, status='pending')
+    if not _is_team(request, sp):
+        raise Http404
+    sp.status = 'draft'
+    sp.save(update_fields=['status'])
+    messages.success(request, 'Проверка отменена — стартап снова в черновиках.')
+    return redirect('startup_edit', sid=sp.id)

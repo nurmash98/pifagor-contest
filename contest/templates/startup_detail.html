@@ -38,6 +38,10 @@
             </div>
             {% if is_team %}<a href="{% url 'startup_edit' sp.id %}" class="btn btn-outline-primary rounded-pill px-3">✏️ Изменить</a>{% endif %}
         </div>
+        {% if is_team and sp.status == 'pending' %}<div class="alert alert-info rounded-4 mt-3 mb-0 d-flex flex-wrap align-items-center gap-2">
+            <span>Стартап на проверке у учителя.</span>
+            <form method="post" action="{% url 'startup_withdraw' sp.id %}" class="ms-auto" onsubmit="return confirm('Отменить проверку? Стартап вернётся в черновик.')">{% csrf_token %}
+                <button class="btn btn-sm btn-outline-secondary rounded-pill px-3">↩ Отменить проверку</button></form></div>{% endif %}
         {% if is_team and sp.review_comment and sp.status != 'published' %}<div class="alert alert-warning rounded-4 mt-3 mb-0"><b>Комментарий учителя:</b> {{ sp.review_comment }}</div>{% endif %}
         <div class="mt-3" style="white-space:pre-line">{{ sp.description }}</div>
         <div class="d-flex flex-wrap gap-2 mt-3">

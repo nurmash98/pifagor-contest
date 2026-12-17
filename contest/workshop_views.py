@@ -478,3 +478,16 @@ def workshop_decide(request, game_id):
                 f'«{game.title}» ойыны жариялаудан алынды: {comment or "түзету керек"}')
         messages.success(request, 'Игра снята с публикации.')
     return redirect('workshop_review')
+
+
+@login_required
+@require_POST
+def workshop_withdraw(request, game_id):
+    """Ученик (команда) отзывает игру с проверки — она снова становится черновиком."""
+    game = get_object_or_404(WorkshopGame.objects.defer('blob', 'upd_blob'), id=game_id, status='pending')
+    if not _is_team(request, game):
+        raise Http404
+    game.status = 'draft'
+    game.save(update_fields=['status'])
+    messages.success(request, 'Проверка отменена — игра снова в черновиках. Исправьте и отправьте ещё раз, когда будет готово.')
+    return redirect('workshop_edit', game_id=game.id)
