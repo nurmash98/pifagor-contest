@@ -83,7 +83,7 @@ def analyse(exam, days=7, tag_ids=None, now=None, with_grades=True):
     out = []
     for s in students:
         p = per[s.id]
-        on_topic_ok = p['topic'] >= READY_ON_TOPIC or len(p['topic_solved']) >= 2 if topic_tasks else p['win'] >= 5
+        on_topic_ok = p['topic'] >= min(READY_ON_TOPIC, days + 1) or len(p['topic_solved']) >= 2 if topic_tasks else p['win'] >= 5
         if p['win'] and on_topic_ok and len(p['days']) >= min(READY_DAYS, days):   # окно 1 день — хватит одного
             state = 'ready'
         elif p['win']:
