@@ -60,3 +60,15 @@ class ExamPrepTests(TestCase):
         r = self.client.get(reverse('exam_prep_detail', args=[self.exam.id]))
         self.assertContains(r, 'Оценка')
         self.assertContains(self.client.get(reverse('exam_prep_list')), 'прошёл')
+
+    def test_short_windows(self):
+        from .exam_prep import analyse
+        self.exam.start_at = timezone.now() - timedelta(hours=12)
+        self.exam.save()
+        a = analyse(self.exam, 1)
+        states = {r['student'].full_name: r['state'] for r in a['rows']}
+        self.assertEqual(states['Айгуль'], 'ready')        # 2 отправки по теме за 1 день
+        self.assertEqual(states['Бекзат'], 'none')
+        self.client.force_login(self.tu)
+        r = self.client.get(reverse('exam_prep_detail', args=[self.exam.id]) + '?days=2')
+        self.assertContains(r, '2 дн.')

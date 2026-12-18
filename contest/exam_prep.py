@@ -15,7 +15,7 @@ from django.utils import timezone
 from .exam_views import _can_manage, _teacher_classes, _teacher
 from .models import Attempt, Exam, Student, Tag, Task
 
-WINDOWS = (3, 7, 14)
+WINDOWS = (1, 2, 3, 7, 14)
 # Банк СОР/СОЧ скрыт от учеников — готовятся они по обычным задачам этой темы
 BANK_TOPICS = {'СОР/СОЧ: цикл FOR': 'for'}
 READY_ON_TOPIC, READY_DAYS = 3, 2
@@ -84,7 +84,7 @@ def analyse(exam, days=7, tag_ids=None, now=None, with_grades=True):
     for s in students:
         p = per[s.id]
         on_topic_ok = p['topic'] >= READY_ON_TOPIC or len(p['topic_solved']) >= 2 if topic_tasks else p['win'] >= 5
-        if p['win'] and on_topic_ok and len(p['days']) >= READY_DAYS:
+        if p['win'] and on_topic_ok and len(p['days']) >= min(READY_DAYS, days):   # окно 1 день — хватит одного
             state = 'ready'
         elif p['win']:
             state = 'some'
