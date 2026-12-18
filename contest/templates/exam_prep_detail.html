@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Подготовка: {{ a.exam.title }}{% endblock %}
+{% block content %}
+{% include 'exam_prep_style.html' %}
+<div class="container py-3" style="max-width:1100px">
+    <a href="{% url 'exam_prep_list' %}" class="small text-decoration-none">← Подготовка к СОР/СОЧ</a>
+    <h3 class="fw-bold mt-2 mb-1">📈 {{ a.exam.title }} · {{ a.exam.school_class }}</h3>
+    <div class="text-muted small mb-3">Работа: {{ a.exam.start_at|date:"d.m.Y H:i" }} · смотрим {{ a.days }} дн. перед ней
+        ({{ a.w_from|date:"d.m" }} – {{ a.exam.start_at|date:"d.m" }}){% if not a.started %} · данные на сейчас{% endif %}</div>
+
+    <form method="get" class="ep-box d-flex flex-wrap gap-3 align-items-end">
+        <div><label class="small fw-semibold d-block">Окно</label>
+            <div class="btn-group btn-group-sm">{% for w in windows %}<button name="days" value="{{ w }}" class="btn btn-outline-primary {% if w == a.days %}active{% endif %}">{{ w }} дн.</button>{% endfor %}</div></div>
+        <div class="flex-grow-1"><label class="small fw-semibold d-block">Темы СОР/СОЧ {% if not custom_tags %}<span class="text-muted fw-normal">(взяты из заданий)</span>{% endif %}</label>
+            <select name="tag" multiple class="form-select form-select-sm" size="3">{% for t in all_tags %}<option value="{{ t.id }}" {% if t.id in tag_ids %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+        <button class="btn btn-sm btn-primary rounded-pill px-3" name="days" value="{{ a.days }}">Показать</button>
+    </form>
+
+    <div class="row g-3 mb-1">
+        <div class="col-6 col-md-3"><div class="ep-box text-center"><div class="ep-stat text-success">{{ a.ready }}</div><div class="small">🟢 готовятся</div></div></div>
+        <div class="col-6 col-md-3"><div class="ep-box text-center"><div class="ep-stat text-warning">{{ a.some }}</div><div class="small">🟡 немного</div></div></div>
+        <div class="col-6 col-md-3"><div class="ep-box text-center"><div class="ep-stat text-danger">{{ a.none }}</div><div class="small">🔴 не готовятся</div></div></div>
+        <div class="col-6 col-md-3"><div class="ep-box text-center"><div class="ep-stat">{% if a.change is None %}—{% elif a.change >= 0 %}+{{ a.change }}%{% else %}{{ a.change }}%{% endif %}</div>
+            <div class="small">активность к обычной<br><span class="text-muted">{{ a.win_total }} отправок против {{ a.base_total }}</span></div></div></div>
+    </div>
+
+    {% if a.started and a.grade_ready is not None or a.started and a.grade_none is not None %}
+    <div class="ep-box"><b>Средняя оценка за работу:</b>
+        🟢 готовились — <b>{{ a.grade_ready|default_if_none:"—" }}</b> ·
+        🟡 немного — <b>{{ a.grade_some|default_if_none:"—" }}</b> ·
+        🔴 не готовились — <b>{{ a.grade_none|default_if_none:"—" }}</b></div>
+    {% endif %}
+
+    <div class="ep-box">
+        <h6 class="fw-bold">Отправки по дням (весь класс)</h6>
+        <div class="ep-chart">
+            {% for d in a.chart %}<div class="ep-col {% if d.future %}fut{% endif %}" title="{{ d.n }} отправок, {{ d.people }} учеников">
+                <b style="color:inherit">{{ d.n }}</b><i style="height:{{ d.pct }}%"></i>{{ d.day|date:"d.m" }}<span>{{ d.people }} уч.</span></div>{% endfor %}
+        </div>
+    </div>
+
+    <div class="ep-box">
+        <h6 class="fw-bold">Ученики</h6>
+        <div class="small text-muted mb-2">Темы: {% for t in a.tags %}<span class="badge text-bg-light border">{{ t.name }}</span> {% empty %}не найдены — считаем все задачи{% endfor %}</div>
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr class="small text-muted"><th>Ученик</th><th>Статус</th><th class="text-center">Отправок</th><th class="text-center">По теме</th>
+                <th class="text-center">Решено</th><th class="text-center">Дней</th><th class="text-center">Обычно</th><th>Последняя</th>{% if a.started %}<th class="text-center">Оценка</th>{% endif %}</tr></thead>
+            <tbody>
+            {% for r in a.rows %}
+            <tr>
+                <td>{{ r.student.full_name }}</td>
+                <td><span class="ep-st ep-st-{{ r.state }}">{% if r.state == 'ready' %}готовится{% elif r.state == 'some' %}немного{% else %}не готовится{% endif %}</span></td>
+                <td class="text-center">{{ r.win }} {% if r.trend == 'up' %}<span class="text-success">↑</span>{% elif r.trend == 'down' %}<span class="text-danger">↓</span>{% endif %}</td>
+                <td class="text-center">{{ r.topic }}</td>
+                <td class="text-center">{{ r.solved }}{% if r.topic_solved %} <span class="text-muted small">({{ r.topic_solved }} по теме)</span>{% endif %}</td>
+                <td class="text-center">{{ r.days }}</td>
+                <td class="text-center text-muted">{{ r.base }}</td>
+                <td class="small text-muted">{{ r.last|date:"d.m H:i"|default:"—" }}</td>
+                {% if a.started %}<td class="text-center fw-bold">{{ r.grade|default_if_none:"—" }}</td>{% endif %}
+            </tr>
+            {% endfor %}
+            </tbody></table></div>
+        <div class="small text-muted mt-2">«Отправок» — сколько раз ученик отправлял код за {{ a.days }} дн. до работы; «Обычно» — за такие же {{ a.days }} дн. до этого.
+            ↑ / ↓ — активнее или меньше обычного. «Решено» — задачи на 10 баллов.</div>
+    </div>
+</div>
+{% endblock %}

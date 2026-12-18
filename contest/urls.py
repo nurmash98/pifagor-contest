@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from . import workshop_kinds
 from . import room_views, office_views, views, news_views, aihint_views, workshop_views, teacher_profile_views, startup_views
-from . import exam_views, exam_report, scratch_views
+from . import exam_views, exam_report, exam_prep, scratch_views
 from . import exam_guard
 from . import moderation_views
 from . import activity
@@ -122,6 +122,8 @@ urlpatterns = [
     # Кабинет преподавателя
     path('analytics/', dashboard.admin_dashboard, name='admin_dashboard'),
     path('analytics/sor-soch/', exam_report.exam_report, name='exam_report'),
+    path('analytics/prep/', exam_prep.exam_prep_list, name='exam_prep_list'),
+    path('analytics/prep/<int:exam_id>/', exam_prep.exam_prep_detail, name='exam_prep_detail'),
     path('teacher/', views.teacher_dashboard, name='teacher_dashboard'),
     path('teacher/errors/', views.error_preview, name='error_preview'),
     path('teacher/errors/<str:kind>/', views.error_preview, name='error_preview_kind'),

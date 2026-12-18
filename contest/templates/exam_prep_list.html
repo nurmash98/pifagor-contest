@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Подготовка к СОР/СОЧ{% endblock %}
+{% block content %}
+{% include 'exam_prep_style.html' %}
+<div class="container py-3" style="max-width:1100px">
+    <h3 class="fw-bold mb-1">📈 Подготовка к СОР/СОЧ</h3>
+    <p class="text-muted small mb-3">Насколько ученики активны за 7 дней перед работой: решают ли задачи, особенно по теме СОР/СОЧ.
+        «Готовится» — решал задачи по теме минимум в 2 разных дня. Нажмите на работу — там список учеников и выбор окна 3 / 7 / 14 дней.</p>
+    <div class="row g-3">
+        {% for c in cards %}
+        <div class="col-md-6">
+            <a href="{% url 'exam_prep_detail' c.exam.id %}" class="ep-card {% if c.upcoming %}ep-soon{% endif %}">
+                <div class="d-flex justify-content-between gap-2">
+                    <div><div class="fw-bold">{{ c.exam.title }} · {{ c.exam.school_class }}</div>
+                        <div class="small text-muted">{{ c.exam.start_at|date:"d.m.Y H:i" }} ·
+                            {% if c.upcoming %}<b class="text-primary">через {{ c.left.days }} дн.</b>{% else %}прошёл{% endif %}</div></div>
+                    <div class="text-end"><div class="ep-big {% if c.a.ready_pct >= 50 %}text-success{% elif c.a.ready_pct >= 25 %}text-warning{% else %}text-danger{% endif %}">{{ c.a.ready_pct }}%</div>
+                        <div class="small text-muted">готовятся</div></div>
+                </div>
+                <div class="ep-bar mt-2"><span class="r" style="width:{{ c.a.ready_pct }}%"></span><span class="s" style="width:{% widthratio c.a.some c.a.total 100 %}%"></span></div>
+                <div class="small mt-1">🟢 {{ c.a.ready }} · 🟡 {{ c.a.some }} · 🔴 {{ c.a.none }} из {{ c.a.total }}
+                    {% if c.a.change is not None %} · активность {% if c.a.change >= 0 %}<span class="text-success">+{{ c.a.change }}%</span>{% else %}<span class="text-danger">{{ c.a.change }}%</span>{% endif %} к обычной{% endif %}</div>
+            </a>
+        </div>
+        {% empty %}
+        <div class="col-12"><div class="alert alert-light rounded-4">Нет СОР/СОЧ в ближайшие 30 дней и за последние 45 дней.</div></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
