@@ -693,6 +693,12 @@ class FailedTestDetailsTests(TestCase):
         r = self.submit('a=int(input());b=int(input());print(a+b)')
         self.assertNotIn('Не прошёл тест', r.content.decode())
 
+    def test_each_test_clickable_with_input(self):
+        html = self.submit('a=int(input());b=int(input());print(a+b if a<5 else 0)').content.decode()
+        self.assertIn('class="at-t" data-i="2"', html)
+        self.assertIn('7\n8', html.replace('\r', ''))          # данные второго теста есть в карточке
+        self.assertEqual(html.count('Ожидалось'), 1)              # ожидаемый ответ — только у первого непройденного
+
 
 class ErrorHintTests(FailedTestDetailsTests):
     def test_hint_ru_and_kk(self):

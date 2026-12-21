@@ -6,21 +6,24 @@
                     <strong>🧪 {% t "Автотесты" %}</strong>
                     <span class="badge {% if sub.autotest_passed == sub.autotest_total %}bg-success{% else %}bg-secondary{% endif %}">{{ sub.autotest_passed }}/{{ sub.autotest_total }}</span>
                 </div>
-                <div class="d-flex flex-wrap gap-1 mb-2">
+                <div class="d-flex flex-wrap gap-1 mb-1 at-badges">
                     {% for r in sub.autotest_results %}
-                        {% if r.ok %}
-                            <span class="badge bg-success">{{ forloop.counter }} ✓</span>
-                        {% elif r.error == 'timeout' %}
-                            <span class="badge bg-dark" title="{% t 'Превышено время выполнения' %}">{{ forloop.counter }} ⏱</span>
-                        {% elif r.error == 'memory' %}
-                            <span class="badge bg-dark" title="{% t 'Превышена память' %}">{{ forloop.counter }} 💾</span>
-                        {% else %}
-                            <span class="badge bg-danger">{{ forloop.counter }} ✗</span>
-                        {% endif %}
+                        <button type="button" class="badge border-0 at-b {% if r.ok %}bg-success{% elif r.error == 'timeout' or r.error == 'memory' %}bg-dark{% else %}bg-danger{% endif %}" data-i="{{ forloop.counter }}"
+                            title="{% if r.error == 'timeout' %}{% t 'Превышено время выполнения' %}{% elif r.error == 'memory' %}{% t 'Превышена память' %}{% else %}{% t 'Нажмите, чтобы увидеть данные теста' %}{% endif %}">{{ forloop.counter }} {% if r.ok %}✓{% elif r.error == 'timeout' %}⏱{% elif r.error == 'memory' %}💾{% else %}✗{% endif %}</button>
                     {% endfor %}
                 </div>
+                <div class="small text-muted mb-2">👆 {% t "Нажмите на тест — покажем, какие данные в нём вводились и что вывела ваша программа." %}</div>
+                <div class="at-one small mb-2 p-2 rounded-3 border bg-white" style="display:none"></div>
+                {% for r in sub.autotest_results %}<template class="at-t" data-i="{{ forloop.counter }}">
+                    <div class="fw-semibold mb-1">{% t "Тест" %} №{{ forloop.counter }} — {% if r.ok %}<span class="text-success">{% t "пройден" %} ✓</span>{% else %}<span class="text-danger">{% t "не пройден" %}</span>{% endif %}</div>
+                    <div class="fw-semibold at-in-l">{% t "Входные данные" %}:</div><pre class="mb-2 small p-2 rounded-2 at-in">{% if r.input %}{{ r.input }}{% else %}{% t "(пусто)" %}{% endif %}</pre>
+                    {% if r.error == 'timeout' %}<div>⏱ {% t "Превышено время выполнения" %}</div>
+                    {% elif r.error == 'memory' %}<div>💾 {% t "Превышена память" %}</div>
+                    {% elif r.error and r.error != 'compile' %}{% error_hint r.error as hint %}{% if hint %}<div class="mt-1 p-2 rounded-3 fw-semibold" style="background:#198754;color:#fff;">💡 {{ hint }}</div>{% else %}<div class="text-danger">{% t "Ошибка выполнения" %}: <code>{{ r.error }}</code></div>{% endif %}
+                    {% else %}<div class="fw-semibold" style="color:{% if r.ok %}#146c43{% else %}#b02a37{% endif %};">{% t "Ваш вывод" %}:</div><pre class="mb-0 small p-2 rounded-2" style="{% if r.ok %}background:#d1f2dc;color:#0a3622;border:1px solid #9fd8b5{% else %}background:#f8d7da;color:#842029;border:1px solid #f1aeb5{% endif %};">{% if r.actual %}{{ r.actual }}{% else %}{% t "(пусто)" %}{% endif %}</pre>{% endif %}
+                </template>{% endfor %}
                 {% if ff %}{% with r=ff %}
-                    <div class="small mb-2 p-2 rounded-3 border bg-white">
+                    <div class="small mb-2 p-2 rounded-3 border bg-white at-first">
                         <div class="fw-semibold mb-1">{% t "Не прошёл тест" %} №{{ r.number }}</div>
                         <div class="fw-semibold at-in-l">{% t "Входные данные" %}:</div><pre class="mb-2 small p-2 rounded-2 at-in">{% if r.input %}{{ r.input }}{% else %}{% t "(пусто)" %}{% endif %}</pre>
                         {% if r.error == 'timeout' %}<div>⏱ {% t "Превышено время выполнения" %}</div>
@@ -31,6 +34,22 @@
                         <div class="fw-semibold" style="color:#146c43;">{% t "Ожидалось" %}:</div><pre class="mb-0 small p-2 rounded-2" style="background:#d1f2dc;color:#0a3622;border:1px solid #9fd8b5;">{% if r.expected %}{{ r.expected }}{% else %}{% t "(пусто)" %}{% endif %}</pre>{% endif %}
                     </div>
                 {% endwith %}{% endif %}
+                <script>
+                (function () {
+                    var box = document.currentScript.closest('.alert');
+                    var one = box.querySelector('.at-one'), first = box.querySelector('.at-first'), cur = null;
+                    box.querySelectorAll('.at-b').forEach(function (b) {
+                        b.addEventListener('click', function () {
+                            box.querySelectorAll('.at-b').forEach(function (x) { x.style.outline = ''; });
+                            if (cur === b.dataset.i) { one.style.display = 'none'; if (first) first.style.display = ''; cur = null; return; }
+                            var t = box.querySelector('template.at-t[data-i="' + b.dataset.i + '"]');
+                            one.innerHTML = ''; one.appendChild(t.content.cloneNode(true)); one.style.display = '';
+                            if (first) first.style.display = 'none';
+                            b.style.outline = '3px solid #0d6efd'; cur = b.dataset.i;
+                        });
+                    });
+                })();
+                </script>
                 <p class="text-muted small mb-0">{% t "За каждый пройденный тест — 2 балла (5 из 5 = 10). Преподаватель может изменить оценку." %}</p>
             </div>
             {% endif %}
