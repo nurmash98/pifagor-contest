@@ -201,6 +201,8 @@ urlpatterns = [
     path('teacher/profile/', teacher_profile_views.teacher_profile, name='teacher_profile'),
     path('teacher/photo/<int:user_id>/', teacher_profile_views.teacher_photo, name='teacher_photo'),
     path('mcp/<str:key>/', mcp_server.mcp_endpoint, name='mcp_endpoint'),
+    path('mcp/<str:key>', mcp_server.mcp_endpoint),
+    path('.well-known/<path:rest>', mcp_server.well_known),
     path('teacher/mcp/', mcp_server.mcp_settings, name='mcp_settings'),
     path('startups/', startup_views.startup_list, name='startups'),
     path('startups/new/', startup_views.startup_edit, name='startup_new'),

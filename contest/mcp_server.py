@@ -323,9 +323,28 @@ def _handle(msg, user):
     return {'jsonrpc': '2.0', 'id': mid, 'error': {'code': -32601, 'message': f'Метод {method} не поддерживается'}}
 
 
+def _log(request, note):
+    """Короткий журнал MCP-запросов (~/pifagor-data/mcp.log) — видно, доходит ли Claude до сайта."""
+    import os
+    path = os.path.join(os.path.expanduser('~'), 'pifagor-data', 'mcp.log')
+    try:
+        if os.path.isdir(os.path.dirname(path)) and (not os.path.exists(path) or os.path.getsize(path) < 2_000_000):
+            with open(path, 'a', encoding='utf-8') as f:
+                f.write('%s %s %s ua=%s accept=%s %s\n' % (
+                    timezone.localtime().strftime('%d.%m %H:%M:%S'), request.method, request.path[:12] + '…',
+                    request.META.get('HTTP_USER_AGENT', '')[:60], request.META.get('HTTP_ACCEPT', '')[:60], note))
+    except OSError:
+        pass
+
+
 @csrf_exempt
 def mcp_endpoint(request, key):
     tok = McpToken.objects.select_related('user').filter(key=key, active=True).first()
+    try:
+        peek = json.loads(request.body or b'{}').get('method', '') if request.method == 'POST' else ''
+    except (ValueError, AttributeError):
+        peek = '?'
+    _log(request, ('ok ' if tok else 'BAD-KEY ') + str(peek))
     if tok is None or not tok.user.is_active or not tok.user.is_staff:
         raise Http404
     if request.method == 'GET':
@@ -372,3 +391,9 @@ def mcp_settings(request):
     if url and url.startswith('http://') and not request.get_host().startswith(('127.', 'localhost')):
         url = 'https://' + url[7:]
     return render(request, 'mcp_settings.html', {'tok': tok, 'url': url, 'tools': _tool_list()})
+
+
+def well_known(request, rest):
+    """Claude сначала ищет OAuth (/.well-known/oauth-…). Отвечаем 404 JSON — значит, вход не нужен."""
+    _log(request, 'well-known ' + rest[:60])
+    return JsonResponse({'error': 'not_found'}, status=404)
