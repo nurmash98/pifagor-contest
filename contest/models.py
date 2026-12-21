@@ -1396,6 +1396,15 @@ class WorkshopPlay(models.Model):
 
 
 
+class McpToken(models.Model):
+    """Секретный адрес MCP-сервера учителя (коннектор Claude): /mcp/<key>/."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='mcp_token')
+    key = models.CharField(max_length=64, unique=True)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used = models.DateTimeField(null=True, blank=True)
+
+
 class StartupVote(models.Model):
     """Оценка стартапа учеником (1–5 звёзд), одна на ученика; команда свой стартап не оценивает."""
     startup = models.ForeignKey(Startup, on_delete=models.CASCADE, related_name='votes')

@@ -1,6 +1,6 @@
 from django.urls import path
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from . import workshop_kinds
+from . import workshop_kinds, mcp_server
 from . import room_views, office_views, views, news_views, aihint_views, workshop_views, teacher_profile_views, startup_views
 from . import exam_views, exam_report, exam_prep, scratch_views
 from . import exam_guard
@@ -200,6 +200,8 @@ urlpatterns = [
     path('news/', news_views.news_list, name='news_list'),
     path('teacher/profile/', teacher_profile_views.teacher_profile, name='teacher_profile'),
     path('teacher/photo/<int:user_id>/', teacher_profile_views.teacher_photo, name='teacher_photo'),
+    path('mcp/<str:key>/', mcp_server.mcp_endpoint, name='mcp_endpoint'),
+    path('teacher/mcp/', mcp_server.mcp_settings, name='mcp_settings'),
     path('startups/', startup_views.startup_list, name='startups'),
     path('startups/new/', startup_views.startup_edit, name='startup_new'),
     path('startups/<int:sid>/', startup_views.startup_detail, name='startup_detail'),

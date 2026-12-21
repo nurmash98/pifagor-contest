@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Claude (MCP){% endblock %}
+{% block content %}
+<div class="container py-3" style="max-width:860px">
+    <h3 class="fw-bold mb-1">🤖 Подключить Pifagor к Claude</h3>
+    <p class="text-muted">Это MCP-сервер сайта. Подключите его в Claude как коннектор — и спрашивайте прямо в чате:
+        «кто в 7B списывает?», «как 7F написали СОЧ?», «какие задачи по циклу FOR хуже всего решают?».
+        Claude видит только ваши классы и <b>ничего не меняет</b> на сайте — только читает.</p>
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
+        {% if url %}
+        <label class="small fw-semibold">Ваш адрес (секретный — никому не показывайте)</label>
+        <div class="input-group mb-2">
+            <input id="mcp-url" class="form-control font-monospace" value="{{ url }}" readonly>
+            <button class="btn btn-primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('mcp-url').value);this.textContent='Скопировано ✓'">Копировать</button>
+        </div>
+        <div class="small text-muted mb-3">Последнее использование: {{ tok.last_used|date:"d.m.Y H:i"|default:"ещё не было" }}</div>
+        <form method="post" class="d-flex gap-2">{% csrf_token %}
+            <button name="action" value="rotate" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="return confirm('Старый адрес перестанет работать. Продолжить?')">🔄 Новый адрес</button>
+            <button name="action" value="off" class="btn btn-outline-danger btn-sm rounded-pill px-3">Выключить</button>
+        </form>
+        {% else %}
+        <form method="post">{% csrf_token %}<button name="action" value="create" class="btn btn-primary rounded-pill px-4 fw-bold">Создать адрес для Claude</button></form>
+        {% endif %}
+    </div>
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
+        <h6 class="fw-bold">Как подключить (один раз, на компьютере)</h6>
+        <ol class="mb-0">
+            <li>Откройте claude.ai → <b>Настройки → Коннекторы</b> (Settings → Connectors).</li>
+            <li>Нажмите <b>«Добавить» → «Свой коннектор»</b> (Add custom connector).</li>
+            <li>Название: <b>Pifagor</b>, адрес — скопированный выше. Авторизация не нужна.</li>
+            <li>В новом чате включите коннектор Pifagor (кнопка «+» / инструменты) и спросите что-нибудь про свои классы.</li>
+        </ol>
+    </div>
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+        <h6 class="fw-bold">Что умеет ({{ tools|length }})</h6>
+        <ul class="small mb-0">{% for t in tools %}<li><code>{{ t.name }}</code> — {{ t.description }}</li>{% endfor %}</ul>
+    </div>
+</div>
+{% endblock %}
