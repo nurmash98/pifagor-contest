@@ -6131,3 +6131,13 @@ class SorUpsolveTests(RetakeTestBase):
         self.client.post(reverse('olympiad_upsolve_toggle', args=[self.random_exam.id]))
         self.random_exam.refresh_from_db()
         self.assertFalse(self.random_exam.upsolve)
+
+
+class SorUpsolveEditorTests(RetakeTestBase):
+    def test_editor_with_runner_on_sor_upsolve(self):
+        s0 = self.students[0]
+        self.attempt(self.random_exam, s0, 4, task_ids=[self.a_tasks[1].id, self.b_tasks[2].id])
+        self.client.force_login(s0.user)
+        r = self.client.get(reverse('olympiad_upsolve_task', args=[self.random_exam.id, self.a_tasks[1].id]))
+        self.assertContains(r, 'code-editor')
+        self.assertContains(r, 'addRunner')
