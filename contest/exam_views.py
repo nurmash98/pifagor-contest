@@ -235,6 +235,8 @@ def exam_list(request):
         exam.my_retake = retake_by_exam.get(exam.id)
         if exam.state == 'finished':
             exam.my_grade = exam.my_attempt.grade() if exam.my_attempt else 0
+            exam.can_upsolve = (not exam.is_olympiad and exam.my_attempt is not None
+                                and exam.my_attempt.started_at is not None and upsolve_open(exam, now))
             finished.append(exam)
         elif exam.state == 'active':
             active.append(exam)
@@ -347,7 +349,7 @@ def exam_detail(request, exam_id, retake_id=None):
         'run_url': exam_guard.run_url(attempt) if attempt else '',
         'max_exits': exam_guard.MAX_EXITS,
         'olymp': olymp, 'max_subs': max_submissions(exam), 'task_max': task_max(exam),
-        'upsolve_open': exam.is_olympiad and finished and upsolve_open(exam, now),
+        'upsolve_open': finished and upsolve_open(exam, now),
     })
 
 
@@ -1289,7 +1291,7 @@ UPSOLVE_MAX_SUBMISSIONS = 50       # на задачу — чтобы не гр�
 def upsolve_open(exam, now=None):
     """Дорешивание открыто: олимпиада и всё доп. время закончились, и учитель его не выключил.
     Пока у кого-то идёт или впереди доп. время — закрыто (чтобы решения не утекли)."""
-    if not exam.is_olympiad or not exam.upsolve:
+    if not exam.upsolve:
         return False
     now = now or timezone.now()
     if exam.status(now) != 'finished':
@@ -1298,16 +1300,37 @@ def upsolve_open(exam, now=None):
 
 
 def _upsolve_student(request, exam_id):
-    """(ученик, олимпиада) или (None, олимпиада) с сообщением, если дорешивать нельзя."""
-    exam = get_object_or_404(Exam, id=exam_id, kind='OLYM')
+    """(ученик, работа) или (None, работа) с сообщением, если дорешивать нельзя.
+    Олимпиада — участники; СОР/СОЧ — те, кто писал работу (свой вариант задач)."""
+    exam = get_object_or_404(Exam, id=exam_id)
     student = Student.objects.filter(user=request.user).first()
-    if student is None or not exam.participants.filter(id=student.id).exists():
-        messages.error(request, 'Вас не добавили в эту олимпиаду.')
+    if exam.is_olympiad:
+        if student is None or not exam.participants.filter(id=student.id).exists():
+            messages.error(request, 'Вас не добавили в эту олимпиаду.')
+            return None, exam
+    elif student is None or not ExamAttempt.objects.filter(exam=exam, student=student, started_at__isnull=False).exists():
+        messages.error(request, 'Дорешивать могут только те, кто писал эту работу.')
         return None, exam
     if not upsolve_open(exam):
-        messages.warning(request, 'Дорешивание этой олимпиады сейчас закрыто.')
+        messages.warning(request, 'Дорешивание этой работы сейчас закрыто.')
         return None, exam
     return student, exam
+
+
+def _upsolve_back(exam):
+    return redirect('olympiad_list' if exam.is_olympiad else 'exam_list')
+
+
+def _upsolve_task_ids(exam, student):
+    """Задачи для дорешивания: олимпиада — все; СОР/СОЧ — задачи своего варианта (и пересдачи)."""
+    if exam.is_olympiad:
+        return list(exam.tasks.order_by('id').values_list('id', flat=True))
+    ids = []
+    for a in ExamAttempt.objects.filter(exam=exam, student=student, started_at__isnull=False).order_by('started_at'):
+        for t in a.task_list():
+            if t.id not in ids:
+                ids.append(t.id)
+    return ids
 
 
 def _olympiad_best(exam, student):
@@ -1326,8 +1349,10 @@ def olympiad_upsolve(request, exam_id):
         return redirect('exam_results', exam_id=exam_id)
     student, exam = _upsolve_student(request, exam_id)
     if student is None:
-        return redirect('olympiad_list')
-    tasks = list(exam.tasks.defer('test_cases').order_by('id'))
+        return _upsolve_back(exam)
+    ids = _upsolve_task_ids(exam, student)
+    order = {tid: i for i, tid in enumerate(ids)}
+    tasks = sorted(Task.objects.filter(id__in=ids).defer('test_cases'), key=lambda t: order[t.id])
     from .views import _apply_task_language, _get_content_lang
     _apply_task_language(tasks, _get_content_lang(request))
     olymp = _olympiad_best(exam, student)
@@ -1337,7 +1362,7 @@ def olympiad_upsolve(request, exam_id):
         t.upsolve = ups.get(t.id)
         t.best_now = max(olymp.get(t.id) or 0, t.upsolve.best_score if t.upsolve else 0)
     return render(request, 'olympiad_upsolve.html', {
-        'exam': exam, 'tasks': tasks, 'max_total': 100 * len(tasks),
+        'exam': exam, 'tasks': tasks, 'max_total': task_max(exam) * len(tasks), 'task_max': task_max(exam),
         'olymp_total': sum(v for v in olymp.values()), 'now_total': sum(t.best_now for t in tasks),
         'took_part': ExamAttempt.objects.filter(exam=exam, student=student).exists(),
     })
@@ -1350,8 +1375,8 @@ def olympiad_upsolve_task(request, exam_id, task_id):
         return redirect('exam_results', exam_id=exam_id)
     student, exam = _upsolve_student(request, exam_id)
     if student is None:
-        return redirect('olympiad_list')
-    if not exam.tasks.filter(id=task_id).exists():
+        return _upsolve_back(exam)
+    if task_id not in _upsolve_task_ids(exam, student):
         raise Http404
     task = get_object_or_404(Task if request.method == 'POST' else Task.objects.defer('test_cases'), id=task_id)
     answer = UpsolveAnswer.objects.filter(exam=exam, student=student, task=task).first()
@@ -1375,7 +1400,7 @@ def olympiad_upsolve_task(request, exam_id, task_id):
             return back
         result = run_autotests(task, code, language)
         passed, total = (result['passed'], result['total']) if result.get('available') else (0, len(task.test_cases or []))
-        score = olympiad_points(task, result)
+        score = olympiad_points(task, result) if exam.is_olympiad else _score(passed, total)
         answer = answer or UpsolveAnswer(exam=exam, student=student, task=task)
         answer.code, answer.language = code, language
         answer.submissions_count += 1
@@ -1394,12 +1419,12 @@ def olympiad_upsolve_task(request, exam_id, task_id):
                 groups = group_summary(task, answer.results)[0]
                 detail = ' Группы: ' + ', '.join(f"{g['n']}) {'✓' if g['got'] else '✗'} {g['got']}/{g['points']}" for g in groups) + '.'
             messages.success(request, f'Пройдено тестов {passed} из {total} — {score} баллов.{detail} '
-                                      f'Лучший результат в дорешивании: {answer.best_score}/100.')
+                                      f'Лучший результат в дорешивании: {answer.best_score}/{task_max(exam)}.')
         return back
     from .views import _apply_task_language, _get_content_lang
     _apply_task_language([task], _get_content_lang(request))
     return render(request, 'olympiad_upsolve_task.html', {
-        'exam': exam, 'task': task, 'answer': answer, 'task_max': 100,
+        'exam': exam, 'task': task, 'answer': answer, 'task_max': task_max(exam),
         'olymp_score': _olympiad_best(exam, student).get(task.id),
         'languages': LANGUAGES if cpp_available() else {'python': LANGUAGES['python']},
         'language': answer.language if answer else 'python',
@@ -1410,8 +1435,10 @@ def olympiad_upsolve_task(request, exam_id, task_id):
 
 @staff_member_required
 def olympiad_upsolve_toggle(request, exam_id):
-    """Учитель включает/выключает дорешивание олимпиады."""
-    exam = get_object_or_404(Exam, id=exam_id, kind='OLYM')
+    """Учитель включает/выключает дорешивание олимпиады или СОР/СОЧ."""
+    exam = get_object_or_404(Exam, id=exam_id)
+    if not _can_manage(request.user, exam):
+        raise Http404
     if request.method == 'POST':
         exam.upsolve = not exam.upsolve
         exam.save(update_fields=['upsolve'])

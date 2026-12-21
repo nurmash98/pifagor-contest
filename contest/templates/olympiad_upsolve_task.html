@@ -18,7 +18,7 @@
     </div>
     <div class="col-12">
         <div class="card border-0 shadow-sm rounded-4 p-4">
-            {% if olymp_score is not None %}<div class="small text-muted mb-2">🏆 {% t "На олимпиаде" %}: <b>{{ olymp_score }}/100</b></div>{% endif %}
+            {% if olymp_score is not None %}<div class="small text-muted mb-2">🏆 {% if exam.is_olympiad %}{% t "На олимпиаде" %}{% else %}{% t "На работе" %}{% endif %}: <b>{{ olymp_score }}/{{ task_max }}</b></div>{% endif %}
             {% if answer %}
             <div class="alert {% if answer.best_score == task_max %}alert-success{% else %}alert-warning{% endif %} rounded-3">
                 <div class="d-flex justify-content-between"><strong>{% t "Лучший результат" %}</strong><span class="badge bg-dark">{{ answer.best_score }}/{{ task_max }}</span></div>

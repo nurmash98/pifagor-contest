@@ -32,6 +32,7 @@
             <div class="d-flex gap-2 flex-wrap">
                 <a href="{% url 'exam_preview' exam.id %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="Как увидит ученик">👁 Предпросмотр</a>
                 <a href="{% url 'exam_results' exam.id %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Результаты</a>
+                {% if exam.state == 'finished' %}{% include 'olympiad_upsolve_toggle.html' with o=exam %}{% endif %}
                 <a href="{% url 'exam_prep_detail' exam.id %}" class="btn btn-outline-success btn-sm rounded-pill px-3" title="Активность учеников перед работой">📈 Подготовка</a>
                 {% if exam.state == 'finished' %}
                 <a href="{% url 'retake_create' exam.id %}" class="btn btn-warning btn-sm rounded-pill px-3">🔁 Пересдача</a>

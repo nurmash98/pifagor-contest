@@ -6100,3 +6100,34 @@ class BombOpenAllTests(TestCase):
         self.assertTrue(CodeGame.open_for(st).exists())
         self.client.force_login(u)
         self.assertIn(reverse('codegames'), self.client.get(reverse('all_tasks')).content.decode())
+
+
+class SorUpsolveTests(RetakeTestBase):
+    def test_student_upsolves_own_variant_after_sor(self):
+        from unittest import mock
+        s0, s1 = self.students[0], self.students[1]
+        att = self.attempt(self.random_exam, s0, 4, task_ids=[self.a_tasks[1].id, self.b_tasks[2].id])
+        self.client.force_login(s0.user)
+        self.assertContains(self.client.get(reverse('exam_list')), 'Дорешить')
+        self.assertContains(self.client.get(reverse('exam_detail', args=[self.random_exam.id])),
+                            reverse('olympiad_upsolve', args=[self.random_exam.id]))
+        r = self.client.get(reverse('olympiad_upsolve', args=[self.random_exam.id]))
+        self.assertContains(r, 'A1')
+        self.assertNotContains(r, 'A0')                     # чужой вариант не показываем
+        self.assertEqual(self.client.get(reverse('olympiad_upsolve_task', args=[self.random_exam.id, self.a_tasks[0].id])).status_code, 404)
+        fake = {'available': True, 'passed': 2, 'total': 2, 'results': []}
+        with mock.patch('contest.exam_views.run_autotests', return_value=fake):
+            self.client.post(reverse('olympiad_upsolve_task', args=[self.random_exam.id, self.a_tasks[1].id]), {'code': 'print(1)'})
+        from contest.models import UpsolveAnswer
+        self.assertEqual(UpsolveAnswer.objects.get(student=s0).best_score, 10)
+        self.assertEqual(att.grade(), ExamAttempt.objects.get(id=att.id).grade())     # оценка не меняется
+        # кто не писал — не может
+        self.client.force_login(s1.user)
+        self.assertRedirects(self.client.get(reverse('olympiad_upsolve', args=[self.random_exam.id])), reverse('exam_list'),
+                             fetch_redirect_response=False)
+        # учитель выключает
+        self.client.force_login(self.teacher_user)
+        self.teacher_user.is_staff = True; self.teacher_user.save()
+        self.client.post(reverse('olympiad_upsolve_toggle', args=[self.random_exam.id]))
+        self.random_exam.refresh_from_db()
+        self.assertFalse(self.random_exam.upsolve)

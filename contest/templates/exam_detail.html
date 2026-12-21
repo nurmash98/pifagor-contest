@@ -74,8 +74,8 @@
     {% if finished %}
     {% if upsolve_open %}
     <div class="alert alert-success rounded-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <span>🔁 {% t "Олимпиада закончилась — задачи можно дорешивать без ограничения времени. На места это не влияет." %}</span>
-        <a href="{% url 'olympiad_upsolve' exam.id %}" class="btn btn-pifagor-green rounded-pill px-4 fw-semibold">{% t "Дорешивать" %} →</a>
+        <span>🔁 {% if exam.is_olympiad %}{% t "Олимпиада закончилась — задачи можно дорешивать без ограничения времени. На места это не влияет." %}{% else %}{% t "Работа закончилась — задачи можно дорешать. На оценку это не влияет." %}{% endif %}</span>
+        <a href="{% url 'olympiad_upsolve' exam.id %}" class="btn btn-pifagor-green rounded-pill px-4 fw-semibold">{% if exam.is_olympiad %}{% t "Дорешивать" %}{% else %}{% t "Дорешить" %}{% endif %} →</a>
     </div>
     {% endif %}
     <div class="row g-3 mb-3">
