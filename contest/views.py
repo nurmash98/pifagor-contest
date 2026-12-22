@@ -883,6 +883,8 @@ def challenge(request, key):
     student = Student.objects.filter(user=request.user).first()
     lang = _get_content_lang(request)
     tasks = list(Task.objects.filter(tags__name=ch['tag']).order_by('level', 'id'))
+    if ch.get('milestones'):
+        return _challenge_gifts(request, key, ch, student, lang, tasks)
     if ch.get('case'):
         return _challenge_case(request, key, ch, student, lang, tasks)
     _apply_task_language(tasks, lang)
@@ -965,6 +967,68 @@ def _challenge_case(request, key, ch, student, lang, tasks):
     })
 
 
+def _prize_info(case, kk):
+    from . import avatars as avatar_module
+    from . import banners as banner_module
+    from . import cases
+    if not (case and case.opened_at):
+        return None
+    prize = {'rarity': case.rarity, 'label': cases.LABELS.get(case.rarity, ('', ''))[1 if kk else 0],
+             'kind': case.prize_kind, 'amount': case.amount, 'key': case.prize_key}
+    if case.prize_kind == 'banner':
+        prize['name'] = banner_module.catalog().get(case.prize_key, {}).get('kk' if kk else 'ru', case.prize_key)
+    elif case.prize_kind == 'avatar':
+        a = avatar_module.BY_KEY.get(case.prize_key, {})
+        prize['name'], prize['img'] = a.get('kk' if kk else 'ru', ''), avatar_module.img_url(a) if a else ''
+    return prize
+
+
+def _challenge_gifts(request, key, ch, student, lang, tasks):
+    """Новогодний челлендж: 3 подарка-кейса от Аяз Ата за 5, 10 и 15 решённых задач."""
+    from . import avatars as avatar_module
+    from . import banners as banner_module
+    from . import cases
+    from .models import LootCase
+    _apply_task_language(tasks, lang)
+    new = banner_module.sync(student) if student else []
+    if student is not None:
+        best = {}
+        for s in Submission.objects.filter(student=student, task__in=tasks):
+            if s.task_id not in best or (s.is_graded and s.score == 10):
+                best[s.task_id] = s
+        for t in tasks:
+            t.user_sub = best.get(t.id)
+    kk = lang == 'kk'
+    solved = banner_module.progress(student, ch['tag']) if student else 0
+    mine = {c.key: c for c in LootCase.objects.filter(student=student, key__startswith=key + '-')} if student else {}
+    gifts = []
+    for i, m in enumerate(ch['milestones'], 1):
+        c = mine.get(f'{key}-{i}')
+        gifts.append({'n': i, 'need': m, 'case': c, 'prize': _prize_info(c, kk),
+                      'state': 'opened' if c and c.opened_at else 'ready' if c else 'locked',
+                      'left': max(m - solved, 0)})
+    jackpot = [{'key': k, 'img': avatar_module.img_url(avatar_module.BY_KEY[k]),
+                'name': avatar_module.BY_KEY[k]['kk' if kk else 'ru'],
+                'owned': student is not None and k in avatar_module.owned(student)}
+               for k in cases.JACKPOT_AVATARS if k in avatar_module.BY_KEY]
+    winners = None
+    if request.user.is_staff:
+        winners = list(LootCase.objects.filter(key__startswith=key + '-').select_related('student')
+                       .order_by('-opened_at', '-earned_at')[:500])
+        for w in winners:
+            p = _prize_info(w, kk) or {}
+            w.label, w.gift = p.get('label', ''), w.key.rsplit('-', 1)[-1]
+            w.what = (p.get('name') or (f"{w.amount} монет" if w.prize_kind == 'coins' else
+                      'аватар ағай (ещё не выбран)' if w.prize_kind == 'pick' else '')) if w.opened_at else ''
+    return render(request, f'challenge_{key}.html', {
+        'tasks': tasks, 'student': student, 'solved': solved, 'total': len(tasks), 'need': ch['need'],
+        'percent': min(100, int(100 * solved / ch['need'])), 'key': key, 'gifts': gifts, 'jackpot': jackpot,
+        'just_got': [x.split('-')[-1] for x in new if x.startswith('case:' + key)], 'is_open': banner_module.is_open(ch),
+        'live': ch.get('live', True), 'winners': winners, 'odds': cases.table_for(key),
+        'ends_iso': banner_module.ends_at(ch).isoformat() if banner_module.ends_at(ch) else '',
+    })
+
+
 @login_required
 def challenge_case_open(request, key):
     """POST: открыть кейс → JSON с результатом и лентой для анимации."""
@@ -975,7 +1039,13 @@ def challenge_case_open(request, key):
         raise Http404
     student = get_object_or_404(Student, user=request.user)
     lang = _get_content_lang(request)
-    case = cases.open_case(student, key)
+    case_key = key
+    if ch.get('milestones'):
+        n = request.POST.get('n', '')
+        if not n.isdigit() or not 1 <= int(n) <= len(ch['milestones']):
+            raise Http404
+        case_key = f'{key}-{n}'
+    case = cases.open_case(student, case_key)
     if case is None:
         return JsonResponse({'ok': False, 'error': 'Кейса пока нет — решите задачи челленджа.'}, status=400)
     kk = lang == 'kk'
@@ -993,7 +1063,9 @@ def challenge_case_pick(request, key):
         raise Http404
     student = get_object_or_404(Student, user=request.user)
     kk = _get_content_lang(request) == 'kk'
-    if cases.pick_avatar(student, request.POST.get('avatar', ''), key):
+    n = request.POST.get('n', '')
+    case_key = f'{key}-{n}' if n.isdigit() else key
+    if cases.pick_avatar(student, request.POST.get('avatar', ''), case_key):
         messages.success(request, 'Аватар сенікі! 🎉' if kk else 'Аватар ваш! 🎉')
     else:
         messages.error(request, 'Таңдау мүмкін емес.' if kk else 'Выбрать нельзя.')

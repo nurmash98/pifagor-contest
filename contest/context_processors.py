@@ -135,7 +135,10 @@ def challenge_promo(request):
     today = timezone.localdate().isoformat()
     key = None
     kz = CHALLENGES.get('kz35')
-    if kz and kz.get('live') and today >= kz.get('starts', '') and is_open(kz):
+    ny = CHALLENGES.get('ny27')
+    if ny and ny.get('live') and today >= ny.get('starts', '') and is_open(ny):
+        key = 'ny27'
+    elif kz and kz.get('live') and today >= kz.get('starts', '') and is_open(kz):
         key = 'kz35'
     elif today >= '2026-11-19' and is_open(CHALLENGES['gta6']):
         key = 'gta6'
@@ -211,3 +214,10 @@ def news(request):
         return {}
     from .news_views import unseen_news
     return {'news_unseen': unseen_news(request.user)}
+
+
+def new_year(request):
+    """Новогоднее оформление сайта (снег, гирлянда) — с 22 декабря по 10 января."""
+    from django.utils import timezone
+    d = timezone.localdate().isoformat()
+    return {'new_year': '2026-12-22' <= d <= '2027-01-10'}

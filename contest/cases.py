@@ -13,6 +13,17 @@ from django.utils import timezone
 from .models import CoinTransaction, LootCase
 
 TABLE = [('jackpot', 1), ('legend', 5), ('epic', 10), ('rare', 30), ('common', 54)]
+# Новогодние подарки щедрее (челлендж ny27)
+TABLE_NY = [('jackpot', 2), ('legend', 8), ('epic', 15), ('rare', 30), ('common', 45)]
+TITLES = {'kz35': 'Кейс «Тәуелсіздік 35»', 'ny27': 'Новогодний подарок'}
+
+
+def table_for(key):
+    return TABLE_NY if key.startswith('ny27') else TABLE
+
+
+def title_for(key):
+    return TITLES.get(key.split('-')[0], 'Кейс')
 JACKPOT_AVATARS = ['nurmash', 'ernar', 'tilek', 'nurbol']
 LABELS = {
     'jackpot': ('Джекпот', 'Джекпот'), 'legend': ('Легендарное', 'Аңыздық'), 'epic': ('Эпическое', 'Эпикалық'),
@@ -21,10 +32,10 @@ LABELS = {
 _rng = secrets.SystemRandom()
 
 
-def roll():
+def roll(table=None):
     x = _rng.uniform(0, 100)
     acc = 0
-    for name, p in TABLE:
+    for name, p in table or TABLE:
         acc += p
         if x < acc:
             return name
@@ -69,7 +80,7 @@ def open_case(student, key='kz35'):
         case = LootCase.objects.select_for_update().filter(student=student, key=key).first()
         if case is None or case.opened_at:
             return case
-        rarity = roll()
+        rarity = roll(table_for(key))
         case.rarity = rarity
         if rarity in ('legend', 'epic'):
             pool = banner_pool(rarity)
@@ -95,7 +106,7 @@ def open_case(student, key='kz35'):
         case.opened_at = timezone.now()
         case.save()
         if case.prize_kind == 'coins' and case.amount:
-            _coins(student, case, case.amount, f'Кейс «Тәуелсіздік 35»: {LABELS[case.rarity][0].lower()}')
+            _coins(student, case, case.amount, f'{title_for(key)}: {LABELS[case.rarity][0].lower()}')
     return case
 
 

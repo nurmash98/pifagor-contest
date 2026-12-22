@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load ui_i18n static %}
+{% block title %}{% if content_lang == 'kk' %}Жаңа жыл челленджі{% else %}Новогодний челлендж{% endif %} - Pifagor Contest{% endblock %}
+{% block content %}
+{% if not live %}<div class="alert alert-warning rounded-4">👁 Предпросмотр: челлендж ещё не опубликован.</div>{% endif %}
+{% include 'ny27_scene.html' %}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="ny-card h-100">
+            <h4 class="fw-bold mb-2">{% if content_lang == 'kk' %}{{ total }} мерекелік есеп — 3 сыйлық{% else %}{{ total }} новогодних задач — 3 подарка{% endif %}</h4>
+            <p class="text-muted mb-3">{% if content_lang == 'kk' %}Есептерді 10/10 шеш: <b>5</b> есеп — бірінші сыйлық, <b>10</b> — екінші, барлық <b>15</b> — үшінші. Әр сыйлықтың ішінде монеталар, сирек баннерлер, ал ең сәттілерге — ағайлардың аватары!{% else %}Решайте задачи на 10/10: <b>5</b> задач — первый подарок, <b>10</b> — второй, все <b>15</b> — третий. В каждом подарке — монеты, редкие баннеры, а самым везучим — аватар одного из ағай!{% endif %}</p>
+            {% if ends_iso %}<div class="mb-3">{% if is_open %}<span class="ny-timer">⏳ {% if content_lang == 'kk' %}Аяқталуына{% else %}До конца{% endif %}: <b data-countdown="{{ ends_iso }}"></b></span>{% else %}<span class="ny-timer">🏁 {% if content_lang == 'kk' %}Челлендж аяқталды{% else %}Челлендж завершён{% endif %}</span>{% endif %}</div>{% endif %}
+            {% if student %}
+            <div class="ny-bar"><i style="width:{{ percent }}%"></i>{% for g in gifts %}<span class="ny-mark {% if solved >= g.need %}on{% endif %}" style="left:{% widthratio g.need need 100 %}%">🎁<small>{{ g.need }}</small></span>{% endfor %}</div>
+            <div class="small mt-4">{% if content_lang == 'kk' %}Шешілді{% else %}Решено{% endif %}: <b>{{ solved }} / {{ need }}</b></div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="ny-card h-100">
+            <h6 class="fw-bold mb-3">🎁 {% if content_lang == 'kk' %}Менің сыйлықтарым{% else %}Мои подарки{% endif %}</h6>
+            {% for g in gifts %}
+            <div class="ny-row">
+                <span class="ny-mini g{{ g.n }}"></span>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold">{% if content_lang == 'kk' %}{{ g.n }}-сыйлық · {{ g.need }} есеп{% else %}Подарок {{ g.n }} · {{ g.need }} задач{% endif %}</div>
+                    {% if g.state == 'opened' %}
+                        <div class="small r-{{ g.prize.rarity }} fw-bold">{{ g.prize.label }}:
+                        {% if g.prize.kind == 'coins' %}+{{ g.prize.amount }} 🪙{% elif g.prize.kind == 'banner' %}{% if content_lang == 'kk' %}баннер{% else %}баннер{% endif %} «{{ g.prize.name }}»{% elif g.prize.kind == 'avatar' %}{% if content_lang == 'kk' %}аватар{% else %}аватар{% endif %} {{ g.prize.name }}{% elif g.prize.kind == 'pick' %}{% if content_lang == 'kk' %}ағайды таңда!{% else %}выберите ағай!{% endif %}{% endif %}</div>
+                    {% elif g.state == 'ready' %}<div class="small text-success fw-bold">{% if content_lang == 'kk' %}Дайын! Ёлкадағы сыйлықты бас 👆{% else %}Готов! Нажмите на подарок под ёлкой 👆{% endif %}</div>
+                    {% else %}<div class="small text-muted">{% if content_lang == 'kk' %}Тағы {{ g.left }} есеп{% else %}Ещё {{ g.left }} задач{% endif %}</div>{% endif %}
+                </div>
+            </div>
+            {% if g.state == 'opened' and g.prize.kind == 'pick' %}
+            <div class="ny-picks mb-3">{% for a in jackpot %}
+                <form method="post" action="{% url 'challenge_case_pick' key %}" onsubmit="return confirm('{% if content_lang == 'kk' %}Осы аватарды таңдайсың ба? Кейін ауыстыру мүмкін емес.{% else %}Выбрать этот аватар? Поменять потом нельзя.{% endif %}');">{% csrf_token %}
+                    <input type="hidden" name="avatar" value="{{ a.key }}"><input type="hidden" name="n" value="{{ g.n }}">
+                    <button class="ny-pick" {% if a.owned %}disabled{% endif %}><img src="{{ a.img }}" alt=""><span>{{ a.name }}</span>{% if a.owned %}<small>{% if content_lang == 'kk' %}бар{% else %}уже есть{% endif %}</small>{% endif %}</button>
+                </form>{% endfor %}</div>
+            {% endif %}
+            {% endfor %}
+            {% if not student %}<div class="small text-muted">{% if content_lang == 'kk' %}Сыйлықтарды тек оқушылар алады.{% else %}Подарки получают ученики.{% endif %}</div>{% endif %}
+        </div>
+    </div>
+</div>
+
+<h5 class="fw-bold mb-3 text-pifagor-blue">🎄 {% if content_lang == 'kk' %}Челлендж есептері{% else %}Задачи челленджа{% endif %}</h5>
+<div class="row g-3 mb-4">
+    {% for task in tasks %}
+    <div class="col-md-6 col-lg-4">
+        <a href="{% url 'task_detail' task.id %}?back={{ request.path|urlencode }}" class="card border-0 shadow-sm rounded-4 p-3 h-100 text-decoration-none d-flex flex-row align-items-center gap-3">
+            <span class="badge badge-level-{{ task.level }}">{{ task.level }}</span>
+            <span class="fw-semibold flex-grow-1 text-pifagor-blue">{{ task.display_title }}</span>
+            {% if task.user_sub and task.user_sub.score == 10 and task.user_sub.is_graded %}<span class="badge bg-success rounded-pill">✓ 10/10</span>
+            {% elif task.user_sub %}<span class="badge bg-warning text-dark rounded-pill">{% if content_lang == 'kk' %}үдерісте{% else %}в работе{% endif %}</span>{% endif %}
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+{% if winners is not None %}
+<div class="ny-card mb-4">
+    <h6 class="fw-bold">👩‍🏫 Подарки учеников (видят только учителя) — {{ winners|length }}</h6>
+    {% if winners %}<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr class="small text-muted"><th>Ученик</th><th>Класс</th><th>Подарок</th><th>Редкость</th><th>Что выпало</th><th>Открыт</th></tr></thead>
+        <tbody>{% for w in winners %}<tr><td>{{ w.student.full_name }}</td><td>{{ w.student.school_class }}</td><td>№{{ w.gift }}</td>
+            <td class="r-{{ w.rarity }} fw-semibold">{{ w.label|default:"—" }}</td><td>{{ w.what|default:"ещё не открыт" }}</td><td class="small text-muted">{{ w.opened_at|date:"d.m H:i"|default:"—" }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}<div class="text-muted small">Пока никто не получил подарок.</div>{% endif %}
+</div>
+{% endif %}
+
+{# окно открытия подарка #}
+<div class="ny-modal" id="ny-modal" hidden>
+    <div class="ny-stage" id="ny-stage">
+        <div class="ny-rays"></div>
+        <button class="ny-big lv-0" id="ny-big" type="button" aria-label="open"><span class="ny-blid"></span><span class="ny-bbody"><span class="ny-brib"></span></span></button>
+        <div class="ny-taps" id="ny-taps">{% if content_lang == 'kk' %}Ашу үшін бас!{% else %}Нажимайте, чтобы открыть!{% endif %}</div>
+        <div class="ny-reveal" id="ny-reveal"></div>
+    </div>
+</div>
+
+<style>
+    .ny-card { background: var(--bs-body-bg); border-radius: 22px; padding: 22px; box-shadow: 0 6px 24px rgba(26,26,75,.08); }
+    .ny-timer { display: inline-block; padding: 7px 16px; border-radius: 999px; background: #1e2a6b; color: #fff; font-variant-numeric: tabular-nums; }
+    .ny-timer b { color: #fde047; }
+    .ny-bar { position: relative; height: 14px; border-radius: 99px; background: #e5e7eb; margin-top: 30px; }
+    .ny-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); }
+    .ny-mark { position: absolute; top: -30px; transform: translateX(-50%); font-size: 20px; filter: grayscale(1); opacity: .6; text-align: center; line-height: 1; }
+    .ny-mark small { display: block; font-size: 11px; font-weight: 800; margin-top: 2px; color: #6b7280; }
+    .ny-mark.on { filter: none; opacity: 1; }
+    .ny-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(148,163,184,.25); }
+    .ny-row:last-of-type { border-bottom: 0; }
+    .ny-mini { width: 34px; height: 30px; border-radius: 6px; background: var(--c);
+        background-image: linear-gradient(90deg, transparent 42%, var(--r) 42%, var(--r) 58%, transparent 58%); flex: none; }
+    .ny-mini.g1 { --c: #ef4444; --r: #fde047; } .ny-mini.g2 { --c: #2563eb; --r: #f8fafc; } .ny-mini.g3 { --c: #a855f7; --r: #fbbf24; }
+    .r-common { color: #6b7280; } .r-rare { color: #2563eb; } .r-epic { color: #9333ea; } .r-legend { color: #d97706; } .r-jackpot { color: #dc2626; }
+    .ny-picks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .ny-pick { width: 100%; border: 2px solid rgba(148,163,184,.4); background: none; border-radius: 14px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .ny-pick img { width: 64px; height: 64px; border-radius: 50%; } .ny-pick:disabled { opacity: .45; }
+    .ny-modal { position: fixed; inset: 0; z-index: 1500; background: radial-gradient(circle at 50% 45%, rgba(30,42,107,.92), rgba(8,12,40,.97)); display: grid; place-items: center; }
+    .ny-modal[hidden] { display: none; }
+    .ny-stage { position: relative; width: 340px; height: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; --glow: #fde047; }
+    .ny-rays { position: absolute; width: 520px; height: 520px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--glow) 40%, transparent) 0 10deg, transparent 10deg 20deg);
+        animation: ny-spin 14s linear infinite; opacity: .55; mask: radial-gradient(circle, #000 25%, transparent 68%); -webkit-mask: radial-gradient(circle, #000 25%, transparent 68%); }
+    @keyframes ny-spin { to { transform: rotate(360deg); } }
+    .ny-big { position: relative; width: 190px; height: 190px; border: 0; background: none; cursor: pointer; --c1: #ef4444; --c2: #b91c1c; --rb: #fde047; animation: ny-idle 1.8s ease-in-out infinite; }
+    .ny-bbody { position: absolute; left: 0; right: 0; bottom: 0; height: 130px; border-radius: 18px; background: linear-gradient(180deg, var(--c1), var(--c2));
+        box-shadow: inset 0 -10px 0 rgba(0,0,0,.18), 0 12px 30px rgba(0,0,0,.4), 0 0 40px var(--glow); }
+    .ny-brib { position: absolute; left: calc(50% - 15px); top: 0; bottom: 0; width: 30px; background: var(--rb); }
+    .ny-blid { position: absolute; left: -10px; right: -10px; top: 32px; height: 44px; border-radius: 12px; z-index: 2; background: linear-gradient(180deg, var(--c1), var(--c2));
+        background-image: linear-gradient(90deg, transparent calc(50% - 15px), var(--rb) calc(50% - 15px), var(--rb) calc(50% + 15px), transparent calc(50% + 15px)); background-color: var(--c1);
+        box-shadow: 0 6px 0 rgba(0,0,0,.18); transition: transform .45s, opacity .45s .2s; }
+    .ny-blid::before, .ny-blid::after { content: ""; position: absolute; top: -30px; width: 40px; height: 34px; border: 9px solid var(--rb); border-radius: 50% 50% 0 50%; }
+    .ny-blid::before { left: calc(50% - 44px); transform: rotate(-20deg); } .ny-blid::after { left: calc(50% + 4px); transform: scaleX(-1) rotate(-20deg); }
+    .ny-big.lv-1 { --c1: #60a5fa; --c2: #1d4ed8; } .ny-big.lv-2 { --c1: #c084fc; --c2: #6d28d9; }
+    .ny-big.lv-3 { --c1: #fde047; --c2: #d97706; --rb: #fff; } .ny-big.lv-4 { --c1: #f87171; --c2: #991b1b; --rb: #fde047; }
+    .ny-big.hit { animation: ny-hit .32s ease; }
+    .ny-big.open .ny-blid { transform: translateY(-110px) rotate(-26deg); opacity: 0; }
+    .ny-big.open { animation: ny-pop .5s ease forwards; }
+    @keyframes ny-idle { 50% { transform: translateY(-8px) rotate(-2deg); } }
+    @keyframes ny-hit { 25% { transform: scale(1.18, .86) rotate(-6deg); } 55% { transform: scale(.92, 1.1) rotate(5deg); } 100% { transform: scale(1.06); } }
+    @keyframes ny-pop { 60% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(.2); opacity: 0; } }
+    .ny-taps { margin-top: 22px; font-weight: 800; z-index: 1; animation: ny-bl 1.2s ease-in-out infinite; }
+    @keyframes ny-bl { 50% { opacity: .55; } }
+    .ny-reveal { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 3; text-align: center; }
+    .ny-reveal.show { display: flex; animation: ny-in .5s cubic-bezier(.3,1.5,.5,1); }
+    @keyframes ny-in { from { transform: scale(.4); opacity: 0; } }
+    .ny-res { background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.25); padding: 18px 24px; border-radius: 22px; min-width: 250px; }
+    .ny-rl { font-weight: 900; font-size: 1.4rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+    .ny-res.r-common .ny-rl { color: #e5e7eb; } .ny-res.r-rare .ny-rl { color: #93c5fd; } .ny-res.r-epic .ny-rl { color: #d8b4fe; }
+    .ny-res.r-legend .ny-rl { color: #fde047; } .ny-res.r-jackpot .ny-rl { color: #fca5a5; }
+    .ny-pz { font: 900 2.6rem/1.1 'Golos Text', Arial, sans-serif; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .ny-pz img { width: 46px; height: 46px; }
+    .ny-flash { position: fixed; inset: 0; background: #fff; pointer-events: none; z-index: 2000; animation: ny-fl .6s ease forwards; }
+    @keyframes ny-fl { 15% { opacity: .85; } 100% { opacity: 0; } }
+    .ny-conf { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 2001; pointer-events: none; animation: ny-fall linear forwards; }
+    @keyframes ny-fall { to { transform: translateY(105vh) rotate(720deg); } }
+</style>
+{% if student %}
+<script>
+(function () {
+    var modal = document.getElementById('ny-modal'), big = document.getElementById('ny-big'), stage = document.getElementById('ny-stage'),
+        taps = document.getElementById('ny-taps'), reveal = document.getElementById('ny-reveal');
+    var KK = {% if content_lang == 'kk' %}true{% else %}false{% endif %}, COIN = "{% static 'icons/coin-64.png' %}";
+    var ORDER = ['common', 'rare', 'epic', 'legend', 'jackpot'];
+    var GLOW = {common: '#e5e7eb', rare: '#60a5fa', epic: '#c084fc', legend: '#fde047', jackpot: '#ff4d4d'};
+    var START = {1: ['#ef4444', '#b91c1c', '#fde047'], 2: ['#3b82f6', '#1d4ed8', '#f8fafc'], 3: ['#a855f7', '#6d28d9', '#fbbf24']};
+    var n = 0, result = null, step = 0, busy = false, finalLv = 0, steps = 3;
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+    document.querySelectorAll('.ny-gift.st-ready').forEach(function (g) {
+        g.addEventListener('click', function () {
+            n = g.dataset.n; result = null; step = 0; busy = false;
+            var c = START[n] || START[1];
+            big.className = 'ny-big lv-0'; big.style.setProperty('--c1', c[0]); big.style.setProperty('--c2', c[1]); big.style.setProperty('--rb', c[2]);
+            reveal.className = 'ny-reveal'; reveal.innerHTML = ''; taps.textContent = KK ? 'Ашу үшін бас!' : 'Нажимайте, чтобы открыть!';
+            modal.hidden = false;
+        });
+    });
+    function confetti(color) {
+        for (var i = 0; i < 80; i++) {
+            var c = document.createElement('div'); c.className = 'ny-conf';
+            c.style.left = Math.random() * 100 + 'vw'; c.style.background = [color, '#fde047', '#22c55e', '#fff', '#ef4444'][i % 5];
+            c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's'; c.style.animationDelay = Math.random() * .4 + 's';
+            document.body.appendChild(c); setTimeout(function (el) { el.remove(); }.bind(null, c), 3800);
+        }
+    }
+    function showPrize() {
+        var r = result, h = '<div class="ny-res r-' + r.rarity + '"><div class="ny-rl">' + esc(r.label) + '</div>';
+        if (r.kind === 'coins') h += '<div class="ny-pz"><img src="' + COIN + '" alt=""> +' + r.amount + '</div>';
+        else if (r.kind === 'banner') h += '<div class="fw-bold mb-2">' + (KK ? 'Жаңа баннер!' : 'Новый баннер!') + '</div><span class="nb b-' + esc(r.key) + '">{{ student.full_name|escapejs }}</span><div class="small mt-2">«' + esc(r.name) + '»</div>';
+        else if (r.kind === 'pick') h += '<div class="ny-pz">🎉 ДЖЕКПОТ!</div><div class="mt-1">' + (KK ? 'Ағайдың аватарын таңда' : 'Выберите аватар ағай') + '</div>';
+        h += '</div><button class="btn btn-light rounded-pill px-4 fw-bold mt-3" onclick="location.reload()">' + (r.kind === 'pick' ? (KK ? 'Таңдау →' : 'Выбрать →') : (KK ? 'Керемет!' : 'Супер!')) + '</button>';
+        reveal.innerHTML = h; reveal.classList.add('show');
+        var f = document.createElement('div'); f.className = 'ny-flash'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 700);
+        confetti(GLOW[r.rarity]);
+    }
+    function hit() {
+        step++;
+        var lv = Math.min(finalLv, Math.round(finalLv * step / (steps - 1)));
+        big.className = big.className.replace(/\blv-\d\b/, 'lv-' + lv);
+        if (lv > 0) { big.style.removeProperty('--c1'); big.style.removeProperty('--c2'); big.style.removeProperty('--rb'); }
+        stage.style.setProperty('--glow', GLOW[ORDER[lv]]);
+        big.classList.remove('hit'); void big.offsetWidth; big.classList.add('hit');
+        if (navigator.vibrate) navigator.vibrate(30 + lv * 20);
+        var left = steps - step;
+        if (left > 0) { taps.textContent = (KK ? 'Тағы ' : 'Ещё ') + left + '! 👆'; return; }
+        busy = true; taps.textContent = '';
+        setTimeout(function () { big.classList.add('open'); }, 250);
+        setTimeout(showPrize, 750);
+    }
+    big.addEventListener('click', function () {
+        if (busy) return;
+        if (result) { hit(); return; }
+        busy = true; taps.textContent = '…';
+        var fd = new FormData(); fd.append('n', n);
+        fetch('{% url "challenge_case_open" key %}', {method: 'POST', body: fd, headers: {'X-CSRFToken': '{{ csrf_token }}'}, credentials: 'same-origin'})
+            .then(function (r) { return r.json(); }).then(function (r) {
+                busy = false;
+                if (!r.ok) { taps.textContent = r.error || 'Ошибка'; return; }
+                result = r; finalLv = Math.max(0, ORDER.indexOf(r.rarity)); steps = 3 + (finalLv >= 3 ? 1 : 0); hit();
+            }).catch(function () { busy = false; taps.textContent = KK ? 'Қате, қайта бас' : 'Ошибка, нажмите ещё'; });
+    });
+    modal.addEventListener('click', function (e) { if (e.target === modal && !result) modal.hidden = true; });
+})();
+</script>
+{% endif %}
+{% endblock %}

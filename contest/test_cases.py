@@ -10,6 +10,13 @@ from .models import CoinTransaction, LootCase, Student, Submission, Task
 
 class KZ35CaseTests(TestCase):
     def setUp(self):
+        # челлендж уже закончился (18.12) — в тестах продлеваем его и не показываем новогодний промо
+        from unittest import mock
+        from . import banners
+        p = mock.patch.dict(banners.CHALLENGES['kz35'], {'ends': '2099-12-31 23:59:59'})
+        p.start(); self.addCleanup(p.stop)
+        q = mock.patch.dict(banners.CHALLENGES['ny27'], {'live': False})
+        q.start(); self.addCleanup(q.stop)
         self.u = User.objects.create_user('s35', password='p')
         self.st = Student.objects.create(user=self.u, full_name='Ученик Кейс', school_class='7A')
         self.tasks = list(Task.objects.filter(tags__name='Тәуелсіздік 35'))

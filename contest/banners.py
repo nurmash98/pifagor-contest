@@ -19,6 +19,9 @@ CHALLENGES = {
     # live=False — челлендж виден только учителям (предпросмотр), ученики его не видят и кейсы не выдаются (опубликован 08.12)
     'kz35': dict(tag='Тәуелсіздік 35', need=7, banner=None, case=True, pick=[], ru='Челлендж «Тәуелсіздік 35»',
                  kk='«Тәуелсіздік 35» челленджі', ends='2026-12-18 23:59:59', live=True, starts='2026-12-08'),
+    # Новый год 2027: 15 задач, подарки-кейсы за 5, 10 и 15 решённых (ключи кейсов ny27-1, ny27-2, ny27-3)
+    'ny27': dict(tag='Жаңа жыл 2027', need=15, milestones=[5, 10, 15], banner=None, case=True, pick=[],
+                 ru='Новогодний челлендж', kk='Жаңа жыл челленджі', ends='2027-01-07 23:59:59', live=True, starts='2026-12-22'),
 }
 
 
@@ -145,10 +148,16 @@ def sync(student):
             student.save(update_fields=['name_banner'])
     for key, ch in CHALLENGES.items():
         if ch.get('case'):
-            if ch.get('live', True) and is_open(ch) and progress(student, ch['tag']) >= ch['need']:
-                from . import cases
-                if cases.grant(student, key):
-                    new.append('case:' + key)
+            if not (ch.get('live', True) and is_open(ch)):
+                continue
+            from . import cases
+            done = progress(student, ch['tag'])
+            if ch.get('milestones'):                      # несколько подарков по этапам
+                for i, m in enumerate(ch['milestones'], 1):
+                    if done >= m and cases.grant(student, f'{key}-{i}'):
+                        new.append(f'case:{key}-{i}')
+            elif done >= ch['need'] and cases.grant(student, key):
+                new.append('case:' + key)
             continue
         if ch['banner'] in owned(student) or not is_open(ch) or progress(student, ch['tag']) < ch['need']:
             continue

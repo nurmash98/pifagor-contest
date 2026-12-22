@@ -1,0 +1,60 @@
+{# Новогоднее оформление: гирлянда под шапкой, снег (можно выключить ❄), шапочка на логотипе #}
+<div class="ny-garland" aria-hidden="true">{% for i in "123456789012345678901234567890123456" %}<i></i>{% endfor %}</div>
+<canvas id="ny-snowfall" aria-hidden="true"></canvas>
+<button type="button" id="ny-snow-toggle" title="Снег / Қар">❄️</button>
+<style>
+    .ny-garland { position: relative; z-index: 5; height: 22px; display: flex; justify-content: space-around; pointer-events: none; overflow: hidden;
+        background: linear-gradient(180deg, rgba(0,0,0,.0), rgba(0,0,0,0)); margin-top: -2px; }
+    .ny-garland::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 8px; border-bottom: 2px solid #475569; border-radius: 0 0 50% 50% / 0 0 100% 100%; opacity: .55; }
+    .ny-garland i { position: relative; top: 8px; width: 9px; height: 13px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 10px 2px #ef4444; animation: ny-glow 1.4s infinite alternate; }
+    .ny-garland i:nth-child(4n+2) { background: #facc15; box-shadow: 0 0 10px 2px #facc15; animation-delay: .35s; }
+    .ny-garland i:nth-child(4n+3) { background: #22c55e; box-shadow: 0 0 10px 2px #22c55e; animation-delay: .7s; }
+    .ny-garland i:nth-child(4n) { background: #3b82f6; box-shadow: 0 0 10px 2px #3b82f6; animation-delay: 1.05s; }
+    .ny-garland i:nth-child(odd) { top: 11px; }
+    @keyframes ny-glow { to { opacity: .35; box-shadow: none; } }
+    #ny-snowfall { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1030; }
+    #ny-snow-toggle { position: fixed; right: 14px; bottom: 14px; z-index: 1031; width: 40px; height: 40px; border-radius: 50%; border: 0;
+        background: rgba(30,42,107,.85); color: #fff; font-size: 18px; box-shadow: 0 4px 14px rgba(0,0,0,.25); opacity: .75; }
+    #ny-snow-toggle.off { filter: grayscale(1); opacity: .45; }
+    .ny-promo { background: linear-gradient(90deg, #7f1d1d, #b91c1c 30%, #166534 70%, #14532d); border-bottom: 3px solid #fde047; }
+    .navbar-brand { position: relative; }
+    .navbar-brand::before { content: "🎅"; position: absolute; left: -6px; top: -12px; font-size: 22px; transform: rotate(-18deg); pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) { .ny-garland i { animation: none; } #ny-snowfall, #ny-snow-toggle { display: none; } }
+</style>
+<script>
+(function () {
+    var cv = document.getElementById('ny-snowfall'), btn = document.getElementById('ny-snow-toggle');
+    if (!cv || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var ctx = cv.getContext('2d'), flakes = [], on = true, raf = null, W = 0, H = 0;
+    try { on = localStorage.getItem('ny-snow') !== 'off'; } catch (e) {}
+    // на страницах задач и СОР/СОЧ снег не мешает: меньше снежинок
+    var busy = /\/(task|exams?|olympiad)\//.test(location.pathname);
+    function size() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+    function make() {
+        var n = Math.round((busy ? 25 : 70) * Math.min(1, innerWidth / 1200) + 10);
+        flakes = [];
+        for (var i = 0; i < n; i++) flakes.push({x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.6, s: .4 + Math.random() * 1.1, d: Math.random() * 6.28});
+    }
+    function draw() {
+        ctx.clearRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,.9)';
+        var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+        ctx.fillStyle = dark ? 'rgba(255,255,255,.85)' : 'rgba(147,197,253,.85)';
+        for (var i = 0; i < flakes.length; i++) {
+            var f = flakes[i];
+            f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .4;
+            if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+            ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
+        }
+        raf = requestAnimationFrame(draw);
+    }
+    function apply() {
+        btn.classList.toggle('off', !on);
+        if (on) { size(); make(); if (!raf) draw(); cv.style.display = ''; }
+        else { cancelAnimationFrame(raf); raf = null; ctx.clearRect(0, 0, W, H); cv.style.display = 'none'; }
+    }
+    btn.addEventListener('click', function () { on = !on; try { localStorage.setItem('ny-snow', on ? 'on' : 'off'); } catch (e) {} apply(); });
+    addEventListener('resize', function () { if (on) { size(); make(); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { cancelAnimationFrame(raf); raf = null; } else if (on && !raf) draw(); });
+    apply();
+})();
+</script>

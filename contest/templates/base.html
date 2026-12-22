@@ -233,6 +233,7 @@
             </div>
         </div>
     </nav>
+    {% if new_year %}{% include 'new_year_decor.html' %}{% endif %}
 
     <!-- Основной контент -->
     {% if room_open %}
@@ -248,6 +249,15 @@
         <div class="container py-2 d-flex align-items-center justify-content-center gap-3 flex-wrap text-center fw-semibold">
             🏢 <span>{% if content_lang == 'kk' %}Демалыс күнгі кеңсе ашық (20:00-ге дейін): монеталар x2, кешке топ-3 әр параллельде +20 монета!{% else %}Офис выходного дня открыт до 20:00: монеты x2, а вечером топ-3 каждой параллели получают +20 монет!{% endif %}</span>
             <a href="{% url 'office_play' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#fff;color:#4338ca">{% if content_lang == 'kk' %}Кіру{% else %}Войти{% endif %} →</a>
+        </div>
+    </div>
+    {% endif %}
+    {% if challenge_promo == 'ny27' and request.resolver_match.url_name != 'challenge' %}
+    <div class="site-promo ny-promo">
+        <div class="container py-2 d-flex align-items-center justify-content-center gap-2 flex-wrap text-center" style="color:#fff;font-weight:600">
+            🎄 <span>{% if content_lang == 'kk' %}<b style="color:#fde047">Аяз Ата 3 сыйлық әкелді!</b> 5, 10 және 15 мерекелік есепті шеш — сыйлықтарды аш{% else %}<b style="color:#fde047">Аяз Ата принёс 3 подарка!</b> Реши 5, 10 и 15 новогодних задач — открой подарки{% endif %}</span>
+            <span class="rounded-pill px-3 py-1" style="background:rgba(0,0,0,.3);font-variant-numeric:tabular-nums;white-space:nowrap">⏳ <span data-countdown="{{ challenge_ends }}"></span></span>
+            <a href="{% url 'challenge' 'ny27' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#fde047;color:#7f1d1d">{% if content_lang == 'kk' %}Сыйлықтарға{% else %}К подаркам{% endif %} 🎁</a>
         </div>
     </div>
     {% endif %}

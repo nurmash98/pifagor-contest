@@ -137,6 +137,7 @@ TEMPLATES = [
                 'contest.context_processors.notices',
                 'contest.context_processors.junior',
                 'contest.context_processors.challenge_promo',
+                'contest.context_processors.new_year',
                 'contest.context_processors.room_open',
                 'contest.context_processors.online_now',
                 'contest.context_processors.news',

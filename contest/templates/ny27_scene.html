@@ -1,0 +1,131 @@
+{# Новогодняя сцена: ёлка, Аяз Ата с мешком и 3 подарка под ёлкой. gifts — из _challenge_gifts #}
+<div class="ny-scene">
+    <div class="ny-snow" aria-hidden="true"></div>
+    <div class="ny-moon"></div>
+    <div class="ny-title">
+        <div class="ny-t1">{% if content_lang == 'kk' %}Жаңа жыл челленджі{% else %}Новогодний челлендж{% endif %}</div>
+        <div class="ny-t2">{% if content_lang == 'kk' %}Аяз Ата 3 сыйлық әкелді! Есеп шеш — сыйлықты аш 🎁{% else %}Аяз Ата принёс 3 подарка! Решай задачи — открывай подарки 🎁{% endif %}</div>
+    </div>
+    <svg class="ny-hills" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 90 Q200 30 420 80 T820 70 T1200 60 V160 H0Z" fill="#dbeafe"/>
+        <path d="M0 120 Q260 70 560 115 T1200 100 V160 H0Z" fill="#fff"/>
+    </svg>
+
+    {# ёлка #}
+    <svg class="ny-tree" viewBox="0 0 300 380" aria-hidden="true">
+        <defs>
+            <linearGradient id="nyg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+            <radialGradient id="nystar"><stop offset="0" stop-color="#fff7ae"/><stop offset="1" stop-color="#facc15"/></radialGradient>
+        </defs>
+        <rect x="132" y="318" width="36" height="46" rx="6" fill="#7c4a1e"/>
+        <path d="M150 40 L215 130 H185 L245 215 H205 L275 315 H25 L95 215 H55 L115 130 H85 Z" fill="url(#nyg)" stroke="#14532d" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M95 128 Q150 150 205 128" stroke="#fde047" stroke-width="4" fill="none" stroke-dasharray="2 10" stroke-linecap="round"/>
+        <path d="M70 212 Q150 245 232 212" stroke="#fde047" stroke-width="4" fill="none" stroke-dasharray="2 10" stroke-linecap="round"/>
+        <path d="M45 305 Q150 340 258 305" stroke="#fde047" stroke-width="4" fill="none" stroke-dasharray="2 10" stroke-linecap="round"/>
+        <g class="ny-balls">
+            <circle cx="120" cy="150" r="10" fill="#ef4444"/><circle cx="182" cy="168" r="10" fill="#3b82f6"/>
+            <circle cx="150" cy="105" r="8" fill="#a855f7"/><circle cx="95" cy="240" r="11" fill="#f59e0b"/>
+            <circle cx="150" cy="228" r="11" fill="#ef4444"/><circle cx="210" cy="250" r="11" fill="#06b6d4"/>
+            <circle cx="72" cy="296" r="11" fill="#3b82f6"/><circle cx="130" cy="285" r="10" fill="#a855f7"/>
+            <circle cx="190" cy="295" r="11" fill="#f59e0b"/><circle cx="238" cy="292" r="10" fill="#ef4444"/>
+        </g>
+        <g class="ny-lights">
+            <circle cx="105" cy="132" r="5"/><circle cx="135" cy="142" r="5"/><circle cx="165" cy="142" r="5"/><circle cx="195" cy="132" r="5"/>
+            <circle cx="80" cy="218" r="5"/><circle cx="115" cy="232" r="5"/><circle cx="185" cy="232" r="5"/><circle cx="222" cy="218" r="5"/>
+            <circle cx="55" cy="310" r="5"/><circle cx="100" cy="324" r="5"/><circle cx="150" cy="328" r="5"/><circle cx="200" cy="324" r="5"/><circle cx="246" cy="310" r="5"/>
+        </g>
+        <path class="ny-star" d="M150 6 L160 30 L186 31 L166 47 L173 72 L150 58 L127 72 L134 47 L114 31 L140 30 Z" fill="url(#nystar)" stroke="#ca8a04" stroke-width="2"/>
+    </svg>
+
+    {# Аяз Ата #}
+    <svg class="ny-santa" viewBox="0 0 220 300" aria-hidden="true">
+        <ellipse cx="110" cy="292" rx="80" ry="8" fill="rgba(0,0,0,.15)"/>
+        <line x1="190" y1="70" x2="196" y2="290" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="189" cy="62" r="12" fill="#bae6fd" stroke="#e0f2fe" stroke-width="3"/>
+        <path d="M60 150 Q50 230 40 286 H180 Q170 230 160 150 Z" fill="#dc2626"/>
+        <path d="M110 150 V286" stroke="#fff" stroke-width="14"/>
+        <path d="M40 278 H180 V290 H40Z" fill="#fff" rx="6"/>
+        <path d="M66 200 Q110 214 156 200" stroke="#facc15" stroke-width="8" fill="none"/>
+        <ellipse cx="38" cy="200" rx="34" ry="42" fill="#b45309"/>
+        <path d="M20 168 Q38 150 56 168" stroke="#78350f" stroke-width="6" fill="none"/>
+        <circle cx="30" cy="160" r="9" fill="#ef4444"/><rect x="40" y="150" width="14" height="14" rx="3" fill="#3b82f6"/>
+        <path d="M150 168 Q178 160 186 82" stroke="#dc2626" stroke-width="20" stroke-linecap="round" fill="none"/>
+        <circle cx="186" cy="80" r="11" fill="#fff"/>
+        <path d="M72 172 Q52 190 48 206" stroke="#dc2626" stroke-width="20" stroke-linecap="round" fill="none"/>
+        <circle cx="110" cy="105" r="34" fill="#fcd9b6"/>
+        <path d="M72 110 Q76 175 110 186 Q144 175 148 110 Q130 130 110 128 Q90 130 72 110Z" fill="#fff"/>
+        <path d="M92 124 Q110 134 128 124" stroke="#e5e7eb" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <circle cx="98" cy="100" r="4" fill="#1f2937"/><circle cx="122" cy="100" r="4" fill="#1f2937"/>
+        <ellipse cx="110" cy="112" rx="7" ry="6" fill="#f87171"/>
+        <circle cx="90" cy="112" r="6" fill="#fca5a5" opacity=".7"/><circle cx="130" cy="112" r="6" fill="#fca5a5" opacity=".7"/>
+        <path d="M74 88 Q80 40 120 34 Q150 36 160 72 L148 84 Q120 70 76 90Z" fill="#dc2626"/>
+        <path d="M70 84 Q110 70 150 84 Q152 96 148 98 Q110 86 72 98 Q68 92 70 84Z" fill="#fff"/>
+        <circle cx="164" cy="74" r="10" fill="#fff"/>
+    </svg>
+
+    {# подарки #}
+    <div class="ny-gifts">
+        {% for g in gifts %}
+        <button type="button" class="ny-gift g{{ g.n }} st-{{ g.state }}{% if g.n|stringformat:'s' in just_got %} just{% endif %}" data-n="{{ g.n }}"
+                {% if g.state != 'ready' %}tabindex="-1"{% endif %} aria-label="gift {{ g.n }}">
+            <span class="ny-lid"></span><span class="ny-box"><span class="ny-ribbon"></span></span>
+            <span class="ny-tag">{% if g.state == 'locked' %}🔒 {{ g.need }}{% elif g.state == 'ready' %}{% if content_lang == 'kk' %}Аш!{% else %}Открыть!{% endif %}{% else %}✓{% endif %}</span>
+        </button>
+        {% endfor %}
+    </div>
+</div>
+<style>
+    .ny-scene { position: relative; height: 430px; border-radius: 28px; overflow: hidden; margin-bottom: 22px;
+        background: radial-gradient(1200px 400px at 70% -10%, #3b4fa8 0%, #1e2a6b 45%, #0f1640 100%); box-shadow: 0 18px 40px rgba(15,22,64,.35); }
+    .ny-moon { position: absolute; right: 7%; top: 34px; width: 70px; height: 70px; border-radius: 50%; background: #fef9c3;
+        box-shadow: 0 0 40px 12px rgba(254,249,195,.35), inset -14px -6px 0 #fde68a; }
+    .ny-title { position: absolute; right: 4%; top: 130px; width: 300px; color: #fff; text-align: right; z-index: 1; }
+    .ny-t1 { font: 900 30px/1.1 'Golos Text', Arial, sans-serif; text-shadow: 0 3px 0 rgba(0,0,0,.25); }
+    .ny-t2 { margin-top: 8px; font-weight: 600; opacity: .9; }
+    .ny-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 130px; }
+    .ny-tree { position: absolute; left: 50%; bottom: 40px; width: 300px; height: 380px; transform: translateX(-50%); filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
+    .ny-santa { position: absolute; left: calc(50% - 360px); bottom: 26px; width: 210px; height: 286px; animation: ny-sway 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+    .ny-lights circle { fill: #fde047; animation: ny-blink 1.6s infinite; }
+    .ny-lights circle:nth-child(3n) { fill: #f472b6; animation-delay: .5s; } .ny-lights circle:nth-child(3n+1) { fill: #67e8f9; animation-delay: 1s; }
+    .ny-star { transform-origin: 150px 40px; animation: ny-star 2.4s ease-in-out infinite; }
+    @keyframes ny-blink { 50% { opacity: .25; } }
+    @keyframes ny-star { 50% { transform: scale(1.12); filter: drop-shadow(0 0 10px #fde047); } }
+    @keyframes ny-sway { 50% { transform: rotate(-2deg); } }
+    .ny-snow { position: absolute; inset: 0; pointer-events: none;
+        background-image: radial-gradient(3px 3px at 20px 30px, #fff 50%, transparent 51%), radial-gradient(2px 2px at 80px 120px, #fff 50%, transparent 51%),
+            radial-gradient(3px 3px at 160px 60px, #fff 50%, transparent 51%), radial-gradient(2px 2px at 240px 180px, #fff 50%, transparent 51%),
+            radial-gradient(2.5px 2.5px at 300px 90px, #fff 50%, transparent 51%), radial-gradient(2px 2px at 360px 20px, #fff 50%, transparent 51%);
+        background-size: 400px 260px; animation: ny-snow 9s linear infinite; opacity: .9; }
+    @keyframes ny-snow { to { background-position: 60px 260px, -40px 260px, 30px 260px, -20px 260px, 50px 260px, -30px 260px; } }
+    .ny-gifts { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); display: flex; gap: 22px; align-items: flex-end; margin-left: 40px; z-index: 2; }
+    .ny-gift { position: relative; width: 96px; height: 96px; border: 0; background: none; padding: 0; cursor: default; }
+    .ny-gift.g2 { width: 110px; height: 108px; } .ny-gift.g3 { width: 124px; height: 120px; }
+    .ny-box { position: absolute; left: 0; right: 0; bottom: 0; height: 72%; border-radius: 10px; background: var(--c); box-shadow: inset 0 -8px 0 rgba(0,0,0,.18), 0 8px 18px rgba(0,0,0,.35); }
+    .ny-lid { position: absolute; left: -6px; right: -6px; top: 18%; height: 22%; border-radius: 8px; background: var(--c); filter: brightness(1.12); z-index: 2;
+        box-shadow: 0 4px 0 rgba(0,0,0,.18); transition: transform .4s cubic-bezier(.3,1.4,.5,1); }
+    .ny-lid::before, .ny-lid::after { content: ""; position: absolute; top: -18px; width: 26px; height: 22px; border: 6px solid var(--r); border-radius: 50% 50% 0 50%; }
+    .ny-lid::before { left: calc(50% - 28px); transform: rotate(-20deg); } .ny-lid::after { left: calc(50% + 2px); transform: scaleX(-1) rotate(-20deg); }
+    .ny-ribbon { position: absolute; left: calc(50% - 9px); top: 0; bottom: 0; width: 18px; background: var(--r); }
+    .ny-lid { background-image: linear-gradient(90deg, transparent calc(50% - 9px), var(--r) calc(50% - 9px), var(--r) calc(50% + 9px), transparent calc(50% + 9px)); }
+    .ny-gift.g1 { --c: #ef4444; --r: #fde047; } .ny-gift.g2 { --c: #2563eb; --r: #f8fafc; } .ny-gift.g3 { --c: #a855f7; --r: #fbbf24; }
+    .ny-tag { position: absolute; left: 50%; bottom: -2px; transform: translate(-50%, 100%); white-space: nowrap; font-weight: 800; font-size: 13px;
+        background: rgba(255,255,255,.92); color: #1e2a6b; padding: 3px 10px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.2); z-index: 3; }
+    .ny-gift.st-locked { filter: grayscale(.75) brightness(.8); }
+    .ny-gift.st-ready { cursor: pointer; animation: ny-wiggle 1.4s ease-in-out infinite; }
+    .ny-gift.st-ready .ny-box { box-shadow: inset 0 -8px 0 rgba(0,0,0,.18), 0 0 26px 6px rgba(253,224,71,.55); }
+    .ny-gift.st-ready .ny-tag { background: #facc15; }
+    .ny-gift.st-opened .ny-lid { transform: translateY(-26px) rotate(-14deg); }
+    @keyframes ny-wiggle { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(-6deg); } 85% { transform: rotate(6deg); } 95% { transform: rotate(-3deg); } }
+    @media (max-width: 900px) {
+        .ny-scene { height: 470px; }
+        .ny-title { display: none; }
+        .ny-santa { left: 2%; width: 150px; height: 205px; bottom: 120px; }
+        .ny-tree { width: 230px; height: 290px; bottom: 120px; left: 62%; }
+        .ny-gifts { margin-left: 0; gap: 14px; bottom: 40px; }
+        .ny-gift, .ny-gift.g2, .ny-gift.g3 { width: 74px; height: 74px; }
+        .ny-gift.g2 { width: 84px; height: 82px; } .ny-gift.g3 { width: 94px; height: 90px; }
+        .ny-lid::before, .ny-lid::after { width: 18px; height: 16px; border-width: 5px; top: -13px; }
+        .ny-lid::before { left: calc(50% - 20px); }
+    }
+    @media (prefers-reduced-motion: reduce) { .ny-scene * { animation: none !important; } }
+</style>
