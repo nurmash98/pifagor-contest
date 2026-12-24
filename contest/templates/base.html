@@ -259,6 +259,7 @@
             <span class="rounded-pill px-3 py-1" style="background:rgba(0,0,0,.3);font-variant-numeric:tabular-nums;white-space:nowrap">⏳ <span data-countdown="{{ challenge_ends }}"></span></span>
             <a href="{% url 'challenge' 'ny27' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#fde047;color:#7f1d1d">{% if content_lang == 'kk' %}Сыйлықтарға{% else %}К подаркам{% endif %} 🎁</a>
             <a href="{% url 'advent' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#fff;color:#7f1d1d">🗓 {% if content_lang == 'kk' %}Адвент-күнтізбе{% else %}Адвент-календарь{% endif %}</a>
+            <a href="{% url 'recap' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff">🎬 {% if content_lang == 'kk' %}Менің 2026{% else %}Мой 2026{% endif %}</a>
         </div>
     </div>
     {% endif %}

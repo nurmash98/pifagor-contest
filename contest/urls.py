@@ -10,7 +10,7 @@ from . import dashboard
 from . import codegame_views
 from . import island_views
 from . import duel_views
-from . import advent_views
+from . import advent_views, recap_views
 
 urlpatterns = [
     path('manifest.webmanifest', views.web_manifest, name='manifest'),
@@ -57,6 +57,7 @@ urlpatterns = [
     path('profile/banner/', views.profile_banner, name='profile_banner'),
     path('profile/password/', views.profile_password, name='profile_password'),
     path('republic-day/', views.republic_day, name='republic_day'),
+    path('recap/2026/', recap_views.recap_page, name='recap'),
     path('advent/', advent_views.advent_page, name='advent'),
     path('advent/claim/', advent_views.advent_claim, name='advent_claim'),
     path('challenge/<str:key>/', views.challenge, name='challenge'),

@@ -1,0 +1,377 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if kk %}Pifagor 2026 қорытындысы{% else %}Рекап 2026 — Pifagor Contest{% endif %}{% endblock %}
+{% block content %}
+<style>
+  .rc-overlay { position: fixed; inset: 0; z-index: 3000; background: #05060f; display: flex; align-items: center; justify-content: center; }
+  .rc-phone { position: relative; width: min(100vw, calc(100vh * 9 / 16)); height: min(100vh, calc(100vw * 16 / 9)); max-height: 100vh; overflow: hidden;
+    border-radius: 22px; box-shadow: 0 0 80px rgba(120,80,255,.25); color: #fff; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  @media (max-width: 600px) { .rc-phone { border-radius: 0; width: 100vw; height: 100vh; height: 100dvh; } }
+  .rc-bars { position: absolute; z-index: 5; top: 12px; left: 12px; right: 12px; display: flex; gap: 4px; }
+  .rc-bars span { flex: 1; height: 3.5px; border-radius: 3px; background: rgba(255,255,255,.3); overflow: hidden; }
+  .rc-bars span i { display: block; height: 100%; width: 0; background: #fff; }
+  .rc-top { position: absolute; z-index: 5; top: 24px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: .85rem; }
+  .rc-top a, .rc-top button { color: #fff; background: rgba(0,0,0,.25); border: 0; border-radius: 50%; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 1.1rem; }
+  .rc-slide { position: absolute; inset: 0; padding: 78px 26px 40px; display: flex; flex-direction: column; justify-content: center; opacity: 0; visibility: hidden; transition: opacity .45s; overflow: hidden; }
+  .rc-slide.on { opacity: 1; visibility: visible; }
+  .rc-slide > * { position: relative; z-index: 1; }
+  .rc-slide .blob { position: absolute; z-index: 0; border-radius: 50%; filter: blur(40px); opacity: .55; animation: rc-float 9s ease-in-out infinite alternate; }
+  @keyframes rc-float { to { transform: translate(30px, -40px) scale(1.2); } }
+  .rc-k { font-size: .82rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .8; margin-bottom: 10px; }
+  .rc-h { font-size: clamp(1.6rem, 6.4vmin, 2.5rem); font-weight: 900; line-height: 1.12; margin: 0 0 12px; }
+  .rc-big { font-size: clamp(4rem, 22vmin, 8.5rem); font-weight: 900; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #fff, rgba(255,255,255,.75)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rc-p { font-size: clamp(1rem, 3.6vmin, 1.2rem); line-height: 1.45; opacity: .92; margin: 8px 0 0; }
+  .rc-chip { display: inline-block; background: rgba(255,255,255,.18); border-radius: 30px; padding: 6px 14px; font-weight: 800; margin: 4px 4px 0 0; backdrop-filter: blur(4px); }
+  .rc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .rc-card { background: rgba(255,255,255,.14); border-radius: 18px; padding: 14px 14px 12px; backdrop-filter: blur(6px); }
+  .rc-card b { display: block; font-size: clamp(1.6rem, 7vmin, 2.4rem); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .rc-card small { opacity: .85; font-weight: 600; }
+  .rc-chart { display: flex; justify-content: center; align-items: flex-end; gap: 5px; height: 150px; margin-top: 18px; }
+  .rc-chart div { flex: 1; max-width: 64px; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; font-size: .66rem; font-weight: 700; }
+  .rc-chart div i { width: 100%; border-radius: 6px 6px 3px 3px; background: rgba(255,255,255,.85); height: 0; transition: height 1s cubic-bezier(.2,.9,.3,1.2); min-height: 3px; }
+  .rc-chart div.best i { background: #fde047; box-shadow: 0 0 14px #fde047; }
+  .rc-slide.on .rc-chart div i { height: var(--h); }
+  .rc-lv { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 800; }
+  .rc-lv span:first-child { width: 28px; height: 28px; border-radius: 8px; background: rgba(255,255,255,.22); display: inline-flex; align-items: center; justify-content: center; }
+  .rc-lv .bar { flex: 1; height: 14px; border-radius: 8px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .rc-lv .bar i { display: block; height: 100%; width: 0; border-radius: 8px; background: #fff; transition: width 1.1s cubic-bezier(.2,.9,.3,1); }
+  .rc-slide.on .rc-lv .bar i { width: var(--w); }
+  .rc-list { list-style: none; padding: 0; margin: 14px 0 0; }
+  .rc-list li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; margin-bottom: 6px; background: rgba(255,255,255,.12); font-weight: 700;
+    opacity: 0; transform: translateX(-20px); transition: .5s; }
+  .rc-slide.on .rc-list li { opacity: 1; transform: none; }
+  .rc-list li .n { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .rc-list li .pl { width: 26px; text-align: center; font-weight: 900; }
+  .rc-ava { width: 120px; height: 120px; border-radius: 50%; box-shadow: 0 0 0 5px #fde047, 0 0 40px rgba(253,224,71,.5); margin: 0 auto 18px; display: block; object-fit: cover; background: rgba(255,255,255,.2); }
+  .rc-center { text-align: center; align-items: center; }
+  .rc-persona { font-size: clamp(5rem, 24vmin, 8rem); line-height: 1; animation: rc-pop 1s cubic-bezier(.3,1.7,.5,1) both; }
+  @keyframes rc-pop { from { transform: scale(0) rotate(-30deg); } }
+  .rc-btn { border: 0; border-radius: 30px; padding: 12px 20px; font-weight: 900; font-size: 1rem; background: #fff; color: #1e1b4b; margin: 6px; cursor: pointer; text-decoration: none; display: inline-block; }
+  .rc-btn.ghost { background: rgba(255,255,255,.2); color: #fff; }
+  .rc-hint { position: absolute; z-index: 5; bottom: 14px; left: 0; right: 0; text-align: center; font-size: .75rem; opacity: .6; pointer-events: none; }
+  .rc-tap { position: absolute; z-index: 4; top: 70px; bottom: 0; width: 35%; }
+  .rc-tap.l { left: 0; } .rc-tap.r { right: 0; width: 65%; }
+  .rc-slide .interactive { position: relative; z-index: 6; }
+  .rc-float-emoji { position: absolute; z-index: 0; font-size: 2rem; opacity: .25; animation: rc-float 7s ease-in-out infinite alternate; }
+  .rc-tbl { width: 100%; border-collapse: separate; border-spacing: 0 5px; font-size: .9rem; margin-top: 10px; }
+  .rc-tbl td, .rc-tbl th { padding: 6px 8px; } .rc-tbl th { opacity: .7; font-size: .72rem; text-transform: uppercase; }
+  .rc-tbl tr td { background: rgba(255,255,255,.12); } .rc-tbl tr td:first-child { border-radius: 10px 0 0 10px; font-weight: 900; } .rc-tbl tr td:last-child { border-radius: 0 10px 10px 0; }
+  @media (prefers-reduced-motion: reduce) { .rc-slide .blob, .rc-float-emoji { animation: none; } }
+</style>
+
+<div class="rc-overlay" id="rc">
+  <div class="rc-phone" id="rc-phone">
+    <div class="rc-bars" id="rc-bars"></div>
+    <div class="rc-top">
+      <span>✨ Pifagor {{ year }}</span>
+      <span><button type="button" id="rc-pause" aria-label="pause">⏸</button> <a href="{% url 'all_tasks' %}" aria-label="close">✕</a></span>
+    </div>
+    <div class="rc-tap l" id="rc-prev"></div><div class="rc-tap r" id="rc-next"></div>
+
+{% if mode == 'student' %}
+    {# 1. Интро #}
+    <section class="rc-slide rc-center" style="background:linear-gradient(160deg,#1e1b4b,#4c1d95 55%,#9d174d)">
+      <span class="blob" style="width:260px;height:260px;background:#f472b6;top:-60px;left:-60px"></span>
+      <span class="blob" style="width:240px;height:240px;background:#60a5fa;bottom:-60px;right:-50px"></span>
+      {% if st.avatar %}<img class="rc-ava" src="{{ st.avatar }}" alt="">{% else %}<div class="rc-persona mb-3">👋</div>{% endif %}
+      <div class="rc-k">{% if kk %}Сенің жылың{% else %}Твой год{% endif %}</div>
+      <h1 class="rc-h">{% if kk %}{{ st.first }}, сенің<br>Pifagor 2026 жылың!{% else %}{{ st.first }}, это твой<br>2026 в Pifagor!{% endif %}</h1>
+      <p class="rc-p">{% if kk %}Бір жыл. Мыңдаған жол код. Сенің тарихың — бір минутта.{% else %}Целый год. Тысячи строк кода. Твоя история — за одну минуту.{% endif %}</p>
+    </section>
+
+  {% if st.solved %}
+    {# 2. Решено задач #}
+    <section class="rc-slide" style="background:linear-gradient(160deg,#064e3b,#047857 50%,#0d9488)">
+      <span class="blob" style="width:280px;height:280px;background:#34d399;top:20%;right:-90px"></span>
+      <span class="rc-float-emoji" style="top:16%;left:70%">✅</span><span class="rc-float-emoji" style="bottom:18%;left:12%;animation-delay:-3s">🧠</span>
+      <div class="rc-k">{% if kk %}Шешілген есептер{% else %}Решено задач{% endif %}</div>
+      <div class="rc-big" data-count="{{ st.solved }}">0</div>
+      <p class="rc-p">{% if kk %}2026 жылы сен <b>{{ st.solved }}</b> есепті 10/10-ға шештің.{% else %}В 2026 году ты решил на 10/10 <b>{{ st.solved }}</b> задач.{% endif %}</p>
+      {% if st.pct %}<p class="rc-p mt-3"><span class="rc-chip" style="background:#fde047;color:#064e3b">🏆 {% if kk %}Мектеп оқушыларының {{ st.pct }}%-нан көп{% else %}Больше, чем у {{ st.pct }}% учеников школы{% endif %}</span></p>{% endif %}
+    </section>
+
+    {# 3. Код #}
+    <section class="rc-slide" style="background:linear-gradient(160deg,#0c0a09,#1c1917 40%,#365314)">
+      <span class="blob" style="width:260px;height:260px;background:#84cc16;bottom:-40px;left:-60px"></span>
+      <pre class="mb-3" style="color:#a3e635;font-size:.9rem;opacity:.85;white-space:pre-wrap">&gt;&gt;&gt; for day in range(365):
+...     code()  # {% if kk %}сен{% else %}это ты{% endif %}</pre>
+      <div class="rc-k">{% if kk %}Сенің кодың{% else %}Твой код{% endif %}</div>
+      <div class="rc-grid">
+        <div class="rc-card"><b data-count="{{ st.attempts }}">0</b><small>{% if kk %}жіберілген шешім{% else %}отправок решений{% endif %}</small></div>
+        <div class="rc-card"><b data-count="{{ st.lines }}">0</b><small>{% if kk %}жол код{% else %}строк кода{% endif %}</small></div>
+      </div>
+      {% if st.pages %}<p class="rc-p mt-3">📄 {% if kk %}Басып шығарсаң — шамамен <b>{{ st.pages }}</b> бет!{% else %}Если распечатать — примерно <b>{{ st.pages }}</b> страниц!{% endif %}</p>{% endif %}
+    </section>
+
+    {# 4. Активность по месяцам #}
+    <section class="rc-slide" style="background:linear-gradient(160deg,#7c2d12,#c2410c 50%,#f59e0b)">
+      <span class="blob" style="width:260px;height:260px;background:#fde047;top:-40px;right:-60px"></span>
+      <div class="rc-k">{% if kk %}Белсенділік{% else %}Активность{% endif %}</div>
+      <div class="rc-grid" style="margin-top:0">
+        <div class="rc-card"><b data-count="{{ st.active_days }}">0</b><small>{% if kk %}белсенді күн{% else %}дней с решениями{% endif %}</small></div>
+        <div class="rc-card"><b>🔥 <span data-count="{{ st.streak }}">0</span></b><small>{% if kk %}ең ұзақ отты серия{% else %}самый длинный огонёк{% endif %}</small></div>
+      </div>
+      <div class="rc-chart">
+        {% for m, v in st_bars %}<div class="{% if st.best_month and v == st.best_month.1 and v %}best{% endif %}"><span>{% if v %}{{ v }}{% endif %}</span><i data-v="{{ v }}"></i><span style="opacity:.8">{{ m }}</span></div>{% endfor %}
+      </div>
+      {% if st.best_month %}<p class="rc-p mt-2">⭐ {% if kk %}Ең мықты айың — <b>{{ st.best_month.0 }}</b>: {{ st.best_month.1 }} есеп.{% else %}Лучший месяц — <b>{{ st.best_month.0 }}</b>: {{ st.best_month.1 }} задач.{% endif %}</p>{% endif %}
+    </section>
+
+    {# 5. Время #}
+    <section class="rc-slide rc-center" style="background:{% if st.night >= 0.4 %}linear-gradient(160deg,#020617,#1e1b4b 55%,#312e81){% elif st.early >= 0.4 %}linear-gradient(160deg,#fde68a,#fb923c 50%,#db2777){% else %}linear-gradient(160deg,#0369a1,#0ea5e9 50%,#38bdf8){% endif %}">
+      <span class="blob" style="width:240px;height:240px;background:#fff;top:-80px;left:30%;opacity:.25"></span>
+      <div class="rc-persona">{% if st.night >= 0.4 %}🌙{% elif st.early >= 0.4 %}🌅{% else %}☀️{% endif %}</div>
+      <div class="rc-k mt-3">{% if kk %}Сүйікті уақыт{% else %}Любимое время{% endif %}</div>
+      {% if st.fav_hour is not None %}<div class="rc-big" style="font-size:clamp(3.4rem,18vmin,6.5rem)">{{ st.fav_hour|stringformat:"02d" }}:00</div>{% endif %}
+      <p class="rc-p">{% if st.night >= 0.4 %}{% if kk %}Сен — нағыз түнгі кодер 🦉 Шешімдеріңнің {% widthratio st.night 1 100 %}%-ы кешкі 21:00-ден кейін.{% else %}Ты настоящий ночной кодер 🦉 {% widthratio st.night 1 100 %}% решений — после 21:00.{% endif %}
+        {% elif st.early >= 0.4 %}{% if kk %}Ерте тұратын құс 🐦 Таңертең ми ең жақсы жұмыс істейді!{% else %}Ранняя пташка 🐦 Утром мозг работает лучше всего!{% endif %}
+        {% else %}{% if kk %}Көбіне күндіз кодтайсың — тамаша ырғақ!{% else %}Чаще всего ты кодишь днём — отличный ритм!{% endif %}{% endif %}</p>
+      {% if st.fav_weekday %}<p class="rc-p"><span class="rc-chip">📅 {% if kk %}Ең белсенді күн: {{ st.fav_weekday }}{% else %}Самый активный день: {{ st.fav_weekday }}{% endif %}</span></p>{% endif %}
+    </section>
+
+    {# 6. Уровни и тема #}
+    <section class="rc-slide" style="background:linear-gradient(160deg,#4a044e,#86198f 50%,#c026d3)">
+      <span class="blob" style="width:260px;height:260px;background:#f0abfc;bottom:-60px;right:-60px"></span>
+      <div class="rc-k">{% if kk %}Деңгейлер{% else %}Уровни{% endif %}</div>
+      <h2 class="rc-h">{% if kk %}Сен қандай шыңдарды бағындырдың{% else %}Какие вершины ты покорил{% endif %}</h2>
+      {% for lv, v in st.levels.items %}
+      <div class="rc-lv"><span>{{ lv }}</span><span class="bar"><i style="--w:{% if st.solved %}{% widthratio v st.solved 100 %}{% else %}0{% endif %}%"></i></span><span style="min-width:36px;text-align:right">{{ v }}</span></div>
+      {% endfor %}
+      {% if st.fav_tag %}<p class="rc-p mt-3">💜 {% if kk %}Сүйікті тақырыбың:{% else %}Твоя любимая тема:{% endif %}<br><span class="rc-chip mt-2" style="font-size:1.15rem;background:#fff;color:#86198f">{{ st.fav_tag.0 }}</span> <span style="opacity:.8">— {{ st.fav_tag.1 }} {% if kk %}есеп{% else %}задач{% endif %}</span></p>{% endif %}
+    </section>
+
+    {% if st.hard %}
+    {# 7. Самая упорная победа #}
+    <section class="rc-slide rc-center" style="background:linear-gradient(160deg,#450a0a,#991b1b 50%,#ea580c)">
+      <span class="blob" style="width:260px;height:260px;background:#fb923c;top:-40px;left:-60px"></span>
+      <div class="rc-persona">💪</div>
+      <div class="rc-k mt-3">{% if kk %}Ең табанды жеңіс{% else %}Самая упорная победа{% endif %}</div>
+      <h2 class="rc-h">{{ st.hard.title }}</h2>
+      <p class="rc-p">{% if kk %}<b>{{ st.hard.tries }}</b> әрекет — бірақ сен берілмедің және 10/10 алдың!{% else %}<b>{{ st.hard.tries }}</b> попыток — но ты не сдался и получил 10/10!{% endif %}</p>
+    </section>
+    {% endif %}
+
+    {# 8. Дуэли, значки, монеты #}
+    <section class="rc-slide" style="background:linear-gradient(160deg,#172554,#1d4ed8 55%,#7c3aed)">
+      <span class="blob" style="width:260px;height:260px;background:#a78bfa;top:30%;left:-80px"></span>
+      <div class="rc-k">{% if kk %}Жетістіктер{% else %}Достижения{% endif %}</div>
+      <h2 class="rc-h">{% if kk %}Сенің трофейлерің 🏆{% else %}Твои трофеи 🏆{% endif %}</h2>
+      <div class="rc-grid">
+        <div class="rc-card"><b>⚔️ <span data-count="{{ st.duels_won }}">0</span></b><small>{% if kk %}жекпе-жекте жеңіс ({{ st.duels_played }} ойын){% else %}побед в дуэлях (из {{ st.duels_played }}){% endif %}</small></div>
+        <div class="rc-card"><b>🏅 <span data-count="{{ st.badges }}">0</span></b><small>{% if kk %}жаңа белгі{% else %}новых значков{% endif %}</small></div>
+        <div class="rc-card" style="grid-column:span 2"><b><img src="{% static 'icons/coin-64.png' %}" alt="" style="width:.9em;height:.9em;vertical-align:-.08em"> <span data-count="{{ st.coins }}">0</span></b><small>{% if kk %}жиналған монета{% else %}монет заработано{% endif %}</small></div>
+      </div>
+    </section>
+
+    {% if st.class_rank %}
+    {# 9. Место в классе #}
+    <section class="rc-slide rc-center" style="background:linear-gradient(160deg,#713f12,#ca8a04 50%,#facc15)">
+      <span class="blob" style="width:300px;height:300px;background:#fff7c2;top:-80px;left:20%"></span>
+      <div class="rc-k" style="color:#422006">{% if kk %}Сыныпта{% else %}В классе{% endif %} {{ st.school_class }}</div>
+      <div class="rc-big" style="background:linear-gradient(180deg,#fff,#fff7c2);-webkit-background-clip:text;background-clip:text">#{{ st.class_rank }}</div>
+      <p class="rc-p" style="color:#422006;font-weight:700">{% if kk %}{{ st.class_size }} оқушының ішінде шешілген есептер саны бойынша{% else %}из {{ st.class_size }} по числу решённых задач{% endif %}</p>
+      <p class="rc-p mt-2" style="color:#422006">{% if st.class_rank == 1 %}👑 {% if kk %}Сыныптың чемпионы!{% else %}Чемпион класса!{% endif %}{% elif st.class_rank <= 3 %}🥇 {% if kk %}Сыныптың үздік үштігінде!{% else %}В тройке лучших класса!{% endif %}{% else %}🚀 {% if kk %}2027 жылы жоғарыға көтерілеміз!{% else %}В 2027 поднимаемся выше!{% endif %}{% endif %}</p>
+    </section>
+    {% endif %}
+  {% else %}
+    <section class="rc-slide rc-center" style="background:linear-gradient(160deg,#0f172a,#334155 60%,#0ea5e9)">
+      <div class="rc-persona">🌱</div>
+      <h2 class="rc-h mt-3">{% if kk %}Сенің тарихың енді басталады{% else %}Твоя история только начинается{% endif %}</h2>
+      <p class="rc-p">{% if kk %}2026 жылы әлі 10/10 есеп жоқ — бірақ 2027 жылы бәрі сенің қолыңда! Алғашқы есептен баста.{% else %}В 2026 ещё не было задач на 10/10 — но 2027 весь твой! Начни с первой задачи.{% endif %}</p>
+    </section>
+  {% endif %}
+
+    {# 10. Вся школа #}
+    <section class="rc-slide" style="background:linear-gradient(160deg,#0f172a,#1e3a8a 50%,#0891b2)">
+      <span class="blob" style="width:280px;height:280px;background:#22d3ee;bottom:-80px;right:-60px"></span>
+      <div class="rc-k">{% if kk %}Бүкіл мектеп{% else %}Вся школа{% endif %}</div>
+      <h2 class="rc-h">{% if kk %}Біз бірге шештік{% else %}Вместе мы решили{% endif %}</h2>
+      <div class="rc-big" data-count="{{ plat.solved }}">0</div>
+      <p class="rc-p">{% if kk %}есеп — {{ plat.students }} оқушы, {{ plat.attempts }} жіберілген шешім.{% else %}задач — {{ plat.students }} учеников, {{ plat.attempts }} отправок.{% endif %}{% if st.solved and plat.solved %} {% if kk %}Оның {{ st.solved }}-і — сенікі! 💙{% else %}{{ st.solved }} из них — твои! 💙{% endif %}{% endif %}</p>
+    </section>
+
+    {# 11. Итог: звание года #}
+    <section class="rc-slide rc-center" id="rc-final" style="background:radial-gradient(circle at 50% 30%,#7c3aed,#312e81 55%,#020617)">
+      <span class="blob" style="width:260px;height:260px;background:#f472b6;top:-60px;right:-60px"></span>
+      <span class="blob" style="width:240px;height:240px;background:#fde047;bottom:-80px;left:-60px;opacity:.35"></span>
+      <div class="rc-k">{% if kk %}Сенің 2026 атағың{% else %}Твоё звание 2026{% endif %}</div>
+      <div class="rc-persona">{{ st.persona.icon }}</div>
+      <h1 class="rc-h mt-2" style="font-size:clamp(2rem,9vmin,3.2rem)">{{ st.persona.title }}</h1>
+      <p class="rc-p">{{ st.persona.why }}</p>
+      <div class="mt-2">
+        <span class="rc-chip">✅ {{ st.solved }}</span><span class="rc-chip">🔥 {{ st.streak }}</span><span class="rc-chip">📅 {{ st.active_days }}</span>{% if st.class_rank %}<span class="rc-chip">#{{ st.class_rank }} {{ st.school_class }}</span>{% endif %}
+      </div>
+      <div class="interactive mt-4">
+        <button class="rc-btn" id="rc-save">📸 {% if kk %}Сурет ретінде сақтау{% else %}Сохранить картинку{% endif %}</button>
+        <button class="rc-btn ghost" id="rc-again">↺ {% if kk %}Қайта көру{% else %}Смотреть снова{% endif %}</button>
+        <a class="rc-btn ghost" href="{% url 'all_tasks' %}">🎄 {% if kk %}2027-ге!{% else %}В 2027!{% endif %}</a>
+      </div>
+    </section>
+
+{% else %}
+    {# ===== Учитель ===== #}
+    <section class="rc-slide rc-center" style="background:linear-gradient(160deg,#1e1b4b,#4c1d95 55%,#9d174d)">
+      <span class="blob" style="width:260px;height:260px;background:#f472b6;top:-60px;left:-60px"></span>
+      <div class="rc-persona">🎓</div>
+      <div class="rc-k mt-3">{% if kk %}Мұғалімге{% else %}Для учителя{% endif %}</div>
+      <h1 class="rc-h">{% if kk %}Pifagor Contest<br>2026 қорытындысы{% else %}Итоги 2026<br>Pifagor Contest{% endif %}</h1>
+      <p class="rc-p">{{ teacher_name }}</p>
+    </section>
+    <section class="rc-slide" style="background:linear-gradient(160deg,#064e3b,#047857 50%,#0d9488)">
+      <span class="blob" style="width:280px;height:280px;background:#34d399;top:20%;right:-90px"></span>
+      <div class="rc-k">{% if kk %}Платформа{% else %}Платформа{% endif %}</div>
+      <div class="rc-big" data-count="{{ plat.solved }}">0</div>
+      <p class="rc-p">{% if kk %}есеп 10/10-ға шешілді{% else %}задач решено на 10/10{% endif %}</p>
+      <div class="rc-grid">
+        <div class="rc-card"><b data-count="{{ plat.students }}">0</b><small>{% if kk %}белсенді оқушы{% else %}активных учеников{% endif %}</small></div>
+        <div class="rc-card"><b data-count="{{ plat.attempts }}">0</b><small>{% if kk %}жіберілген шешім{% else %}отправок решений{% endif %}</small></div>
+        <div class="rc-card"><b data-count="{{ plat.duels }}">0</b><small>{% if kk %}жекпе-жек{% else %}дуэлей{% endif %}</small></div>
+        <div class="rc-card"><b data-count="{{ plat.active_days }}">0</b><small>{% if kk %}белсенді күн{% else %}дней с решениями{% endif %}</small></div>
+      </div>
+    </section>
+    <section class="rc-slide" style="background:linear-gradient(160deg,#7c2d12,#c2410c 50%,#f59e0b)">
+      <div class="rc-k">{% if kk %}Айлар бойынша{% else %}По месяцам{% endif %}</div>
+      <h2 class="rc-h">{% if kk %}Жыл ырғағы{% else %}Ритм года{% endif %}</h2>
+      <div class="rc-chart">
+        {% for m, v in plat_bars %}<div><span>{% if v %}{{ v }}{% endif %}</span><i data-v="{{ v }}"></i><span style="opacity:.8">{{ m }}</span></div>{% endfor %}
+      </div>
+      {% if plat.busiest %}<p class="rc-p mt-3">⚡ {% if kk %}Ең қызу күн:{% else %}Самый жаркий день:{% endif %} <b data-date="{{ plat.busiest.date }}">{{ plat.busiest.date }}</b> — {{ plat.busiest.n }} {% if kk %}есеп{% else %}задач{% endif %}</p>{% endif %}
+    </section>
+    <section class="rc-slide" style="background:linear-gradient(160deg,#713f12,#ca8a04 50%,#eab308)">
+      <div class="rc-k">{% if kk %}Үздік оқушылар{% else %}Лучшие ученики{% endif %}</div>
+      <h2 class="rc-h">{% if kk %}Жылдың ТОП-10{% else %}ТОП-10 года{% endif %}</h2>
+      <ul class="rc-list">{% for r in plat.top %}<li style="transition-delay:{{ forloop.counter0 }}00ms"><span class="pl">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}</span>{{ r.name }} <small style="opacity:.75">{{ r.class }}</small><span class="n">{{ r.n }}</span></li>{% endfor %}</ul>
+    </section>
+    <section class="rc-slide" style="background:linear-gradient(160deg,#172554,#1d4ed8 55%,#7c3aed)">
+      <div class="rc-k">{% if kk %}Сыныптар{% else %}Классы{% endif %}</div>
+      <h2 class="rc-h">{% if kk %}Ең белсенді сыныптар{% else %}Самые активные классы{% endif %}</h2>
+      <ul class="rc-list">{% for c in plat.classes|slice:":8" %}<li style="transition-delay:{{ forloop.counter0 }}00ms"><span class="pl">{{ forloop.counter }}</span>{{ c.name }} <small style="opacity:.75">{{ c.students }} {% if kk %}оқ.{% else %}уч.{% endif %} · ⌀ {{ c.avg }}</small><span class="n">{{ c.solved }}</span></li>{% endfor %}</ul>
+      {% if plat.popular %}<p class="rc-p mt-3">🔥 {% if kk %}Ең танымал есеп:{% else %}Самая популярная задача:{% endif %} <b>{{ plat.popular.0.title }}</b> ({{ plat.popular.0.n }})</p>{% endif %}
+    </section>
+    <section class="rc-slide" style="background:linear-gradient(160deg,#4a044e,#86198f 50%,#c026d3)">
+      <div class="rc-k">{% if kk %}Сіздің сыныптарыңыз{% else %}Ваши классы{% endif %}</div>
+      <h2 class="rc-h">{% if kk %}Сыныптар қорытындысы{% else %}Итоги по классам{% endif %}</h2>
+      <div class="interactive" style="max-height:62vh;overflow:auto">
+      <table class="rc-tbl"><tr><th>{% if kk %}Сынып{% else %}Класс{% endif %}</th><th>✅</th><th>{% if kk %}Белс.{% else %}Актив.{% endif %}</th><th>⌀</th><th>{% if kk %}Үздік{% else %}Лучший{% endif %}</th></tr>
+      {% for c in classes %}<tr><td>{{ c.name }}</td><td>{{ c.solved }}</td><td>{{ c.active }}/{{ c.students }}</td><td>{{ c.avg }}</td><td style="font-size:.8rem">{{ c.best }}{% if c.best_n %} ({{ c.best_n }}){% endif %}</td></tr>{% endfor %}
+      </table></div>
+    </section>
+    <section class="rc-slide rc-center" style="background:radial-gradient(circle at 50% 30%,#7c3aed,#312e81 55%,#020617)">
+      <div class="rc-persona">🎄</div>
+      <h1 class="rc-h mt-3">{% if kk %}Рақмет, ұстаз!{% else %}Спасибо, учитель!{% endif %}</h1>
+      <p class="rc-p">{% if kk %}Оқушылар өз қорытындысын 10 қаңтарға дейін көре алады.{% else %}Ученики видят свой рекап до 10 января.{% endif %}</p>
+      <div class="interactive mt-3"><button class="rc-btn ghost" id="rc-again">↺ {% if kk %}Қайта көру{% else %}Смотреть снова{% endif %}</button>
+        <a class="rc-btn" href="{% url 'all_tasks' %}">{% if kk %}Сайтқа{% else %}На сайт{% endif %}</a></div>
+    </section>
+{% endif %}
+    <div class="rc-hint">{% if kk %}оңға түрт — әрі қарай · солға — артқа{% else %}тап справа — дальше · слева — назад{% endif %}</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  document.body.style.overflow = 'hidden';
+  const slides = [...document.querySelectorAll('.rc-slide')], bars = document.getElementById('rc-bars');
+  const DUR = 7000;
+  slides.forEach(() => { const s = document.createElement('span'); s.appendChild(document.createElement('i')); bars.appendChild(s); });
+  const fills = [...bars.querySelectorAll('i')];
+  // высоты столбиков
+  document.querySelectorAll('.rc-chart').forEach(ch => {
+    const is = [...ch.querySelectorAll('i')], mx = Math.max(1, ...is.map(i => +i.dataset.v));
+    is.forEach(i => i.style.setProperty('--h', (Math.max(0, +i.dataset.v) / mx * 100) + '%'));
+  });
+  document.querySelectorAll('[data-date]').forEach(el => {
+    try { el.textContent = new Date(el.dataset.date + 'T12:00').toLocaleDateString('{% if kk %}kk-KZ{% else %}ru-RU{% endif %}', { day: 'numeric', month: 'long' }); } catch (e) {}
+  });
+  const fmt = n => n.toLocaleString('ru-RU');
+  function countUp(root) {
+    root.querySelectorAll('[data-count]').forEach(el => {
+      const to = +el.dataset.count, t0 = performance.now(), d = 1400;
+      (function f(now) { const p = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.round(to * e)); if (p < 1) requestAnimationFrame(f); })(t0);
+    });
+  }
+  let cur = -1, start = 0, paused = false, pausedAt = 0, raf;
+  function show(i) {
+    if (i < 0) i = 0;
+    if (i >= slides.length) { i = slides.length - 1; paused = true; }
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    fills.forEach((f, k) => f.style.width = k < i ? '100%' : '0');
+    cur = i; start = performance.now(); countUp(slides[i]);
+    if (i === slides.length - 1) { fills[i].style.width = '100%'; if (window.rcBoom) rcBoom(); }
+  }
+  function tick(now) {
+    if (!paused && cur < slides.length - 1) {
+      const p = (now - start) / DUR; fills[cur].style.width = Math.min(100, p * 100) + '%';
+      if (p >= 1) show(cur + 1);
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  document.getElementById('rc-next').addEventListener('click', () => show(cur + 1));
+  document.getElementById('rc-prev').addEventListener('click', () => show(cur - 1));
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') show(cur + 1); if (e.key === 'ArrowLeft') show(cur - 1); if (e.key === 'Escape') location.href = "{% url 'all_tasks' %}"; });
+  const pb = document.getElementById('rc-pause');
+  pb.addEventListener('click', () => { paused = !paused; pb.textContent = paused ? '▶' : '⏸'; if (!paused) start = performance.now() - (parseFloat(fills[cur].style.width) || 0) / 100 * DUR; });
+  // удержание — пауза
+  const phone = document.getElementById('rc-phone'); let holdT;
+  phone.addEventListener('pointerdown', e => { if (e.target.closest('.interactive,.rc-top')) return; holdT = setTimeout(() => { paused = true; pausedAt = performance.now(); }, 250); });
+  phone.addEventListener('pointerup', () => { clearTimeout(holdT); if (pausedAt) { start += performance.now() - pausedAt; pausedAt = 0; paused = false; } });
+  document.querySelectorAll('#rc-again').forEach(b => b.addEventListener('click', () => { paused = false; pb.textContent = '⏸'; show(0); }));
+  show(0); raf = requestAnimationFrame(tick);
+
+  // конфетти на последнем слайде
+  window.rcBoom = function () {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = document.createElement('canvas'), r = phone.getBoundingClientRect();
+    c.style.cssText = 'position:absolute;inset:0;z-index:4;pointer-events:none'; c.width = r.width; c.height = r.height; phone.appendChild(c);
+    const x = c.getContext('2d'), cols = ['#fde047', '#f472b6', '#60a5fa', '#34d399', '#fff'];
+    const ps = Array.from({ length: 140 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, s: 4 + Math.random() * 5, c: cols[Math.random() * 5 | 0], r: Math.random() * 6 }));
+    let t = 0; (function f() { x.clearRect(0, 0, c.width, c.height); ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += .1; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (++t < 260) requestAnimationFrame(f); else c.remove(); })();
+  };
+
+{% if mode == 'student' %}
+  // карточка-картинка для сохранения / отправки
+  const D = {
+    name: "{{ st.name|escapejs }}", cls: "{{ st.school_class|escapejs }}", icon: "{{ st.persona.icon|escapejs }}", title: "{{ st.persona.title|escapejs }}",
+    why: "{{ st.persona.why|escapejs }}", solved: {{ st.solved }}, streak: {{ st.streak }}, days: {{ st.active_days }}, lines: {{ st.lines }},
+    rank: "{% if st.class_rank %}#{{ st.class_rank }}{% endif %}", avatar: "{{ st.avatar|escapejs }}",
+    L: { solved: "{% if kk %}есеп шешілді{% else %}задач решено{% endif %}", streak: "{% if kk %}күн отты серия{% else %}дней огонёк{% endif %}",
+         days: "{% if kk %}белсенді күн{% else %}активных дней{% endif %}", lines: "{% if kk %}жол код{% else %}строк кода{% endif %}", head: "{% if kk %}МЕНІҢ 2026 ЖЫЛЫМ{% else %}МОЙ 2026{% endif %}" }
+  };
+  async function card() {
+    const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1e1b4b'); g.addColorStop(.55, '#6d28d9'); g.addColorStop(1, '#db2777'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    [['#f472b6', 150, 260, 380], ['#60a5fa', 930, 1500, 420], ['#fde047', 900, 300, 260]].forEach(([col, cx, cy, rr]) => {
+      const rg = x.createRadialGradient(cx, cy, 0, cx, cy, rr); rg.addColorStop(0, col + '88'); rg.addColorStop(1, col + '00'); x.fillStyle = rg; x.fillRect(0, 0, W, H); });
+    x.fillStyle = '#fff'; x.textAlign = 'center';
+    const font = getComputedStyle(document.body).fontFamily;
+    x.font = `800 44px ${font}`; x.globalAlpha = .85; x.fillText('✨ PIFAGOR CONTEST · ' + D.L.head, W / 2, 150); x.globalAlpha = 1;
+    let y = D.avatar ? 260 : 420;
+    if (D.avatar) { try { const im = new Image(); im.src = D.avatar; await im.decode(); x.save(); x.beginPath(); x.arc(W / 2, y + 130, 130, 0, 7); x.closePath(); x.clip(); x.drawImage(im, W / 2 - 130, y, 260, 260); x.restore();
+      x.lineWidth = 12; x.strokeStyle = '#fde047'; x.beginPath(); x.arc(W / 2, y + 130, 136, 0, 7); x.stroke(); y += 330; } catch (e) {} }
+    x.font = `900 64px ${font}`; x.fillText(D.name, W / 2, y + 40); x.font = `700 40px ${font}`; x.globalAlpha = .8; x.fillText(D.cls, W / 2, y + 100); x.globalAlpha = 1;
+    y += 190; x.font = `200px ${font}`; x.fillText(D.icon, W / 2, y + 170); x.font = `900 92px ${font}`; x.fillText(D.title, W / 2, y + 300);
+    x.font = `600 42px ${font}`; x.globalAlpha = .9; x.fillText(D.why, W / 2, y + 370); x.globalAlpha = 1;
+    y += 450; const box = [[D.solved, D.L.solved], ['🔥 ' + D.streak, D.L.streak], [D.days, D.L.days], [D.lines, D.L.lines]];
+    box.forEach(([v, l], i) => { const bx = 90 + (i % 2) * 470, by = y + Math.floor(i / 2) * 260; x.fillStyle = 'rgba(255,255,255,.16)';
+      x.beginPath(); x.roundRect(bx, by, 430, 220, 36); x.fill(); x.fillStyle = '#fff'; x.font = `900 96px ${font}`; x.fillText(typeof v === 'number' ? fmt(v) : v, bx + 215, by + 120);
+      x.font = `700 36px ${font}`; x.globalAlpha = .85; x.fillText(l, bx + 215, by + 180); x.globalAlpha = 1; });
+    if (D.rank) { x.font = `900 52px ${font}`; x.fillText('🏆 ' + D.rank + ' · ' + D.cls, W / 2, y + 590); }
+    x.font = `700 38px ${font}`; x.globalAlpha = .8; x.fillText('🎄 ' + (D.L.head.includes('ЖЫЛ') ? 'Жаңа жылыңмен!' : 'С Новым 2027 годом!'), W / 2, H - 170); x.fillText('pifagor.infosabaq.kz', W / 2, H - 90);
+    return new Promise(r => c.toBlob(r, 'image/png'));
+  }
+  const save = document.getElementById('rc-save');
+  if (save) save.addEventListener('click', async () => {
+    save.disabled = true;
+    try {
+      const blob = await card(), file = new File([blob], 'pifagor-2026.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Pifagor 2026' }); }
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pifagor-2026.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    } catch (e) {}
+    save.disabled = false;
+  });
+{% endif %}
+})();
+</script>
+{% endblock %}
