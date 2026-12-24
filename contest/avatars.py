@@ -1,6 +1,6 @@
 """Аватары учеников. По умолчанию — значок 🎓 (поле Student.avatar пустое).
 kind: 'free' — доступен всем; 'paid' — покупается в магазине за монеты (price), после покупки — навсегда;
-'gift' — выдаётся за челлендж (banners.CHALLENGES)."""
+'gift' — выдаётся за челлендж (banners.CHALLENGES); 'advent' — подарок адвент-календаря (contest/advent.py)."""
 CATALOG = [
     dict(key='school_girl', file='avatars/school-girl.webp', kind='free', ru='Оқушы қыз', kk='Оқушы қыз'),
     dict(key='school_boy', file='avatars/school-boy.webp', kind='free', ru='Оқушы бала', kk='Оқушы бала'),
@@ -49,6 +49,10 @@ CATALOG = [
     dict(key='ernar', file='avatars/ernar-agai.webp', kind='paid', price=1000, ru='Ернар ағай', kk='Ернар ағай'),
     dict(key='tilek', file='avatars/tilek-agai.webp', kind='paid', price=1000, ru='Тілек ағай', kk='Тілек ағай'),
     dict(key='nurbol', file='avatars/nurbol-agai.webp', kind='paid', price=1000, ru='Нұрбол ағай', kk='Нұрбол ағай'),
+    # новогодний адвент-календарь 2027 (contest/advent.py) — не продаются
+    dict(key='ny_cat', file='avatars/ny-cat.webp', kind='advent', ru='Новогодний кот', kk='Жаңажылдық мысық'),
+    dict(key='ny_robot', file='avatars/ny-robot.webp', kind='advent', ru='Робот Аяз Ата', kk='Аяз Ата робот'),
+    dict(key='ny_panda', file='avatars/ny-panda.webp', kind='advent', ru='Новогодняя панда', kk='Жаңажылдық панда'),
 ]
 BY_KEY = {a['key']: a for a in CATALOG}
 

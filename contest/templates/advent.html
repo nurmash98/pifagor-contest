@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if content_lang == 'kk' %}Адвент-күнтізбе{% else %}Адвент-календарь{% endif %} - Pifagor Contest{% endblock %}
+{% block content %}
+<style>
+  .adv-wrap { position: relative; border-radius: 26px; padding: 26px 22px 30px; overflow: hidden; color: #fff;
+    background: radial-gradient(circle at 15% 0, rgba(255,255,255,.12), transparent 40%), linear-gradient(160deg, #7a0f1d, #a3162a 45%, #5c0a16);
+    box-shadow: 0 18px 40px rgba(90,10,20,.35), inset 0 0 0 6px rgba(246,198,0,.55), inset 0 0 0 9px rgba(120,20,30,.9); }
+  .adv-wrap::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18;
+    background: repeating-linear-gradient(45deg, transparent 0 22px, rgba(255,255,255,.35) 22px 24px), repeating-linear-gradient(-45deg, transparent 0 22px, rgba(255,255,255,.35) 22px 24px); }
+  .adv-head { position: relative; text-align: center; margin-bottom: 22px; }
+  .adv-head h1 { font-weight: 900; font-size: clamp(1.5rem, 4vw, 2.3rem); margin: 0; text-shadow: 0 3px 0 rgba(0,0,0,.25); letter-spacing: .01em; }
+  .adv-head h1 span { color: #fde047; }
+  .adv-head p { margin: 8px auto 0; max-width: 720px; color: #ffe4e6; }
+  .adv-stats { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .adv-pill { background: rgba(0,0,0,.28); border-radius: 30px; padding: 6px 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .adv-grid { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .adv-cell { position: relative; aspect-ratio: 1 / 1.08; perspective: 900px; }
+  .adv-cell.big .adv-door .f { border-color: #fff3b0; box-shadow: 0 0 22px rgba(253,224,71,.6), 0 8px 18px rgba(0,0,0,.35); }
+  .adv-inside { position: absolute; inset: 0; border-radius: 18px; background: linear-gradient(160deg, #fff8e7, #ffeccc); color: #3b0a12;
+    box-shadow: inset 0 4px 14px rgba(120,40,0,.25); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px; gap: 6px; }
+  .adv-inside .t { font-weight: 800; line-height: 1.2; font-size: .98rem; }
+  .adv-inside .lv { font-size: .72rem; font-weight: 800; color: #9f1239; letter-spacing: .05em; }
+  .adv-btn { border: 0; border-radius: 30px; padding: 7px 16px; font-weight: 800; color: #fff; background: #008b42; text-decoration: none; display: inline-block; }
+  .adv-btn:hover { color: #fff; filter: brightness(1.1); }
+  .adv-btn.gift { background: linear-gradient(90deg, #f59e0b, #ef4444); animation: adv-pulse 1.2s ease-in-out infinite; }
+  @keyframes adv-pulse { 50% { transform: scale(1.06); box-shadow: 0 0 18px rgba(245,158,11,.8); } }
+  .adv-gift { font-size: 2.6rem; animation: adv-bounce 1s ease-in-out infinite; }
+  @keyframes adv-bounce { 50% { transform: translateY(-6px) rotate(-6deg); } }
+  .adv-prizes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+  .adv-prizes > div > img { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 3px #f2c230; }
+  .adv-coin { font-weight: 900; color: #92400e; background: #fff3c4; border-radius: 20px; padding: 3px 10px; display: inline-flex; align-items: center; gap: 4px; }
+  .adv-coin img { width: 18px; height: 18px; box-shadow: none; }
+  .adv-door { position: absolute; inset: 0; border-radius: 18px; transform-origin: left center; transition: transform .9s cubic-bezier(.3,.9,.3,1.1); transform-style: preserve-3d;
+    cursor: pointer; z-index: 2; }
+  .adv-door .f, .adv-door .b { position: absolute; inset: 0; border-radius: 18px; backface-visibility: hidden; }
+  .adv-door .f { display: flex; align-items: center; justify-content: center; flex-direction: column; border: 3px solid rgba(246,198,0,.85);
+    box-shadow: 0 8px 18px rgba(0,0,0,.35), inset 0 0 0 4px rgba(255,255,255,.15); overflow: hidden; }
+  .adv-door .f::before, .adv-door .f::after { content: ""; position: absolute; background: rgba(246,198,0,.9); }
+  .adv-door .f::before { left: 50%; top: 0; bottom: 0; width: 10px; margin-left: -5px; }
+  .adv-door .f::after { top: 50%; left: 0; right: 0; height: 10px; margin-top: -5px; }
+  .adv-door .num { position: relative; z-index: 1; font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 900; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.3);
+    background: rgba(0,0,0,.18); border-radius: 50%; width: 1.6em; height: 1.6em; display: flex; align-items: center; justify-content: center; }
+  .adv-door .bow { position: absolute; z-index: 2; top: 8px; right: 10px; font-size: 1.5rem; filter: drop-shadow(0 0 6px #fde047); }
+  .adv-door .sub { position: relative; z-index: 1; margin-top: 6px; font-weight: 800; font-size: .78rem; color: #fff; background: rgba(0,0,0,.3); border-radius: 20px; padding: 2px 10px; }
+  .adv-door .b { transform: rotateY(180deg); background: linear-gradient(160deg, #5c0a16, #8a1222); }
+  .c0 .f { background: linear-gradient(135deg, #0f766e, #14b8a6); } .c1 .f { background: linear-gradient(135deg, #1d4ed8, #60a5fa); }
+  .c2 .f { background: linear-gradient(135deg, #7c3aed, #c084fc); } .c3 .f { background: linear-gradient(135deg, #b45309, #f59e0b); }
+  .c4 .f { background: linear-gradient(135deg, #be123c, #fb7185); } .c5 .f { background: linear-gradient(135deg, #15803d, #4ade80); }
+  .c6 .f { background: linear-gradient(135deg, #0e7490, #22d3ee); } .c7 .f { background: radial-gradient(circle at 30% 30%, #fde047, #f59e0b 40%, #b91c1c); }
+  .adv-cell.opened .adv-door { transform: rotateY(-108deg); pointer-events: none; }
+  .adv-cell.locked .adv-door { cursor: not-allowed; filter: saturate(.55) brightness(.85); }
+  .adv-cell.locked .adv-door:hover { animation: adv-shake .4s; }
+  @keyframes adv-shake { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+  .adv-cell.today:not(.opened) .adv-door .f { animation: adv-glow 1.6s ease-in-out infinite; }
+  @keyframes adv-glow { 50% { box-shadow: 0 0 26px rgba(253,224,71,.95), inset 0 0 0 4px rgba(255,255,255,.35); } }
+  .adv-cell.ready:not(.opened) .adv-door .sub { background: #f59e0b; }
+  #adv-modal { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; background: rgba(10,10,30,.78); }
+  #adv-modal.on { display: flex; }
+  .adv-reveal { background: linear-gradient(160deg, #fff8e7, #ffe4b5); color: #3b0a12; border-radius: 26px; padding: 28px 26px; text-align: center; max-width: 420px; width: 92%;
+    box-shadow: 0 0 0 6px #f2c230, 0 30px 60px rgba(0,0,0,.5); animation: adv-pop .6s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes adv-pop { from { transform: scale(.3) rotate(-10deg); opacity: 0; } }
+  .adv-reveal .adv-prizes > div > img { width: 96px; height: 96px; }
+  .adv-reveal .adv-coin img { width: 28px; height: 28px; }
+  .adv-reveal .adv-coin { font-size: 1.3rem; padding: 6px 14px; }
+  @media (max-width: 768px) { .adv-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } .adv-wrap { padding: 18px 12px 22px; } }
+  @media (prefers-reduced-motion: reduce) { .adv-door { transition: none; } .adv-gift, .adv-btn.gift, .adv-cell.today .adv-door .f { animation: none !important; } }
+</style>
+
+<div class="adv-wrap mb-4">
+  <div class="adv-head">
+    <h1>🎄 {% if content_lang == 'kk' %}Аяз Атаның <span>адвент-күнтізбесі</span>{% else %}Адвент-календарь <span>Аяз Ата</span>{% endif %}</h1>
+    <p>{% if content_lang == 'kk' %}Жаңа жылға дейін күн сайын жаңа терезе ашылады. Ішінде — есеп. Оны 10/10 шеш те, сыйлықты ал: монеталар, жаңажылдық баннерлер мен аватарлар! Өткен терезелерді 7 қаңтарға дейін ашуға болады.{% else %}Каждый день до Нового года открывается новое окошко. В нём — задача. Реши её на 10/10 и забери подарок: монеты, новогодние баннеры и аватары! Пропущенные окошки можно открыть до 7 января.{% endif %}</p>
+    <div class="adv-stats">
+      {% if student %}<span class="adv-pill">🎁 {% if content_lang == 'kk' %}Алынды{% else %}Получено{% endif %}: {{ done }} / {{ total }}</span>{% endif %}
+      {% if open %}<span class="adv-pill">⏳ {% if content_lang == 'kk' %}Аяқталуына{% else %}До конца{% endif %}: <span data-countdown="{{ ends_iso }}"></span></span>
+      {% else %}<span class="adv-pill">🏁 {% if content_lang == 'kk' %}Күнтізбе жабылды{% else %}Календарь закрыт{% endif %}</span>{% endif %}
+      <a class="adv-pill text-white text-decoration-none" href="{% url 'challenge' 'ny27' %}">🎅 {% if content_lang == 'kk' %}Аяз Атаның 3 сыйлығы{% else %}3 подарка Аяз Ата{% endif %} →</a>
+    </div>
+    {% if is_teacher %}<div class="mt-2 small" style="color:#fde68a">👁 {% if content_lang == 'kk' %}Мұғалім көрінісі: барлық терезелер мен сыйлықтар көрінеді.{% else %}Вид учителя: видны все окошки и подарки.{% endif %}</div>{% endif %}
+  </div>
+
+  {% csrf_token %}
+  <div class="adv-grid">
+    {% for w in windows %}
+    <div class="adv-cell {{ w.state }} {% if w.big %}big{% endif %}{% if is_teacher %} opened{% endif %}" data-day="{{ w.day }}" data-state="{{ w.state }}">
+      <div class="adv-inside">
+        {% if w.state == 'locked' and not is_teacher %}
+          <div style="font-size:2rem">🔒</div>
+        {% else %}
+          {% if w.state == 'claimed' or is_teacher %}
+            <div class="adv-prizes">{% for p in w.prizes %}{% include 'advent_prize.html' %}{% endfor %}</div>
+            {% if w.state == 'claimed' %}<div class="small fw-bold text-success">✓ {% if content_lang == 'kk' %}Алынды{% else %}Получено{% endif %}</div>{% endif %}
+          {% endif %}
+          {% if w.state == 'ready' %}
+            <div class="adv-gift">🎁</div>
+            <div class="t">{% if content_lang == 'kk' %}Есеп шешілді!{% else %}Задача решена!{% endif %}</div>
+            {% if open %}<button class="adv-btn gift" data-claim="{{ w.day }}">{% if content_lang == 'kk' %}Сыйлықты алу{% else %}Забрать подарок{% endif %}</button>{% endif %}
+          {% elif w.task %}
+            {% if w.state != 'claimed' %}<div class="lv">{% if content_lang == 'kk' %}ДЕҢГЕЙ{% else %}УРОВЕНЬ{% endif %} {{ w.level }}</div>{% endif %}
+            <div class="t">{{ w.title }}</div>
+            {% if w.state == 'open' or is_teacher %}<a class="adv-btn" href="{{ w.url }}">{% if content_lang == 'kk' %}Шешу ✍️{% else %}Решить ✍️{% endif %}</a>{% endif %}
+            {% if w.state == 'open' and not is_teacher %}<div class="small text-muted">{% if content_lang == 'kk' %}10/10 шеш — ішінде сыйлық{% else %}Реши на 10/10 — внутри подарок{% endif %}</div>{% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+      <div class="adv-door c{{ forloop.counter0 }}" role="button" tabindex="0" aria-label="{{ w.day }}">
+        <div class="f">
+          {% if w.big %}<span class="bow">⭐</span>{% endif %}
+          <span class="num">{{ w.day }}</span>
+          <span class="sub">
+            {% if w.state == 'locked' %}🔒 <span data-countdown="{{ w.opens_iso }}"></span>
+            {% elif w.state == 'ready' %}🎁 {% if content_lang == 'kk' %}сыйлық күтіп тұр{% else %}подарок ждёт{% endif %}
+            {% elif w.state == 'claimed' %}✓ {% if content_lang == 'kk' %}ашылды{% else %}открыто{% endif %}
+            {% else %}{% if content_lang == 'kk' %}желтоқсан · ашу{% else %}декабря · открыть{% endif %}{% endif %}
+          </span>
+        </div>
+        <div class="b"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div id="adv-modal" aria-live="polite">
+  <div class="adv-reveal">
+    <div style="font-size:2.6rem">🎉</div>
+    <h4 class="fw-bold mb-3">{% if content_lang == 'kk' %}Сенің сыйлығың!{% else %}Твой подарок!{% endif %}</h4>
+    <div class="adv-prizes mb-3" id="adv-got"></div>
+    <div class="small text-muted mb-3" id="adv-note">{% if content_lang == 'kk' %}Аватар мен баннерді профильде немесе дүкенде таңда.{% else %}Аватар и баннер можно надеть в профиле или магазине.{% endif %}</div>
+    <a href="{% url 'shop' %}" class="adv-btn me-2" style="background:#3b40a6">🛍 {% if content_lang == 'kk' %}Дүкенге{% else %}В магазин{% endif %}</a>
+    <button class="adv-btn" id="adv-close">{% if content_lang == 'kk' %}Тамаша!{% else %}Супер!{% endif %}</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const KEY = 'adv27-open';
+  let opened = [];
+  try { opened = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+  const today = new Date().getDate(), month = new Date().getMonth();
+  document.querySelectorAll('.adv-cell').forEach(cell => {
+    const day = +cell.dataset.day, st = cell.dataset.state;
+    if (st !== 'locked' && month === 11 && day === today) cell.classList.add('today');
+    if (st !== 'locked' && (opened.includes(day) || st === 'claimed')) cell.classList.add('opened');
+    const door = cell.querySelector('.adv-door');
+    const open = () => {
+      if (st === 'locked' || cell.classList.contains('opened')) return;
+      cell.classList.add('opened');
+      if (!opened.includes(day)) { opened.push(day); try { localStorage.setItem(KEY, JSON.stringify(opened)); } catch (e) {} }
+    };
+    door.addEventListener('click', open);
+    door.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+  const modal = document.getElementById('adv-modal'), got = document.getElementById('adv-got');
+  const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+  const coin = "{% static 'icons/coin-64.png' %}";
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const name = "{{ student.full_name|default:'Pifagor Contest'|escapejs }}";
+  function html(p) {
+    if (p.kind === 'coins') return `<span class="adv-coin"><img src="${coin}" alt="">+${p.amount}</span>`;
+    if (p.kind === 'avatar') return `<div><img src="${esc(p.img)}" alt=""><div class="small fw-bold mt-1">${esc(p.title)}</div></div>`;
+    return `<div><span class="nb b-${esc(p.key)} sm">${esc(name)}</span><div class="small fw-bold mt-1">${esc(p.title)}</div></div>`;
+  }
+  document.querySelectorAll('[data-claim]').forEach(btn => btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    const body = new URLSearchParams({ day: btn.dataset.claim });
+    try {
+      const r = await fetch("{% url 'advent_claim' %}", { method: 'POST', headers: { 'X-CSRFToken': csrf }, body });
+      const j = await r.json();
+      if (!j.ok) { alert(j.error || 'Ошибка'); btn.disabled = false; return; }
+      got.innerHTML = j.prizes.map(html).join('');
+      document.getElementById('adv-note').style.display = j.prizes.some(p => p.kind !== 'coins') ? '' : 'none';
+      modal.classList.add('on');
+      burst();
+    } catch (e) { btn.disabled = false; }
+  }));
+  document.getElementById('adv-close').addEventListener('click', () => location.reload());
+  function burst() {
+    const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;z-index:2001;pointer-events:none';
+    c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+    const x = c.getContext('2d'), cols = ['#f2c230', '#ef4444', '#22c55e', '#3b82f6', '#ec4899', '#fff'];
+    const ps = Array.from({ length: 160 }, () => ({ x: innerWidth / 2, y: innerHeight / 2, vx: (Math.random() - .5) * 16, vy: Math.random() * -14 - 2,
+      s: 4 + Math.random() * 5, c: cols[Math.random() * cols.length | 0], r: Math.random() * 6 }));
+    let t = 0;
+    (function f() { x.clearRect(0, 0, c.width, c.height); ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += .2;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+      if (++t < 140) requestAnimationFrame(f); else c.remove(); })();
+  }
+})();
+</script>
+{% endblock %}

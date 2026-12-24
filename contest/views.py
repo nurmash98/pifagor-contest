@@ -416,8 +416,14 @@ def task_detail(request, task_id):
     task = get_object_or_404(Task, id=task_id)
     student = Student.objects.filter(user=request.user).first()
     if task.hidden and student is not None:
-        messages.info(request, 'Эта задача доступна только на олимпиаде.')
-        return redirect('all_tasks')
+        from . import advent
+        if advent.day_of(task) is not None:
+            if not advent.task_allowed(task):
+                messages.info(request, 'Это окошко адвент-календаря ещё не открылось.')
+                return redirect('advent')
+        else:
+            messages.info(request, 'Эта задача доступна только на олимпиаде.')
+            return redirect('all_tasks')
     back_url = _safe_back_url(request)
     lang = _get_content_lang(request)
     _apply_task_language([task], lang)

@@ -258,6 +258,7 @@
             🎄 <span>{% if content_lang == 'kk' %}<b style="color:#fde047">Аяз Ата 3 сыйлық әкелді!</b> 5, 10 және 15 мерекелік есепті шеш — сыйлықтарды аш{% else %}<b style="color:#fde047">Аяз Ата принёс 3 подарка!</b> Реши 5, 10 и 15 новогодних задач — открой подарки{% endif %}</span>
             <span class="rounded-pill px-3 py-1" style="background:rgba(0,0,0,.3);font-variant-numeric:tabular-nums;white-space:nowrap">⏳ <span data-countdown="{{ challenge_ends }}"></span></span>
             <a href="{% url 'challenge' 'ny27' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#fde047;color:#7f1d1d">{% if content_lang == 'kk' %}Сыйлықтарға{% else %}К подаркам{% endif %} 🎁</a>
+            <a href="{% url 'advent' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#fff;color:#7f1d1d">🗓 {% if content_lang == 'kk' %}Адвент-күнтізбе{% else %}Адвент-календарь{% endif %}</a>
         </div>
     </div>
     {% endif %}

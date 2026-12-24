@@ -4,6 +4,8 @@
 {% block content %}
 {% if not live %}<div class="alert alert-warning rounded-4">👁 Предпросмотр: челлендж ещё не опубликован.</div>{% endif %}
 {% include 'ny27_scene.html' %}
+<a href="{% url 'advent' %}" class="d-flex align-items-center gap-3 text-decoration-none rounded-4 p-3 mb-4" style="background:linear-gradient(90deg,#7a0f1d,#a3162a);color:#fff;box-shadow:inset 0 0 0 3px rgba(246,198,0,.6)">
+  <span style="font-size:2rem">🗓</span><span class="flex-grow-1"><b style="color:#fde047">{% if content_lang == 'kk' %}Адвент-күнтізбе{% else %}Адвент-календарь{% endif %}</b> — {% if content_lang == 'kk' %}күн сайын жаңа терезе: есеп шеш те, жаңажылдық аватар, баннер немесе монета ал{% else %}каждый день новое окошко: реши задачу и получи новогодний аватар, баннер или монеты{% endif %}</span><span class="fw-bold">→</span></a>
 
 <div class="row g-4 mb-4">
     <div class="col-lg-7">

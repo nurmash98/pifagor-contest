@@ -52,7 +52,8 @@ def rank_chip(solved, uid='r', size='md'):
 
 
 BANNER_ICONS = {'code': '>_', 'fire': '🔥', 'gold': '👑', 'champion': '🏆', 'python': '🐍', 'pixel': '♥', 'sakura': '🌸',
-                'ice': '❄', 'storm': '⚡', 'chess': '♞', 'diamond': '💎', 'shanyrak': '☀'}
+                'ice': '❄', 'storm': '⚡', 'chess': '♞', 'diamond': '💎', 'shanyrak': '☀',
+                'ny_snow': '☃', 'ny_garland': '💡', 'ny_night': '🎆'}
 
 
 @register.simple_tag

@@ -72,6 +72,10 @@ CATALOG = {
     'aurora': dict(kind='paid', price=1200, ru='Северное сияние', kk='Солтүстік шұғыла'),
     'diamond': dict(kind='paid', price=1500, ru='Бриллиант', kk='Гауһар'),
     'gold':   dict(kind='paid', price=2000, ru='Алтын', kk='Алтын'),
+    # новогодний адвент-календарь 2027 (contest/advent.py) — не продаются
+    'ny_snow': dict(kind='advent', ru='Снегопад', kk='Қар жауып тұр'),
+    'ny_garland': dict(kind='advent', ru='Гирлянда', kk='Шам гирлянда'),
+    'ny_night': dict(kind='advent', ru='Новогодняя ночь', kk='Жаңа жыл түні'),
     'custom': dict(kind='paid', price=5000, ru='Свой баннер', kk='Өз баннерің'),
 }
 

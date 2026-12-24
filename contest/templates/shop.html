@@ -27,6 +27,7 @@
             <div class="small fw-bold mb-2 text-uppercase" style="letter-spacing:.04em;">
                 {% if b.kind == 'free' %}<span class="text-success">{% if kk == 'kk' %}тегін{% else %}бесплатно{% endif %}</span>
                 {% elif b.kind == 'gift' %}<span style="color:#00a6c8;">🎁 {% if kk == 'kk' %}сыйлық{% else %}подарок{% endif %}</span>
+                {% elif b.kind == 'advent' %}<span style="color:#c2185b;">🎄 {% if kk == 'kk' %}адвент{% else %}адвент{% endif %}</span>
                 {% elif b.kind == 'award' %}<span style="color:#b8860b;">🏅 {% if kk == 'kk' %}марапат{% else %}награда{% endif %}</span>
                 {% else %}<span class="text-warning-emphasis"><img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""> {{ b.price }}</span>{% endif %}
             </div>
@@ -43,6 +44,8 @@
                     <button class="btn btn-sm btn-outline-secondary rounded-pill px-3">{% if kk == 'kk' %}Тағу{% else %}Надеть{% endif %}</button></form>
             {% elif b.kind == 'award' %}
                 <a href="{% url 'hall_of_fame' %}" class="btn btn-sm btn-outline-warning rounded-pill px-3">{% if kk == 'kk' %}Тоқсанда 1-орын{% else %}1 место в четверти{% endif %}</a>
+            {% elif b.kind == 'advent' %}
+                <a href="{% url 'advent' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#c2185b;color:#fff">🎄 {% if kk == 'kk' %}Адвент-күнтізбе{% else %}Адвент-календарь{% endif %}</a>
             {% elif b.kind == 'gift' and b.challenge %}
                 <a href="{% url 'challenge' b.challenge %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#c2185b;color:#fff">🌴 {% if kk == 'kk' %}Челлендж{% else %}Челлендж{% endif %} {{ b.progress }}/{{ b.need }}</a>
             {% elif b.kind == 'gift' %}
@@ -90,6 +93,8 @@
             {% if a.kind == 'soon' %}<span class="badge bg-secondary rounded-pill px-3 py-2">🔒 {% if kk == 'kk' %}Жақында{% else %}Скоро{% endif %}</span>
             {% elif not student %}{% if a.kind == 'paid' %}<span class="text-warning-emphasis small fw-bold"><img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""> {{ a.price }}</span>{% endif %}
             {% elif a.on %}<span class="badge bg-success rounded-pill px-3 py-2">✓</span>
+            {% elif a.kind == 'advent' and not a.owned %}
+                <a href="{% url 'advent' %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#c2185b;color:#fff">🎄 {% if kk == 'kk' %}Адвент{% else %}Адвент{% endif %}</a>
             {% elif a.kind == 'gift' and not a.owned %}
                 <a href="{% url 'challenge' a.challenge %}" class="btn btn-sm rounded-pill px-3 fw-bold" style="background:#c2185b;color:#fff">🎁 {% if kk == 'kk' %}Челлендж{% else %}За челлендж{% endif %}</a>
             {% elif not a.owned and a.short %}
