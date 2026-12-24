@@ -65,3 +65,12 @@ class RecapTests(TestCase):
         self.assertContains(r, 'Ахметов Ерлан')
         r = self.client.get(reverse('recap') + f'?student={self.a.id}')
         self.assertContains(r, 'Ерлан, это твой')
+
+
+class RecapNavTests(TestCase):
+    def test_staff_sees_recap_button(self):
+        tu = User.objects.create_user('rcs', password='p', is_staff=True)
+        self.client.force_login(tu)
+        with mock.patch('django.utils.timezone.localdate', return_value=datetime(2026, 12, 24).date()):
+            r = self.client.get(reverse('teacher_dashboard'))
+        self.assertContains(r, reverse('recap'))
