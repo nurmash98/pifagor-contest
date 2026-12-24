@@ -63,11 +63,42 @@
   .adv-reveal .adv-prizes > div > img { width: 96px; height: 96px; }
   .adv-reveal .adv-coin img { width: 28px; height: 28px; }
   .adv-reveal .adv-coin { font-size: 1.3rem; padding: 6px 14px; }
-  @media (max-width: 768px) { .adv-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } .adv-wrap { padding: 18px 12px 22px; } }
+
+  /* ===== оформление: крыша со снегом, гирлянда, узор ою, снежные шапки на дверцах ===== */
+  .adv-wrap { padding-top: 64px; }
+  .adv-roof { position: absolute; left: 0; right: 0; top: 0; height: 46px; z-index: 3; pointer-events: none; }
+  .adv-roof svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 4px 4px rgba(0,0,0,.25)); }
+  .adv-lights { position: absolute; left: 3%; right: 3%; top: 40px; height: 34px; z-index: 3; pointer-events: none; display: flex; justify-content: space-between; }
+  .adv-lights::before { content: ""; position: absolute; left: -2%; right: -2%; top: -6px; height: 18px; border-bottom: 2px solid #1f2937; border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+  .adv-lights i { position: relative; width: 11px; height: 17px; border-radius: 50% 50% 45% 45%; margin-top: 8px; animation: adv-bulb 1.4s ease-in-out infinite; }
+  .adv-lights i::before { content: ""; position: absolute; top: -4px; left: 2px; width: 7px; height: 5px; background: #374151; border-radius: 2px; }
+  .adv-lights i:nth-child(odd) { margin-top: 12px; }
+  .adv-lights i.r { background: #ff4d4d; color: #ff4d4d; } .adv-lights i.y { background: #ffd84d; color: #ffd84d; animation-delay: .35s; }
+  .adv-lights i.g { background: #4ade80; color: #4ade80; animation-delay: .7s; } .adv-lights i.b { background: #60a5fa; color: #60a5fa; animation-delay: 1.05s; }
+  .adv-lights i.p { background: #f472b6; color: #f472b6; animation-delay: .5s; }
+  @keyframes adv-bulb { 0%, 100% { box-shadow: 0 0 10px 2px currentColor; opacity: 1; } 50% { box-shadow: 0 0 2px 0 currentColor; opacity: .45; } }
+  .adv-door .f .oyu { position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2760%27%20height%3D%2760%27%20viewBox%3D%270%200%2060%2060%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%20opacity%3D%27.9%27%3E%3Cpath%20d%3D%27M30%2044%20V30%20M30%2030%20C30%2020%2020%2014%2014%2020%20C9%2025%2014%2032%2019%2029%27/%3E%3Cpath%20d%3D%27M30%2030%20C30%2020%2040%2014%2046%2020%20C51%2025%2046%2032%2041%2029%27/%3E%3Cpath%20d%3D%27M30%2044%20C24%2044%2020%2050%2024%2054%20M30%2044%20C36%2044%2040%2050%2036%2054%27/%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%278%27%20r%3D%272.4%27%20fill%3D%27white%27%20stroke%3D%27none%27/%3E%3Cpath%20d%3D%27M0%200%20L6%206%20M60%200%20L54%206%20M0%2060%20L6%2054%20M60%2060%20L54%2054%27/%3E%3C/g%3E%3C/svg%3E") center / 46px 46px; opacity: .16; }
+  .adv-door .f .cap { position: absolute; left: -4px; right: -4px; top: -3px; height: 22px; z-index: 2;
+    background: radial-gradient(circle at 10% 0, #fff 14px, transparent 15px), radial-gradient(circle at 32% 0, #fff 17px, transparent 18px), radial-gradient(circle at 55% 0, #fff 13px, transparent 14px),
+      radial-gradient(circle at 78% 0, #fff 18px, transparent 19px), radial-gradient(circle at 98% 0, #fff 13px, transparent 14px), linear-gradient(#fff, #fff) top / 100% 7px no-repeat;
+    filter: drop-shadow(0 2px 1px rgba(0,40,90,.25)); }
+  .adv-door .knob { position: absolute; z-index: 2; right: 10px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff7c2, #d4a017); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .adv-door .num { font-family: inherit; background: radial-gradient(circle, rgba(0,0,0,.28), rgba(0,0,0,.12)); box-shadow: 0 0 0 3px rgba(246,198,0,.8), inset 0 0 12px rgba(0,0,0,.25); }
+  .adv-door .bowc { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1px; height: 1px; }
+  .adv-cell.big .adv-door .num { color: #fff7c2; }
+  .adv-cell.big .adv-door .f { background: radial-gradient(circle at 50% 35%, #fff3b0 0, #f59e0b 30%, #b91c1c 75%, #7f1d1d 100%); }
+  .adv-cell.big .adv-door .f .tree { position: absolute; z-index: 1; bottom: 8px; font-size: 1.4rem; opacity: .95; }
+  .adv-floor { position: relative; margin-top: 18px; height: 40px; display: flex; justify-content: space-around; align-items: flex-end; font-size: 1.7rem; z-index: 1; }
+  .adv-floor::after { content: ""; position: absolute; left: -30px; right: -30px; bottom: -34px; height: 46px; background: #fff; border-radius: 50% 50% 0 0 / 100% 100% 0 0; opacity: .95; }
+  .adv-spark { position: fixed; z-index: 1500; pointer-events: none; font-size: 14px; animation: adv-spark 1s ease-out forwards; }
+  @keyframes adv-spark { to { transform: translate(var(--dx), var(--dy)) rotate(200deg) scale(.4); opacity: 0; } }
+  @media (max-width: 768px) { .adv-lights i:nth-child(n+11) { display: none; } .adv-wrap { padding-top: 60px !important; } .adv-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; } .adv-wrap { padding: 18px 12px 22px; } }
   @media (prefers-reduced-motion: reduce) { .adv-door { transition: none; } .adv-gift, .adv-btn.gift, .adv-cell.today .adv-door .f { animation: none !important; } }
 </style>
 
 <div class="adv-wrap mb-4">
+  <div class="adv-roof"><svg viewBox="0 0 1200 46" preserveAspectRatio="none"><path fill="#fff" d="M0 0 H1200 V18 C1170 30 1150 14 1120 24 C1100 30 1095 44 1088 44 C1081 44 1080 28 1060 24 C1030 18 1010 34 980 26 C960 20 955 40 948 40 C941 40 940 22 910 20 C880 18 860 32 830 26 C810 22 806 46 798 46 C790 46 790 24 760 22 C730 20 710 34 680 28 C660 24 657 42 650 42 C643 42 640 22 610 20 C580 18 560 32 530 26 C510 22 506 44 498 44 C490 44 490 24 460 22 C430 20 410 34 380 28 C360 24 356 40 349 40 C342 40 340 22 310 20 C280 18 260 32 230 26 C210 22 205 46 197 46 C189 46 188 26 160 22 C130 18 110 32 80 26 C60 22 56 40 49 40 C42 40 40 20 0 18 Z"/></svg></div>
+  <div class="adv-lights">{% for c in "rygbprygbprygbprygbp" %}<i class="{{ c }}"></i>{% endfor %}</div>
   <div class="adv-head">
     <h1>🎄 {% if content_lang == 'kk' %}Аяз Атаның <span>адвент-күнтізбесі</span>{% else %}Адвент-календарь <span>Аяз Ата</span>{% endif %}</h1>
     <p>{% if content_lang == 'kk' %}Жаңа жылға дейін күн сайын жаңа терезе ашылады. Ішінде — есеп. Оны 10/10 шеш те, сыйлықты ал: монеталар, жаңажылдық баннерлер мен аватарлар! Өткен терезелерді 7 қаңтарға дейін ашуға болады.{% else %}Каждый день до Нового года открывается новое окошко. В нём — задача. Реши её на 10/10 и забери подарок: монеты, новогодние баннеры и аватары! Пропущенные окошки можно открыть до 7 января.{% endif %}</p>
@@ -106,7 +137,8 @@
       </div>
       <div class="adv-door c{{ forloop.counter0 }}" role="button" tabindex="0" aria-label="{{ w.day }}">
         <div class="f">
-          {% if w.big %}<span class="bow">⭐</span>{% endif %}
+          <span class="oyu"></span><span class="cap"></span><span class="knob"></span>
+          {% if w.big %}<span class="bow">⭐</span><span class="tree">🎄🎆🎄</span>{% endif %}
           <span class="num">{{ w.day }}</span>
           <span class="sub">
             {% if w.state == 'locked' %}🔒 <span data-countdown="{{ w.opens_iso }}"></span>
@@ -120,6 +152,7 @@
     </div>
     {% endfor %}
   </div>
+  <div class="adv-floor" aria-hidden="true"><span>🎄</span><span>⛄</span><span>🎁</span><span>🎄</span><span class="d-none d-md-inline">🦌</span><span class="d-none d-md-inline">🎁</span><span>🎄</span></div>
 </div>
 
 <div id="adv-modal" aria-live="polite">
@@ -147,11 +180,23 @@
     const open = () => {
       if (st === 'locked' || cell.classList.contains('opened')) return;
       cell.classList.add('opened');
+      sparks(cell);
       if (!opened.includes(day)) { opened.push(day); try { localStorage.setItem(KEY, JSON.stringify(opened)); } catch (e) {} }
     };
     door.addEventListener('click', open);
     door.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   });
+  function sparks(cell) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = cell.getBoundingClientRect(), em = ['✨', '❄', '⭐', '✦'];
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement('span'); s.className = 'adv-spark'; s.textContent = em[i % em.length];
+      s.style.left = (r.left + r.width * (.2 + Math.random() * .6)) + 'px'; s.style.top = (r.top + r.height * (.2 + Math.random() * .6)) + 'px';
+      s.style.color = ['#fde047', '#fff', '#93c5fd', '#f9a8d4'][i % 4];
+      s.style.setProperty('--dx', (Math.random() - .5) * 180 + 'px'); s.style.setProperty('--dy', (-40 - Math.random() * 120) + 'px');
+      document.body.appendChild(s); setTimeout(() => s.remove(), 1100);
+    }
+  }
   const modal = document.getElementById('adv-modal'), got = document.getElementById('adv-got');
   const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
   const coin = "{% static 'icons/coin-64.png' %}";
