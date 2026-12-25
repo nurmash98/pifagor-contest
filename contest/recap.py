@@ -45,41 +45,51 @@ def _solved_all():
     return out
 
 
-def platform(fresh=False):
-    """Итоги года по всей платформе (кеш 30 минут)."""
-    ck = f'recap:{YEAR}:platform'
+def platform(fresh=False, classes=None):
+    """Итоги года (кеш 30 минут): по всей платформе или, если заданы classes, только по ученикам этих классов."""
+    ck = f'recap:{YEAR}:platform' + ('' if classes is None else ':' + '-'.join(sorted(classes)))
     got = None if fresh else cache.get(ck)
     if got is not None:
         return got
     from .models import Attempt, Duel, Student, Task
+    studs = Student.objects.only('id', 'full_name', 'school_class', 'avatar')
+    if classes is not None:
+        studs = studs.filter(school_class__in=classes)
+    students = {s.id: s for s in studs}
     solved = _solved_all()
-    students = {s.id: s for s in Student.objects.only('id', 'full_name', 'school_class', 'avatar')}
+    if classes is not None:
+        solved = {sid: v for sid, v in solved.items() if sid in students}
     counts = {sid: len(v) for sid, v in solved.items() if sid in students}
     total_solved = sum(counts.values())
     days = Counter(timezone.localtime(w).date() for v in solved.values() for w, _t, _s in v)
     busiest = days.most_common(1)[0] if days else None
     months = Counter(timezone.localtime(w).month for v in solved.values() for w, _t, _s in v)
     year_q = Q(submitted_at__year=YEAR)
-    attempts = Attempt.objects.filter(year_q).count()
+    atts = Attempt.objects.filter(year_q)
+    duels = Duel.objects.filter(created_at__year=YEAR).exclude(status='ACTIVE')
+    if classes is not None:
+        atts = atts.filter(submission__student__school_class__in=classes)
+        duels = duels.filter(Q(player1__school_class__in=classes) | Q(player2__school_class__in=classes))
+    attempts = atts.count()
     task_pop = Counter(t for v in solved.values() for _w, t, _s in v)
     titles = dict(Task.objects.filter(id__in=[t for t, _n in task_pop.most_common(3)]).values_list('id', 'title'))
     # классы: среднее число решённых задач на ученика класса (среди учеников, решивших хоть одну)
     by_class = defaultdict(list)
     for sid, n in counts.items():
         by_class[students[sid].school_class].append(n)
-    classes = sorted(({'name': c, 'solved': sum(v), 'students': len(v), 'avg': round(sum(v) / len(v), 1)}
+    class_rows = sorted(({'name': c, 'solved': sum(v), 'students': len(v), 'avg': round(sum(v) / len(v), 1)}
                       for c, v in by_class.items() if c and c[:1].isdigit()), key=lambda r: -r['solved'])
     top = sorted(counts.items(), key=lambda kv: -kv[1])[:10]
     got = {
         'students': len(counts),
         'solved': total_solved,
         'attempts': attempts,
-        'duels': Duel.objects.filter(created_at__year=YEAR).exclude(status='ACTIVE').count() if hasattr(Duel, 'created_at') else 0,
+        'duels': duels.count(),
         'active_days': len(days),
         'busiest': {'date': busiest[0].isoformat(), 'n': busiest[1]} if busiest else None,
         'months': [months.get(m, 0) for m in range(1, 13)],
         'popular': [{'title': titles.get(t, ''), 'n': n} for t, n in task_pop.most_common(3)],
-        'classes': classes,
+        'classes': class_rows,
         'top': [{'name': students[sid].full_name, 'class': students[sid].school_class, 'n': n, 'avatar': students[sid].avatar} for sid, n in top],
         'counts': counts,                    # для процентилей и мест в классе
         'class_of': {sid: students[sid].school_class for sid in counts},

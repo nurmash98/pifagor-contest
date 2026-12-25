@@ -217,10 +217,14 @@
       <div class="rc-k mt-3">{% if kk %}Мұғалімге{% else %}Для учителя{% endif %}</div>
       <h1 class="rc-h">{% if kk %}Pifagor Contest<br>2026 қорытындысы{% else %}Итоги 2026<br>Pifagor Contest{% endif %}</h1>
       <p class="rc-p">{{ teacher_name }}</p>
+      {% if class_choices %}<div class="interactive mt-3">
+        {% if class_choices|length > 1 %}<a class="rc-chip text-decoration-none" style="{% if not picked %}background:#fff;color:#4c1d95{% else %}color:#fff{% endif %}" href="{% url 'recap' %}">{% if admin_scope %}{% if kk %}Бүкіл мектеп{% else %}Вся школа{% endif %}{% else %}{% if kk %}Барлығы{% else %}Все{% endif %}{% endif %}</a>{% endif %}
+        {% for c in class_choices %}<a class="rc-chip text-decoration-none" style="{% if c == picked %}background:#fff;color:#4c1d95{% else %}color:#fff{% endif %}" href="{% url 'recap' %}?class={{ c|urlencode }}">{{ c }}</a>{% endfor %}
+      </div>{% elif not whole_school %}<p class="rc-p">{% if kk %}Сізге әлі сынып бекітілмеген.{% else %}За вами пока не закреплены классы.{% endif %}</p>{% endif %}
     </section>
     <section class="rc-slide" style="background:linear-gradient(160deg,#064e3b,#047857 50%,#0d9488)">
       <span class="blob" style="width:280px;height:280px;background:#34d399;top:20%;right:-90px"></span>
-      <div class="rc-k">{% if kk %}Платформа{% else %}Платформа{% endif %}</div>
+      <div class="rc-k">{% if picked %}{{ picked }}{% elif whole_school %}{% if kk %}Бүкіл мектеп{% else %}Вся школа{% endif %}{% else %}{% if kk %}Сіздің сыныптарыңыз{% else %}Ваши классы{% endif %}{% endif %}</div>
       <div class="rc-big" data-count="{{ plat.solved }}">0</div>
       <p class="rc-p">{% if kk %}есеп 10/10-ға шешілді{% else %}задач решено на 10/10{% endif %}</p>
       <div class="rc-grid">
@@ -243,14 +247,14 @@
       <h2 class="rc-h">{% if kk %}Жылдың ТОП-10{% else %}ТОП-10 года{% endif %}</h2>
       <ul class="rc-list">{% for r in plat.top %}<li style="transition-delay:{{ forloop.counter0 }}00ms"><span class="pl">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}</span>{{ r.name }} <small style="opacity:.75">{{ r.class }}</small><span class="n">{{ r.n }}</span></li>{% endfor %}</ul>
     </section>
-    <section class="rc-slide" style="background:linear-gradient(160deg,#172554,#1d4ed8 55%,#7c3aed)">
+    {% if plat.classes|length > 1 %}<section class="rc-slide" style="background:linear-gradient(160deg,#172554,#1d4ed8 55%,#7c3aed)">
       <div class="rc-k">{% if kk %}Сыныптар{% else %}Классы{% endif %}</div>
       <h2 class="rc-h">{% if kk %}Ең белсенді сыныптар{% else %}Самые активные классы{% endif %}</h2>
       <ul class="rc-list">{% for c in plat.classes|slice:":8" %}<li style="transition-delay:{{ forloop.counter0 }}00ms"><span class="pl">{{ forloop.counter }}</span>{{ c.name }} <small style="opacity:.75">{{ c.students }} {% if kk %}оқ.{% else %}уч.{% endif %} · ⌀ {{ c.avg }}</small><span class="n">{{ c.solved }}</span></li>{% endfor %}</ul>
       {% if plat.popular %}<p class="rc-p mt-3">🔥 {% if kk %}Ең танымал есеп:{% else %}Самая популярная задача:{% endif %} <b>{{ plat.popular.0.title }}</b> ({{ plat.popular.0.n }})</p>{% endif %}
-    </section>
+    </section>{% endif %}
     <section class="rc-slide" style="background:linear-gradient(160deg,#4a044e,#86198f 50%,#c026d3)">
-      <div class="rc-k">{% if kk %}Сіздің сыныптарыңыз{% else %}Ваши классы{% endif %}</div>
+      <div class="rc-k">{% if picked %}{{ picked }}{% elif whole_school %}{% if kk %}Барлық сыныптар{% else %}Все классы{% endif %}{% else %}{% if kk %}Сіздің сыныптарыңыз{% else %}Ваши классы{% endif %}{% endif %}</div>
       <h2 class="rc-h">{% if kk %}Сыныптар қорытындысы{% else %}Итоги по классам{% endif %}</h2>
       <div class="interactive" style="max-height:62vh;overflow:auto">
       <table class="rc-tbl"><tr><th>{% if kk %}Сынып{% else %}Класс{% endif %}</th><th>✅</th><th>{% if kk %}Белс.{% else %}Актив.{% endif %}</th><th>⌀</th><th>{% if kk %}Үздік{% else %}Лучший{% endif %}</th></tr>

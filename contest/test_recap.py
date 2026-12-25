@@ -74,3 +74,50 @@ class RecapNavTests(TestCase):
         with mock.patch('django.utils.timezone.localdate', return_value=datetime(2026, 12, 24).date()):
             r = self.client.get(reverse('teacher_dashboard'))
         self.assertContains(r, reverse('recap'))
+
+
+class RecapScopeTests(RecapTests):
+    """Учитель видит только свои классы, даже с is_staff (он есть у каждого учителя)."""
+
+    def setUp(self):
+        super().setUp()
+        self.c = Student.objects.create(user=User.objects.create_user('rc3', password='p'), full_name='Чужой Ученик', school_class='9A')
+        self.d = Student.objects.create(user=User.objects.create_user('rc4', password='p'), full_name='Свой Седьмой', school_class='7A')
+        self.give(self.a, self.tasks[0], at(2026, 11, 3))
+        self.give(self.d, self.tasks[1], at(2026, 11, 3))
+        for t in self.tasks[:4]:
+            self.give(self.c, t, at(2026, 11, 4))
+        self.tu = User.objects.create_user('rcs1', password='p', is_staff=True)
+        Teacher.objects.create(user=self.tu, full_name='Учитель', classes='7A, 7B')
+
+    test_student_stats = test_page_student_and_closed = test_teacher_view = None
+
+    def test_teacher_only_own_classes(self):
+        self.client.force_login(self.tu)
+        r = self.client.get(reverse('recap'))
+        self.assertEqual(r.context['plat']['solved'], 2)
+        self.assertEqual(r.context['plat']['attempts'], 2)
+        self.assertNotContains(r, 'Чужой Ученик')
+        self.assertEqual({c['name'] for c in r.context['plat']['classes']}, {'7A', '7B'})
+        self.assertEqual({c['name'] for c in r.context['classes']}, {'7A', '7B'})
+        self.assertNotContains(r, 'Вся школа')
+        r = self.client.get(reverse('recap'), {'class': '7B'})
+        self.assertContains(r, 'Ахметов Ерлан')
+        self.assertNotContains(r, 'Свой Седьмой')
+        for q in ({'class': '9A'}, {'student': self.c.id}):          # чужой класс или ученик
+            r = self.client.get(reverse('recap'), q)
+            self.assertNotContains(r, 'Чужой')
+            self.assertEqual(r.context['mode'], 'teacher')
+
+    def test_admin_whole_school_and_teacher_without_classes(self):
+        self.client.force_login(User.objects.create_superuser('rcadm', password='p'))
+        r = self.client.get(reverse('recap'))
+        self.assertContains(r, 'Чужой Ученик')
+        self.assertContains(r, 'Вся школа')
+        self.assertNotContains(self.client.get(reverse('recap'), {'class': '7B'}), 'Чужой Ученик')
+        tu = User.objects.create_user('rcs2', password='p')
+        Teacher.objects.create(user=tu, full_name='Новый', classes='')
+        self.client.force_login(tu)
+        r = self.client.get(reverse('recap'))
+        self.assertEqual(r.context['plat']['solved'], 0)
+        self.assertNotContains(r, 'Чужой Ученик')

@@ -17,20 +17,34 @@ def recap_page(request):
     if not is_teacher and not recap.is_open():
         messages.info(request, 'Рекап 2026 уже закрыт. До встречи в конце 2027 года!')
         return redirect('all_tasks')
+    # Учитель видит только свои классы (is_staff есть у каждого учителя — это не «админ»).
+    # Вся школа — только у админа без своих классов; у него names = None.
+    names = None
+    if is_teacher:
+        names = teacher.class_list() if teacher else None
+        if not names:
+            names = None if request.user.is_superuser else []
     plat = recap.platform()
     ctx = {'plat': plat, 'kk': kk, 'year': recap.YEAR, 'is_teacher': is_teacher,
            'months_short': recap.MONTHS_KK if kk else recap.MONTHS_RU, 'ends_iso': recap.ends_at().isoformat()}
     target = student
     if is_teacher and request.GET.get('student', '').isdigit():
         target = get_object_or_404(Student, id=int(request.GET['student']))
-        if teacher is not None and not request.user.is_staff and target.school_class not in teacher.class_list():
+        if not request.user.is_superuser and target.school_class not in (names or []):
             target = None
     if target is not None:
         ctx['st'] = recap.student(target, kk)
         ctx['mode'] = 'student'
     else:
-        names = None if (teacher is None or request.user.is_staff) else teacher.class_list()
-        ctx['classes'] = recap.classes_summary(names)
+        # ?class=7B — показать один класс (например, на уроке)
+        choices = [c['name'] for c in plat['classes']] if names is None else names
+        choices = sorted(choices, key=lambda c: (int(''.join(ch for ch in c if ch.isdigit()) or 0), c))
+        picked = request.GET.get('class', '')
+        picked = picked if picked in choices else ''
+        scope = [picked] if picked else names
+        plat = ctx['plat'] = recap.platform(classes=scope)
+        ctx.update(class_choices=choices, picked=picked, whole_school=scope is None, admin_scope=names is None)
+        ctx['classes'] = recap.classes_summary(scope)
         ctx['mode'] = 'teacher'
         ctx['teacher_name'] = teacher.full_name if teacher else request.user.get_username()
     short = ctx['months_short']
