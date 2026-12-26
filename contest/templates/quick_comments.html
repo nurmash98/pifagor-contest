@@ -6,17 +6,18 @@
 </div>
 <script>
 (function () {
-    var box = document.getElementById('qc-target'), kk = false;
+    // поле стоит в форме ПОСЛЕ этого шаблона, поэтому ищем его в момент клика, а не при загрузке
+    var kk = false, field = function () { return document.getElementById('qc-target'); };
     document.querySelectorAll('.qc-b').forEach(function (b) {
         b.addEventListener('click', function () {
-            var t = b.textContent.trim(), v = box.value;
+            var box = field(), t = b.textContent.trim(), v = box.value;
             if (v.indexOf(t) !== -1) { box.value = v.replace(t, '').replace(/\s{2,}/g, ' ').trim(); b.classList.remove('active'); }
             else { box.value = (v.trim() ? v.trim() + ' ' : '') + t; b.classList.add('active'); }
             box.focus();
         });
     });
     document.getElementById('qc-lang').addEventListener('click', function () {
-        kk = !kk; this.textContent = kk ? 'Рус' : 'Қаз';
+        var box = field(); kk = !kk; this.textContent = kk ? 'Рус' : 'Қаз';
         document.querySelectorAll('.qc-b').forEach(function (b) { b.textContent = kk ? b.dataset.kk : b.dataset.ru; b.classList.toggle('active', box.value.indexOf(b.textContent) !== -1); });
     });
 })();
