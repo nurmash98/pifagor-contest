@@ -5,12 +5,12 @@
 
 {% block content %}
 <div class="row mb-4 align-items-center">
-    <div class="col">
+    <div class="col-12 col-sm">
         <h3 class="fw-bold" style="color: #1a1a4b;">{% t "Курсы" %}</h3>
         <p class="text-muted small mb-0">{% t "Подборки задач по темам" %}</p>
     </div>
     {% if gift_student and gift_ready %}
-    <div class="col-auto">
+    <div class="col-12 col-sm-auto mt-3 mt-sm-0">
         <button type="button" id="gift-btn" class="gift-code" data-url="{% url 'daily_gift' %}" data-amount="{{ gift_amount }}"
                 title="{% if content_lang == 'kk' %}Күнде +{{ gift_amount }} тиын{% else %}Каждый день +{{ gift_amount }} монет{% endif %}">
             <span class="gc-bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span class="gc-title">daily_gift.py</span></span>

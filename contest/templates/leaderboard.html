@@ -180,6 +180,7 @@
             .lb-row.has-b { padding: 10px 14px !important; white-space: normal; font-weight: 700; }
             .nb-ico { flex: none; }
             @media (max-width: 575.98px) {
+                .lb-cl th, .lb-cl td { font-size: .875rem; padding-left: 4px !important; padding-right: 4px !important; } .lb-cl th { white-space: normal; line-height: 1.2; width: auto !important; }
                 .lb-head, .lb-row { grid-template-columns: 34px minmax(0, 1fr) auto; column-gap: 6px; }
                 .lb-hide-sm { display: none; }
                 .lb-sub { display: block; }
@@ -220,7 +221,7 @@
                 <div class="card-header bg-white fw-bold py-3" style="color: #1a1a4b;">
                     {% t "Параллель" %} {{ board.grade }}
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive lb-cl">
                     <table class="table table-hover align-middle mb-0">
                         <thead style="background-color: #f4f6f9; color: #1a1a4b;">
                             <tr>

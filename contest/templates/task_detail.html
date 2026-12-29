@@ -16,10 +16,10 @@
     {% include 'task_nav.html' %}
 </div>
 
-<div class="row g-4">
+<div class="row g-4 tk">
     <!-- Левая колонка: Условие задачи -->
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+    <div class="col-lg-6 tk-l">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4 tk-q">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h3 class="fw-bold mb-0" style="color: #1a1a4b;">{{ task.display_title }}</h3>
                 {% if task.level == 'A' %}
@@ -47,7 +47,7 @@
 
         {% if attempts %}
         <!-- История попыток: оценка и комментарий учителя за каждую; итог = лучшая -->
-        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4 tk-a">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                 <h6 class="fw-bold mb-0" style="color: #1a1a4b;">📝 {% t "Мои попытки" %} ({{ attempts|length }})</h6>
                 {% if submission.is_graded %}
@@ -90,7 +90,7 @@
 
         {% if not readonly %}
         <!-- Предупреждение об ИИ -->
-        <div class="alert alert-danger border-0 shadow-sm rounded-4 p-3 d-flex align-items-center" role="alert">
+        <div class="alert alert-danger border-0 shadow-sm rounded-4 p-3 d-flex align-items-center tk-w" role="alert">
             <div class="fs-3 me-3">⚠️</div>
             <div>
                 <strong class="d-block mb-1">{% t "Важно: Честное решение" %}</strong>
@@ -101,7 +101,7 @@
     </div>
 
     <!-- Правая колонка: Форма отправки решения -->
-    <div class="col-lg-6">
+    <div class="col-lg-6 tk-r" id="tk-code">
         {% if is_guest %}
             <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column">
                 <h5 class="fw-bold mb-2" style="color: #1a1a4b;">{% if content_lang == 'kk' %}Байқап көр{% else %}Попробуй написать код{% endif %}</h5>
@@ -172,7 +172,7 @@
                               placeholder="{% t '# Напишите ваш код здесь...' %}">{{ editor_code }}</textarea>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex justify-content-between align-items-center tk-s">
                     <span class="small text-muted">
                         {% t "Текущий статус:" %} <strong>{% t submission.get_status_display %}</strong>
                     </span>
@@ -200,5 +200,18 @@
     </div>
 </div>
 {% include 'task_nav.html' with big=1 %}
+<button type="button" class="tk-go in-frame-hide" id="tk-go" hidden><i class="bi bi-code-slash"></i> {% if content_lang == 'kk' %}Код жазу{% else %}Писать код{% endif %}</button>
+<style>.tk-go{display:none}
+@media(max-width:991.98px){.tk{display:flex;flex-direction:column;flex-wrap:nowrap;margin:0;gap:14px}.tk>*{padding:0;margin:0}.tk-l{display:contents}.tk-l>*{margin:0!important}.tk-q{order:1}.tk-w{order:2;padding:10px 14px!important;font-size:.9375rem;line-height:1.35}.tk-w .fs-3{font-size:1.2rem!important;margin-right:10px!important}.tk-r{order:3;scroll-margin-top:76px}.tk-a{order:4}
+.tk .card{padding:18px 16px!important}.tk-s{flex-direction:column;align-items:stretch!important;gap:10px}.tk-r .btn-pifagor-green{width:100%;min-height:50px;font-size:1.0625rem;font-weight:650}
+.tk-go:not([hidden]){display:block;position:fixed;z-index:1029;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));border:0;border-radius:26px;min-height:50px;padding:0 24px;background:#008b42;color:#fff;font-weight:700;font-size:1.0625rem;box-shadow:0 6px 20px #0005;white-space:nowrap}html.has-dock .tk-go{bottom:calc(106px + env(safe-area-inset-bottom))}html.kbd .tk-go{display:none!important}}</style>
+<script>
+// Телефон: условие длинное — кнопка ведёт сразу к редактору и прячется, когда он уже на экране.
+(function () {
+    var b = document.getElementById('tk-go'), t = document.getElementById('tk-code'); if (!window.IntersectionObserver) { return; }
+    new IntersectionObserver(function (e) { b.hidden = e[0].isIntersecting || e[0].boundingClientRect.top < 0; }, {rootMargin: '0px 0px -150px 0px'}).observe(t);
+    b.addEventListener('click', function () { (t.querySelector('.CodeMirror') || t.querySelector('textarea.code-editor') || t).scrollIntoView({block: 'center', behavior: 'smooth'}); });
+})();
+</script>
 {% include 'code_editor.html' %}
 {% endblock %}

@@ -98,6 +98,18 @@ html.os.os-home body>footer{display:none}
 @media (max-width:991.98px){html.os #ny-snow-toggle{bottom:calc(104px + env(safe-area-inset-bottom))!important}}
 html.os:not(.os-home) .site-promo{display:none!important}
 @media (min-width:992px) and (max-width:1180px){.apps{grid-template-columns:repeat(2,104px)}.os-me small,.os-me b{max-width:120px}}
+/* телефон: крупнее кнопки, ленты фильтров без переноса, ничего не перекрывает текст */
+@media (max-width:767.98px){
+ html.os main .btn-sm:not(.py-0){padding-top:9px;padding-bottom:9px;font-size:.9375rem}
+ html.os main .btn-group:not(:has(.dropdown-menu)){display:flex;flex-wrap:nowrap!important;overflow-x:auto;max-width:100%;scrollbar-width:none}html.os main .btn-group::-webkit-scrollbar{display:none}html.os main .btn-group>.btn{flex:1 0 auto;white-space:nowrap}
+ html.os main input:not([type=checkbox]):not([type=radio]),html.os main select,html.os main textarea{font-size:16px}
+ html.os main .btn-group-sm>.btn{padding:9px 11px;font-size:.9375rem}
+ html.os main .modal-footer .btn{flex:1}
+ html.os .ph-row{flex-direction:column;align-items:stretch!important;gap:10px}html.os .ph-row>.btn{align-self:flex-start}
+ html.os .sp-tabs{flex-wrap:nowrap}html.os .sp-tabs a{flex:1;text-align:center;padding:8px 10px;line-height:1.25}html.os .sp-tabs a span{display:block}
+ html.os:not(.os-home) #ny-snow-toggle{display:none}
+ html.os.has-dock .badge-toast{right:12px;left:12px;max-width:none;bottom:calc(106px + env(safe-area-inset-bottom))}
+}
 /* панель символов над клавиатурой: только телефон и планшет */
 .kbar{position:fixed;z-index:2100;left:0;right:0;top:0;background:#1b2452;color:#fff;padding:6px 0;display:none;box-shadow:0 -6px 20px #0005}
 .kbar.on{display:block}.kbar button{border:0;color:#fff;border-radius:10px;font:650 17px/1 ui-monospace,Menlo,Consolas,monospace;display:grid;place-items:center;flex:none}.kbar button:active{background:#5a6be0!important}

@@ -23,7 +23,7 @@
 
 {% if not readonly %}
 <!-- Фильтр по статусу решения (только для учеников) -->
-<div class="mb-3 d-flex flex-wrap align-items-center gap-2">
+<div class="mb-3 d-flex flex-wrap align-items-center gap-2 tl-f">
     <span class="text-muted small fw-semibold me-1">📋 {% t "Статус:" %}</span>
     <a href="{{ status_urls.all }}" class="btn btn-outline-secondary btn-sm rounded-pill {% if not current_status %}active{% endif %}">{% t "Все" %}</a>
     <a href="{{ status_urls.done }}" class="btn btn-outline-success btn-sm rounded-pill {% if current_status == 'done' %}active{% endif %}">{% t "Решённые" %}</a>
@@ -34,7 +34,7 @@
 
 {% if all_tags %}
 <!-- Фильтр по тегам — общий для учеников и преподавателей -->
-<div class="mb-4 d-flex flex-wrap align-items-center gap-2">
+<div class="mb-4 d-flex flex-wrap align-items-center gap-2 tl-f">
     <span class="text-muted small fw-semibold me-1">🏷 {% t "Теги:" %}</span>
     <a href="{{ all_tags_url }}"
        class="btn btn-outline-secondary btn-sm rounded-pill {% if not current_tag %}active{% endif %}">{% t "Все теги" %}</a>
@@ -54,11 +54,16 @@
     {% endfor %}
 {% endif %}
 
-<style>.tl-t{color:#1a1a4b}.tl-t:hover{color:#3e5ce0}[data-bs-theme="dark"] .tl-t{color:#c7d2fe}[data-bs-theme="dark"] .tl-t:hover{color:#fff}.tl-s{font-size:.75rem;font-weight:400}.tl-d{max-width:400px}</style>
+<style>.tl-t{color:#1a1a4b}.tl-t:hover{color:#3e5ce0}[data-bs-theme="dark"] .tl-t{color:#c7d2fe}[data-bs-theme="dark"] .tl-t:hover{color:#fff}.tl-s{font-size:.75rem;font-weight:400}.tl-d{max-width:400px}
+@media(max-width:767.98px){
+.tl-f{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -13px 8px!important;padding:2px 13px}.tl-f::-webkit-scrollbar{display:none}.tl-f>*{flex:none}
+.tl thead{display:none}.tl,.tl tbody{display:block}.tl tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;position:relative;padding:14px 16px;border-bottom:1px solid var(--bs-border-color)}.tl tr:last-child{border-bottom:0}
+.tl td{display:block;border:0;padding:0!important;background:none!important;box-shadow:none!important}.tl td:nth-child(1):not([colspan]),.tl td.tl-go{display:none}.tl td:nth-child(2),.tl td[colspan]{flex:0 0 100%;min-width:0}
+.tl .tl-t{font-size:1.0625rem}.tl .tl-t::after{content:"";position:absolute;inset:0}.tl tr:active{background:var(--bs-tertiary-bg)}.tl-d{max-width:100%}}</style>
 <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 tl">
                 <thead style="background-color: #f4f6f9; color: #1a1a4b;">
                     <tr>
                         <th class="py-3 px-4" style="width: 5%;">#</th>
@@ -75,7 +80,7 @@
 <tr><td class="px-4 text-muted fw-bold">{{ forloop.counter }}</td><td class="py-3"><a href="{% url 'task_detail' task.id %}" data-tl="1" class="fw-bold text-decoration-none tl-t">{{ task.display_title }}</a>{% if task.exam_only %} <span class="badge bg-primary">🔒 СОР/СОЧ</span>{% endif %} <span class="text-muted ms-1 tl-s">{% t "решили:" %} {{ task.solved_count }}</span><div class="text-muted small text-truncate tl-d">{{ task.display_description|striptags|truncatechars:110 }}</div>{% if task.tags.all %}<div class="mt-1">{% for tag in task.tags.all %}<span class="badge bg-light text-dark border me-1">#{{ tag.name }}</span>{% endfor %}</div>{% endif %}</td>
 <td class="text-center"><span class="badge badge-level-{{ task.level }} px-3 py-1">{% if task.level == 'A' %}{% t "Уровень A" %}{% elif task.level == 'B' %}{% t "Уровень B" %}{% else %}{% t "Уровень C" %}{% endif %}</span></td>
 {% if not readonly %}<td class="text-center">{% if task.user_sub %}{% if task.user_sub.status == 'DONE' %}<span class="badge bg-success px-3 py-2">{% t "Решено" %} ({{ task.user_sub.score }}/10)</span>{% elif task.user_sub.status == 'TESTING' %}<span class="badge bg-warning text-dark px-3 py-2">{% t "На проверке" %}</span>{% else %}<span class="badge bg-primary px-3 py-2">{% t "В работе" %}</span>{% endif %}{% else %}<span class="badge bg-light text-muted border px-3 py-2">{% t "Не начато" %}</span>{% endif %}</td>{% endif %}
-<td class="text-end px-4"><a href="{% url 'task_detail' task.id %}" data-tl="1" class="btn btn-pifagor-green btn-sm px-3">{% if readonly %}{% t "Просмотр" %}{% elif task.user_sub %}{% t "Просмотр / Решить" %}{% else %}{% t "Взять задачу" %}{% endif %}</a></td></tr>
+<td class="text-end px-4 tl-go"><a href="{% url 'task_detail' task.id %}" data-tl="1" class="btn btn-pifagor-green btn-sm px-3">{% if readonly %}{% t "Просмотр" %}{% elif task.user_sub %}{% t "Просмотр / Решить" %}{% else %}{% t "Взять задачу" %}{% endif %}</a></td></tr>
 {% endspaceless %}
                     {% empty %}
                     <tr>
@@ -89,6 +94,11 @@
 </div>
 <script>
 // ?back= добавляем при клике, а не в каждую ссылку — страница в разы легче.
+document.querySelectorAll('.tl-f').forEach(function (f) {      // телефон: выбранный фильтр сразу виден в ленте
+    var a = f.querySelector('.active'); if (!a) { return; }
+    var r = a.getBoundingClientRect(), w = f.getBoundingClientRect();
+    if (r.right > w.right - 20) { f.scrollLeft = r.left - w.left - 60; }
+});
 document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[data-tl]');
     if (a && a.href.indexOf('back=') < 0) {
