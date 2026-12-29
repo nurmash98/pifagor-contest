@@ -1,0 +1,80 @@
+{% extends 'base.html' %}{% load static ui_i18n %}
+{% block title %}{{ title }} - Pifagor Contest{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+<link rel="stylesheet" href="{% static 'gamegen/gamegen.css' %}">
+<svg hidden><symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol><symbol id="i-pencil" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/></symbol></svg>
+<div class="gg gg-ide">
+<div class="ide-head">
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'gamegen' %}"><i class="bi bi-chevron-left"></i> {% if content_lang == 'kk' %}Тізім{% else %}К списку{% endif %}</a>
+    {% if kind == 'my' %}<form method="post" class="gg-name">{% csrf_token %}<input name="title" value="{{ title }}" maxlength="80" aria-label="{{ s.publish_name }}" onchange="this.form.submit()"></form>
+    {% else %}<h1 class="ide-title">{{ title }}</h1>{% endif %}
+    {% if level %}<span class="badge badge-level-{{ level }}">{{ level }}</span>{% endif %}
+    {% if pupil %}<span class="badge bg-secondary">{{ pupil.full_name }}, {{ pupil.school_class }}</span>{% endif %}
+    {% if html %}<button type="button" class="btn btn-sm btn-outline-secondary" id="btn-guide" aria-controls="guide" aria-expanded="true"><i class="bi bi-book-fill"></i> {{ s.guide }}{% if has_plan %} <span id="guide-count"{% if not plan %} hidden{% endif %}></span>{% endif %}</button>{% endif %}
+    {% if states|length > 1 %}<nav class="stage-track" aria-label="{{ s.step }}">{% for x in states %}{% if x.locked %}<span class="stage locked" title="{{ x.title }}"><i class="bi bi-lock-fill"></i></span>{% else %}<a class="stage{% if x.done %} passed{% endif %}{% if x.pos == pos %} current{% endif %}" href="{% url 'gamegen_lesson' request.resolver_match.kwargs.slug x.pos %}" title="{{ x.title }}">{{ x.pos }}</a>{% endif %}{% endfor %}</nav>{% endif %}
+    <span class="ms-auto"></span>
+    {% if kind == 'game' and user.is_authenticated %}<form method="post" action="{% url 'gamegen_new' %}">{% csrf_token %}<input type="hidden" name="from" value="{{ game_key }}"><button class="btn btn-sm btn-pifagor-green"><i class="bi bi-copy"></i> {% if content_lang == 'kk' %}Өз ойыным ету{% else %}Сделать свою игру{% endif %}</button></form>{% endif %}
+    {% if kind == 'my' %}<form method="post" onsubmit="return confirm('{% if content_lang == 'kk' %}Ойынды жою керек пе?{% else %}Удалить игру? Вернуть её будет нельзя.{% endif %}')">{% csrf_token %}<button name="action" value="delete" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash-fill"></i></button></form>{% endif %}
+</div>
+<div class="ide-grid{% if html %} has-guide{% endif %}" id="ide-grid">
+{% if html %}<aside class="panel guide" id="guide"><div class="panel-bar"><b>{{ step_title }}</b>{% if solved %}<span class="tag-ok badge bg-success">{{ s.done_before }}</span>{% endif %}<button type="button" class="icon-btn ms-auto" id="guide-close" aria-label="{{ s.guide_close }}"><i class="bi bi-x-lg"></i></button></div>
+<div class="brief-body">
+    {% if kind == 'lesson' %}<p class="help-free" id="help-free"{% if not solved %} hidden{% endif %}>{% if content_lang == 'kk' %}Қадам орындалды, көмек толық ашық.{% else %}Шаг решён, вся помощь открыта.{% endif %}</p>
+    {% if step.preview %}<figure class="goal" id="goal"><img src="{% static 'gamegen/img/'|add:step.preview|add:'.webp' %}" alt="{{ s.goal_alt }}"><figcaption><b>{{ s.goal }}</b> {{ s.goal_free }}</figcaption></figure>{% endif %}{% endif %}
+    <div class="md instruction">{{ html|safe }}</div>
+    {% if kind == 'lesson' %}
+    {% if funcs %}<section class="funcs"><h3>{{ s.funcs }}</h3><div class="func-chips">{% for f in funcs %}<button type="button" class="func-chip" data-fn="{{ f }}" aria-expanded="false">{{ f }}()</button>{% endfor %}</div><div class="func-card" id="func-card" hidden></div></section>{% endif %}
+    <section class="ladder" id="ladder"><h3>{{ s.ladder }}</h3><p class="plan-free">{{ s.lad_note }}</p>
+        {% if hints %}<div class="lad-row{% if help.hints.open %} open{% endif %}" id="lad-hints"><i class="bi bi-lightbulb-fill"></i><div class="lad-text"><b>{{ s.hints }}</b><small class="lad-wait"{% if help.hints.open %} hidden{% endif %}>{% if content_lang == 'kk' %}Бірінші тексеруден кейін ашылады{% else %}Откроется после первой проверки{% endif %}</small><small class="lad-ready"{% if not help.hints.open %} hidden{% endif %}>{{ s.lad_ready }}</small></div></div><div class="lad-hintbox">{% for h in hints %}<details class="hint"><summary>{% if content_lang == 'kk' %}{{ forloop.counter }}-кеңес{% else %}Подсказка {{ forloop.counter }}{% endif %}</summary><div class="md">{{ h|safe }}</div></details>{% endfor %}</div>{% endif %}
+        {% if has_plan and not plan %}<div class="lad-row" id="lad-plan"><i class="bi bi-list-check"></i><div class="lad-text"><b>{{ s.plan }}</b><small class="lad-wait">{% if content_lang == 'kk' %}2 тексеруден кейін ашылады{% else %}Откроется после 2 проверок{% endif %}</small><small class="lad-ready" hidden>{{ s.lad_ready }}</small></div><button type="button" class="btn btn-sm btn-outline-secondary lad-btn" id="open-plan"><span data-lad-open hidden>{{ s.lad_open }}</span><span data-lad-buy>{{ s.lad_open }}</span></button></div>{% endif %}
+        <div id="plan-box">{% if plan %}{% include 'gamegen_plan.html' %}{% endif %}</div>
+        {% if has_full %}<div class="lad-row{% if help.full.open %} open{% endif %}" id="lad-full"><i class="bi bi-eye-fill"></i><div class="lad-text"><b>{{ s.full_code }}</b><small class="lad-wait"{% if help.full.open %} hidden{% endif %}>{% if content_lang == 'kk' %}3 тексеруден кейін ашылады{% else %}Откроется после 3 проверок{% endif %}</small><small class="lad-ready"{% if not help.full.open %} hidden{% endif %}>{{ s.lad_ready }}</small></div><button type="button" class="btn btn-sm btn-outline-secondary lad-btn" id="plan-full"><span data-lad-open{% if not help.full.open %} hidden{% endif %}>{{ s.lad_open }}</span><span data-lad-buy{% if help.full.open %} hidden{% endif %}>{{ s.lad_open }}</span></button></div>{% endif %}
+    </section>{% endif %}
+</div></aside>{% endif %}
+<section class="panel panel-editor">
+    <div class="toolbar">
+        <button type="button" class="btn btn-sm btn-pifagor-green" id="btn-run" disabled><i class="bi bi-play-fill"></i> {{ s.run }}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-stop" disabled><i class="bi bi-stop-fill"></i> {{ s.stop }}</button>
+        {% if kind == 'lesson' %}{% if user.is_authenticated %}<button type="button" class="btn btn-sm gg-check" id="btn-check" disabled><i class="bi bi-check-lg"></i> {{ s.check }}</button>{% else %}<a class="btn btn-sm gg-check" href="{% url 'login' %}?next={{ request.path|urlencode }}">{% if content_lang == 'kk' %}Тексеру үшін кір{% else %}Войти, чтобы проверять{% endif %}</a>{% endif %}{% endif %}
+        {% if kind != 'view' %}<button type="button" class="btn btn-sm btn-outline-secondary live-btn" id="btn-live" aria-pressed="false" title="{{ s.live_tip }}"><i class="live-dot"></i> Live</button>{% endif %}
+        <span class="save-state ms-auto" id="save-state" aria-live="polite"></span>
+        <button type="button" class="icon-btn" id="btn-download" title="{{ s.download }}" aria-label="{{ s.download }}"><i class="bi bi-download"></i></button>
+        {% if kind != 'view' %}<button type="button" class="icon-btn" id="btn-reset" title="{{ s.reset }}" aria-label="{{ s.reset }}"><i class="bi bi-arrow-counterclockwise"></i></button>{% endif %}
+    </div>
+    <div class="editor-wrap"><textarea id="code" spellcheck="false" aria-label="{{ s.code }}"></textarea></div><div class="sig-bar" id="sig-bar" hidden></div>
+</section>
+<section class="panel panel-game">
+    <div class="panel-bar"><span class="led" id="led"></span><span id="run-status">{{ s.loading_python }}</span><span class="xy-read ms-auto" id="xy-read"></span><button type="button" class="icon-btn" id="btn-grid" aria-pressed="false" title="{{ s.grid }}" aria-label="{{ s.grid }}"><i class="bi bi-grid-3x3"></i></button><button type="button" class="icon-btn" id="btn-fullscreen" title="{{ s.fullscreen }}" aria-label="{{ s.fullscreen }}"><i class="bi bi-arrows-fullscreen"></i></button></div>
+    <div class="screen" id="screen"><canvas id="canvas" width="800" height="600" tabindex="0" aria-label="{{ s.game }}"></canvas>
+        <div class="screen-overlay" id="screen-overlay"><div class="loader"><div class="loader-bar"><span id="loader-fill"></span></div><b id="loader-text">{{ s.loading_python }}</b><small>{{ s.loading_first }}</small></div></div>
+        <div class="screen-hint" id="screen-hint" hidden>{{ s.click_to_play }}</div>
+        <button type="button" class="screen-idle" id="screen-idle" hidden><i class="bi bi-play-circle-fill"></i><b>{{ s.idle }}</b></button></div>
+    <div class="gg-pad" aria-hidden="true"><div><button type="button" data-k="ArrowLeft"><i class="bi bi-caret-left-fill"></i></button><button type="button" data-k="ArrowUp"><i class="bi bi-caret-up-fill"></i></button><button type="button" data-k="ArrowDown"><i class="bi bi-caret-down-fill"></i></button><button type="button" data-k="ArrowRight"><i class="bi bi-caret-right-fill"></i></button></div><button type="button" data-k=" ">{% if content_lang == 'kk' %}Бос орын{% else %}Пробел{% endif %}</button></div>
+    <div class="results" id="results" hidden><div class="results-head"><b id="results-title">{{ s.results }}</b><button type="button" class="icon-btn" id="results-close" aria-label="{{ s.close }}"><i class="bi bi-x-lg"></i></button></div><ol id="results-list"></ol></div>
+    <div class="console"><div class="console-head"><span>{{ s.console }} <b id="console-count"></b></span><button type="button" class="link-btn" id="btn-clear">{{ s.clear }}</button></div><pre id="console" aria-live="polite"></pre></div>
+</section></div>
+{% if html %}<div class="guide-backdrop" id="guide-backdrop" hidden></div>{% endif %}
+{% if kind == 'lesson' %}
+{% if has_full %}<div class="gg-modal" id="full-code-modal" hidden role="dialog" aria-modal="true"><div class="gg-box wide"><div class="results-head"><b>{{ s.full_code }}</b><button type="button" class="icon-btn" id="full-code-close" aria-label="{{ s.close }}"><i class="bi bi-x-lg"></i></button></div>
+    <div id="full-ask"><p>{% if solved %}{{ s.full_done }}{% else %}{{ s.full_confirm }}{% endif %}</p><p class="full-err" id="full-err" role="alert" hidden></p><div class="d-flex gap-2"><button type="button" class="btn btn-pifagor-green" id="full-no">{{ s.full_no }}</button><button type="button" class="btn btn-outline-secondary" id="full-yes">{{ s.full_yes }}</button></div></div>
+    <div id="full-show" hidden><p>{{ s.full_code_note }}</p><div class="no-copy"{% if full %} data-open="1"{% endif %}>{{ full|safe }}</div></div></div></div>{% endif %}
+<div class="gg-modal" id="win-modal" hidden role="dialog" aria-modal="true"><div class="gg-box"><div class="confetti" id="confetti"></div><h2 id="win-title"></h2><p id="win-text"></p><div id="win-coins" hidden><span></span></div>
+    <div class="d-flex gap-2 flex-wrap justify-content-center"><a class="btn btn-pifagor-green" id="win-next" href="#" hidden>{{ s.next_step }}</a>{% if after %}<a class="btn btn-pifagor-green" id="win-after" href="{% url 'gamegen_lesson' after 1 %}">{% if content_lang == 'kk' %}Келесі сабақ{% else %}Следующий урок{% endif %}</a>{% endif %}<a class="btn btn-outline-secondary" id="win-list" href="{% url 'gamegen' %}">{{ s.to_tasks }}</a><button type="button" class="btn btn-outline-secondary" id="win-stay">{{ s.stay }}</button></div></div></div>{% endif %}
+</div>
+{{ page|json_script:"gg-data" }}{{ snippets|json_script:"gg-snippets" }}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/display/placeholder.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+<script src="{% static 'gamegen/ide-tools.js' %}" defer></script><script src="{% static 'gamegen/ide.js' %}"></script>
+<script>
+// Телефон и планшет: стрелки и пробел на экране
+(function () {
+    var c = document.getElementById('canvas'), code = {ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ' ': 32};
+    document.querySelectorAll('.gg-pad [data-k]').forEach(function (b) {
+        function send(t) { var k = b.dataset.k; c.dispatchEvent(new KeyboardEvent(t, {key: k, code: k === ' ' ? 'Space' : k, keyCode: code[k], which: code[k], bubbles: true, cancelable: true})); }
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); b.setPointerCapture(e.pointerId); c.focus({preventScroll: true}); send('keydown'); });
+        ['pointerup', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { send('keyup'); }); });
+        b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    });
+})();
+</script>
+{% endblock %}

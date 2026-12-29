@@ -1,0 +1,10 @@
+<section class="plan" id="plan"><div class="plan-head"><b>{{ s.plan }}</b><span class="plan-count" id="plan-count">0/{{ plan|length }}</span></div>
+<div class="plan-bar"><span id="plan-fill"></span></div><p class="plan-free">{{ s.plan_free }} <button type="button" class="link-btn" id="plan-all" aria-pressed="false">{{ s.plan_show_all }}</button></p>
+<ol class="plan-list">{% for it in plan %}<li class="plan-item" data-i="{{ forloop.counter0 }}">
+<label class="plan-num plan-tick" title="{{ s.plan_mark }}"><input type="checkbox" aria-label="{{ s.plan_mark }}"><b>{{ forloop.counter }}</b><i class="bi bi-check-lg"></i></label>
+<div class="plan-body"><span class="plan-lost">{{ s.plan_lost }}</span>
+{% if it.code %}<button type="button" class="plan-toggle" aria-expanded="false"><span class="plan-text">{{ it.html|safe }}</span><i class="bi bi-chevron-down"></i></button>{% else %}<div class="plan-text">{{ it.html|safe }}</div>{% endif %}
+{% if it.code %}<div class="plan-code">{% for f in it.funcs %}<div class="plan-fn"><code class="sig">{{ f.name }}({% for a in f.args %}<span class="sig-arg">{{ a }}</span>{% if not forloop.last %}, {% endif %}{% endfor %})</code><p>{{ f.desc }}</p></div>{% endfor %}
+{% if it.where and it.where.inside %}<div class="plan-where">{{ s.where_inside }} <code>{{ it.where.inside }}</code></div>{% endif %}<div class="plan-blocks">{{ it.blocks|safe }}</div></div>{% endif %}
+<div class="plan-foot"><button type="button" class="btn btn-sm btn-pifagor-green plan-ok">{{ s.plan_ok }}</button><span class="plan-seen">{{ s.plan_seen }}</span></div></div></li>{% endfor %}</ol>
+<p class="plan-done" id="plan-done" hidden>{{ s.plan_done }}</p></section>

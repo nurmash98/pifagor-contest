@@ -7,7 +7,7 @@ from . import exam_guard
 from . import moderation_views
 from . import activity
 from . import dashboard
-from . import codegame_views
+from . import codegame_views, gamegen_views
 from . import island_views
 from . import duel_views
 from . import advent_views, home, recap_views
@@ -211,6 +211,17 @@ urlpatterns = [
     path('mcp/<str:key>', mcp_server.mcp_endpoint),
     path('.well-known/<path:rest>', mcp_server.well_known),
     path('teacher/mcp/', mcp_server.mcp_settings, name='mcp_settings'),
+    # Game Generator — игры на pygame в браузере
+    path('game-generator/', gamegen_views.home, name='gamegen'),
+    path('game-generator/lesson/<slug:slug>/<int:pos>/', gamegen_views.lesson, name='gamegen_lesson'),
+    path('game-generator/lesson/<slug:slug>/<int:pos>/submit/', gamegen_views.submit, name='gamegen_submit'),
+    path('game-generator/lesson/<slug:slug>/<int:pos>/help/', gamegen_views.help_open, name='gamegen_help'),
+    path('game-generator/game/<slug:key>/', gamegen_views.ready_game, name='gamegen_game'),
+    path('game-generator/my/new/', gamegen_views.my_new, name='gamegen_new'),
+    path('game-generator/my/<int:wid>/', gamegen_views.my_game, name='gamegen_my'),
+    path('game-generator/work/<int:wid>/', gamegen_views.pupil_work, name='gamegen_work'),
+    path('game-generator/save/', gamegen_views.save, name='gamegen_save'),
+    path('game-generator/runtime/<str:name>', gamegen_views.runtime, name='gamegen_runtime'),
     path('startups/', startup_views.startup_list, name='startups'),
     path('startups/new/', startup_views.startup_edit, name='startup_new'),
     path('startups/<int:sid>/', startup_views.startup_detail, name='startup_detail'),

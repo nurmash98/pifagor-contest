@@ -1,0 +1,48 @@
+{% extends 'base.html' %}{% load static ui_i18n %}
+{% block title %}Game Generator - Pifagor Contest{% endblock %}
+{% block content %}{% with kk=content_lang %}
+<link rel="stylesheet" href="{% static 'gamegen/gamegen.css' %}">
+<div class="gg">
+<div class="o-tabs" id="gg-tabs" role="tablist">
+    <button type="button" role="tab" data-s="learn" aria-selected="true"><i class="bi bi-mortarboard-fill"></i>{% if kk == 'kk' %}Сабақтар{% else %}Уроки{% endif %} {{ n_done }}/{{ n_lessons }}</button>
+    <button type="button" role="tab" data-s="games"><i class="bi bi-controller"></i>{% if kk == 'kk' %}Дайын ойындар{% else %}Готовые игры{% endif %} {{ n_games }}</button>
+    {% if user.is_authenticated %}<button type="button" role="tab" data-s="mine"><i class="bi bi-brush-fill"></i>{% if kk == 'kk' %}Менің ойындарым{% else %}Мои игры{% endif %}{% if mine %} {{ mine|length }}{% endif %}</button>{% endif %}
+    {% if user.is_staff %}<button type="button" role="tab" data-s="pupils"><i class="bi bi-people-fill"></i>{% if kk == 'kk' %}Оқушылар{% else %}Ученики{% endif %}</button>{% endif %}
+</div>
+<section data-gg="learn">
+    <p class="gg-lead">{% if kk == 'kk' %}Python тілінде нағыз ойын жаса: коды сол жақта, ойын оң жақта. Бірінші сабақтан баста.{% else %}Делай настоящие игры на Python: слева код, справа твоя игра. Начни с первого урока.{% endif %}</p>
+    {% for g in groups %}<h2 class="o-h">{{ g.title }}</h2>
+    <div class="o-grid">{% for t in g.tasks %}<a class="o-card gg-card{% if t.full %} done{% endif %}" href="{% url 'gamegen_lesson' t.slug t.pos %}">
+        {% if t.img %}<img src="{% static 'gamegen/img/'|add:t.img|add:'.webp' %}" alt="" loading="lazy" width="400" height="300">{% endif %}
+        <h3>{{ t.title }}</h3><p>{{ t.about }}</p>
+        <div class="ft"><span class="badge badge-level-{{ t.level }}">{{ t.level }}</span><span>{% if t.full %}<i class="bi bi-check-circle-fill"></i> {% if kk == 'kk' %}Дайын{% else %}Готово{% endif %}{% elif t.n > 1 %}{{ t.done }}/{{ t.n }} {% if kk == 'kk' %}қадам{% else %}шагов{% endif %}{% endif %}</span></div></a>{% endfor %}</div>{% endfor %}
+</section>
+<section data-gg="games" hidden>
+    <p class="gg-lead">{% if kk == 'kk' %}Ойынды аш, ойна, кодын өзгертіп көр. Өзгерістерің сақталады.{% else %}Открой игру, поиграй и меняй её код как хочешь. Твои изменения сохранятся.{% endif %}</p>
+    {% for c in chapters %}<h2 class="o-h">{{ c.title }}</h2>
+    <div class="o-grid gg-games">{% for g in c.games %}<a class="o-card gg-card" href="{% url 'gamegen_game' g.key %}"><img src="{% static 'gamegen/img/'|add:g.key|add:'.webp' %}" alt="" loading="lazy" width="400" height="300"><h3>{{ g.title }}</h3>{% if g.mine %}<p><i class="bi bi-pencil-fill"></i> {% if kk == 'kk' %}сен өзгерткенсің{% else %}ты менял код{% endif %}</p>{% endif %}</a>{% endfor %}</div>{% endfor %}
+</section>
+{% if user.is_authenticated %}<section data-gg="mine" hidden>
+    <form method="post" action="{% url 'gamegen_new' %}" class="mb-3">{% csrf_token %}<button class="btn btn-pifagor-green"><i class="bi bi-plus-lg"></i> {% if kk == 'kk' %}Жаңа ойын{% else %}Новая игра{% endif %}</button></form>
+    <div class="o-grid">{% for w in mine %}<a class="o-card" href="{% url 'gamegen_my' w.id %}"><h3>{{ w.title }}</h3><p>{{ w.updated_at|date:"d.m.Y H:i" }}</p></a>{% empty %}<p class="gg-lead">{% if kk == 'kk' %}Әзірге бос. «Жаңа ойын» батырмасын бас.{% else %}Пока пусто. Нажми «Новая игра» или открой готовую игру и сделай из неё свою.{% endif %}</p>{% endfor %}</div>
+</section>{% endif %}
+{% if user.is_staff %}<section data-gg="pupils" hidden>
+    {% for r in pupils %}<div class="gg-pupil"><b>{{ r.st.full_name }}</b><span class="badge bg-secondary">{{ r.st.school_class }}</span><span>{% if kk == 'kk' %}сабақ қадамы{% else %}шагов решено{% endif %}: <b>{{ r.solved }}</b></span><span>{% if kk == 'kk' %}өз ойындары{% else %}своих игр{% endif %}: <b>{{ r.mine }}</b></span><span class="gg-last">{% for w in r.last %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'gamegen_work' w.id %}">{% if w.ok %}<i class="bi bi-check-lg"></i> {% endif %}{{ w.title }}</a> {% endfor %}</span></div>
+    {% empty %}<p class="gg-lead">{% if kk == 'kk' %}Оқушылар әлі бастаған жоқ.{% else %}Ученики ваших классов ещё не начинали.{% endif %}</p>{% endfor %}
+</section>{% endif %}
+<p class="gg-by">{% if kk == 'kk' %}Қозғалтқыш пен сабақтардың авторы{% else %}Автор движка и уроков{% endif %}: Абишев Ернар Болатұлы</p>
+</div>
+<script>
+(function () {
+    var bs = document.querySelectorAll('#gg-tabs button'), cur = null;
+    try { cur = sessionStorage.getItem('gg-tab'); } catch (e) {}
+    function set(k) {
+        if (!document.querySelector('[data-gg="' + k + '"]')) k = 'learn';
+        bs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.s === k); });
+        document.querySelectorAll('[data-gg]').forEach(function (x) { x.hidden = x.dataset.gg !== k; });
+        try { sessionStorage.setItem('gg-tab', k); } catch (e) {}
+    }
+    bs.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.s); }); }); set(cur);
+})();
+</script>
+{% endwith %}{% endblock %}

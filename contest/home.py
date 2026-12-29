@@ -48,7 +48,7 @@ APPS = {
     'advent': ('Адвент', 'Адвент', 'gift-fill', '#ff5f5f', '#a3162a', 'advent'),
     'recap': ('Рекап 2026', '2026 қорытындысы', 'film', '#f472b6', '#9d2bb5', 'recap'),
     'sql': ('SQL', 'SQL', 'database-fill', '#4aa3ff', '#0e3f94', ''),
-    'gamegen': ('Game Generator', 'Game Generator', 'joystick', '#7ed957', '#2f7d1f', ''),
+    'gamegen': ('Game Generator', 'Game Generator', 'joystick', '#7ed957', '#2f7d1f', 'gamegen'),
     'cabinet': ('Кабинет', 'Кабинет', 'briefcase-fill', '#ffc94a', '#e08a00', 'teacher_dashboard'),
     'students': ('Ученики', 'Оқушылар', 'people-fill', '#4aa3ff', '#1459ba', 'student_list'),
     'activity': ('Активность', 'Белсенділік', 'graph-up-arrow', '#38c9d6', '#0b7f95', 'student_activity'),
@@ -61,7 +61,7 @@ APPS = {
 }
 
 
-GUEST_OPEN = {'tasks', 'courses', 'workshop', 'shop', 'startups'}       # остальное гостю — после входа (значок замка)
+GUEST_OPEN = {'tasks', 'courses', 'workshop', 'shop', 'startups', 'gamegen'}       # остальное гостю — после входа (значок замка)
 
 
 def app(key, lang='ru', dot=0):
@@ -93,12 +93,12 @@ def menus(user, lang, news_dot=0):
         more = ['suspicious', 'olymp', 'news', 'workshop', 'startups', 'mcp', 'recap', 'hall', 'sql', 'gamegen']
         dock, phone = ['cabinet', 'students', 'exams', 'activity', 'tasks', 'courses', 'rating', 'tgames'], ['cabinet', 'students', 'exams', 'tasks']
     elif not user.is_authenticated:
-        main = ['tasks', 'courses', 'workshop', 'startups', 'shop', 'exams', 'rating', 'games']
-        more, dock, phone = ['sql', 'gamegen'], ['tasks', 'courses', 'workshop', 'startups', 'shop'], ['tasks', 'courses', 'workshop', 'shop']
+        main = ['tasks', 'courses', 'gamegen', 'workshop', 'startups', 'shop', 'exams', 'rating', 'games']
+        more, dock, phone = ['sql'], ['tasks', 'courses', 'gamegen', 'workshop', 'startups', 'shop'], ['tasks', 'courses', 'workshop', 'shop']
     else:
-        main = ['tasks', 'courses', 'exams', 'rating', 'games', 'startups', 'shop', 'news']
-        more = ['workshop', 'olymp', 'hall', 'profile', 'advent', 'recap', 'sql', 'gamegen']
-        dock, phone = ['tasks', 'courses', 'exams', 'rating', 'games', 'startups', 'shop', 'news'], ['tasks', 'courses', 'rating', 'games']
+        main = ['tasks', 'courses', 'exams', 'rating', 'games', 'gamegen', 'startups', 'shop', 'news']
+        more = ['workshop', 'olymp', 'hall', 'profile', 'advent', 'recap', 'sql']
+        dock, phone = ['tasks', 'courses', 'exams', 'rating', 'games', 'gamegen', 'startups', 'shop', 'news'], ['tasks', 'courses', 'rating', 'games']
     from .context_processors import new_year
     if not new_year(None)['new_year']:
         more = [k for k in more if k not in ('advent', 'recap')]

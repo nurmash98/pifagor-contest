@@ -9,6 +9,7 @@ EXAM_LOCKED_VIEWS = {
     'root', 'all_tasks', 'task_detail',
     'courses', 'course_detail', 'topic_video', 'topic_theory',
     'olympiad_upsolve', 'olympiad_upsolve_task', 'room_enter', 'room_play', 'room_state', 'room_act', 'office_play', 'office_act',
+    'gamegen', 'gamegen_lesson', 'gamegen_submit', 'gamegen_help', 'gamegen_game', 'gamegen_new', 'gamegen_my', 'gamegen_save',
 }
 
 

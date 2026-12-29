@@ -1439,3 +1439,23 @@ class LootCase(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['student', 'key'], name='unique_case_per_challenge')]
+
+
+class GameGenWork(models.Model):
+    """Game Generator: код ученика. key: 'урок:шаг', 'game:раздел-номер' (готовая игра), 'my:…' (своя игра)."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='gamegen_works', verbose_name="Кто")
+    key = models.CharField(max_length=60, verbose_name="Что")
+    title = models.CharField(max_length=80, blank=True, default='', verbose_name="Название")
+    code = models.TextField(blank=True, default='', verbose_name="Код")
+    attempts = models.PositiveIntegerField(default=0, verbose_name="Проверок")
+    checked = models.CharField(max_length=20, blank=True, default='', verbose_name="Отпечаток последнего проверенного кода")
+    solved_at = models.DateTimeField(null=True, blank=True, verbose_name="Решено")
+    updated_at = models.DateTimeField(auto_now=True, db_index=True, verbose_name="Изменено")
+
+    class Meta:
+        verbose_name = "Работа в Game Generator"
+        verbose_name_plural = "Работы в Game Generator"
+        constraints = [models.UniqueConstraint(fields=['user', 'key'], name='gamegen_user_key')]
+
+    def __str__(self):
+        return f'{self.user_id} {self.key}'
