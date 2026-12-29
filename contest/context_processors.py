@@ -221,3 +221,24 @@ def new_year(request):
     from django.utils import timezone
     d = timezone.localdate().isoformat()
     return {'new_year': '2026-12-22' <= d <= '2027-01-10'}
+
+
+def os_ui(request):
+    """Новый дизайн: включён ли он этому пользователю, его обои и кнопки нижней панели (contest/home.py)."""
+    user = getattr(request, 'user', None)
+    if user is None or not user.is_authenticated:
+        return {'os_ui': False}
+    from . import home, walls
+    if not home.enabled(user):
+        return {'os_ui': False}
+    from .models import Student
+    student = None if user.is_staff else Student.objects.filter(user=user).first()
+    lang = content_lang(request)['content_lang']
+    key = walls.current(request, student)
+    _main, _more, dock, phone = home.menus(user, lang)
+    match = getattr(request, 'resolver_match', None)
+    name = match.url_name if match else ''
+    hide = name in home.NO_DOCK or getattr(request, 'active_exam_attempt', None) is not None or junior(request)['is_junior']
+    return {'os_ui': True, 'os_wall': key, 'os_wall_dark': walls.CATALOG[key]['dark'], 'os_page': name,
+            'os_dock': [] if hide else dock, 'os_phone': [] if hide else phone,
+            'os_walls': list(walls.CATALOG) if user.is_staff else []}

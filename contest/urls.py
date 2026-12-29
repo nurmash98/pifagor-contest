@@ -10,7 +10,7 @@ from . import dashboard
 from . import codegame_views
 from . import island_views
 from . import duel_views
-from . import advent_views, recap_views
+from . import advent_views, home, recap_views
 
 urlpatterns = [
     path('manifest.webmanifest', views.web_manifest, name='manifest'),
@@ -32,7 +32,10 @@ urlpatterns = [
     path('duels/<int:duel_id>/task/<int:duel_task_id>/submit/', duel_views.duel_submit, name='duel_submit'),
 
     # Главная страница - каталог задач
-    path('', views.all_tasks_view, name='all_tasks'),
+    path('', home.root, name='root'),
+    path('tasks/all/', views.all_tasks_view, name='all_tasks'),
+    path('wallpaper/', home.wall_set, name='wall_set'),
+    path('teacher/design/', home.design_settings, name='design_settings'),
 
     # Детальная страница задачи и отправка кода
     path('task/<int:task_id>/', views.task_detail, name='task_detail'),

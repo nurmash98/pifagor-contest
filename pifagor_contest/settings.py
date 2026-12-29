@@ -141,6 +141,7 @@ TEMPLATES = [
                 'contest.context_processors.room_open',
                 'contest.context_processors.online_now',
                 'contest.context_processors.news',
+                'contest.context_processors.os_ui',
             ],
         },
     },

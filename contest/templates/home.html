@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% load ui_i18n static safejson %}
+{% block title %}Pifagor Информатика{% endblock %}
+{% block content %}
+<div class="hm">
+    <div class="hm-l">
+        <section class="cal glass">
+            <div class="ch"><div><p class="wd"></p><h1 class="td"></h1></div><div class="mn"><button type="button" data-mon="-1" aria-label="{% if content_lang == 'kk' %}Өткен ай{% else %}Прошлый месяц{% endif %}"><i class="bi bi-chevron-left"></i></button><b class="mname"></b><button type="button" data-mon="1" aria-label="{% if content_lang == 'kk' %}Келесі ай{% else %}Следующий месяц{% endif %}"><i class="bi bi-chevron-right"></i></button></div></div>
+            <ul class="cg cw" aria-hidden="true">{% if content_lang == 'kk' %}<li>Дс</li><li>Сс</li><li>Ср</li><li>Бс</li><li>Жм</li><li>Сб</li><li>Жс</li>{% else %}<li>Пн</li><li>Вт</li><li>Ср</li><li>Чт</li><li>Пт</li><li>Сб</li><li>Вс</li>{% endif %}</ul>
+            <ul class="cg days"></ul>
+            <div class="ev"></div>
+            {% if student and gift_waiting %}<button type="button" class="gift" data-url="{% url 'daily_gift' %}" data-amount="{{ gift_amount }}">🎁 {% if content_lang == 'kk' %}Күн сыйлығы: +{{ gift_amount }} монета{% else %}Подарок дня: +{{ gift_amount }} монет{% endif %}</button>{% endif %}
+        </section>
+        {% if student %}<a class="pg glass" href="{% url 'profile' %}">
+            <h2>{% if content_lang == 'kk' %}Менің прогресім{% else %}Мой прогресс{% endif %}<i class="bi bi-chevron-right"></i></h2>
+            <p class="pn"><b>{{ solved }}</b> {% if content_lang == 'kk' %}есеп шешілді{% else %}решено на 10/10{% endif %}</p>
+            <span class="bar"><i style="width:{{ rank_pct }}%"></i></span>
+            {% if next_rank %}<p class="pl"><span>{{ rank }}</span><span>{% if content_lang == 'kk' %}{{ next_rank }} атағына дейін {{ left }}{% else %}до {{ next_rank }} ещё {{ left }}{% endif %}</span></p>{% endif %}
+            {% if topics %}<ul class="bl">{% for t in topics %}<li><span title="{{ t.name }}">{{ t.name }}</span><span class="bar"><i style="width:{{ t.pct }}%"></i></span><b>{{ t.pct }}%</b></li>{% endfor %}</ul>{% endif %}
+        </a>{% elif progress %}<a class="pg glass" href="{% if user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'student_activity' %}{% endif %}">
+            <h2>{% if user.is_superuser %}{% if content_lang == 'kk' %}Бүкіл мектеп{% else %}Вся школа{% endif %}{% else %}{% if content_lang == 'kk' %}Менің сыныптарым{% else %}Мои классы{% endif %}{% endif %}<i class="bi bi-chevron-right"></i></h2>
+            <p class="pn"><b>{{ active_week }}</b> {% if content_lang == 'kk' %}оқушы 7 күнде есеп шешті{% else %}учеников решали за 7 дней{% endif %}</p>
+            <ul class="bl">{% for t in progress %}<li title="{{ t.active }} / {{ t.n }}"><span>{{ t.name }}{% if user.is_superuser %} {% if content_lang == 'kk' %}сын.{% else %}кл.{% endif %}{% endif %}</span><span class="bar"><i style="width:{{ t.pct }}%"></i></span><b>{{ t.pct }}%</b></li>{% endfor %}</ul>
+        </a>{% endif %}
+    </div>
+    <div class="hm-c">
+        {% if student %}<button type="button" class="cheer" title="{% if content_lang == 'kk' %}Басқа сөз{% else %}Другие слова{% endif %}"><small>{{ name }},</small><span></span></button>
+        {% if next_task %}<a class="go" href="{% url 'task_detail' next_task.id %}"><i class="bi bi-play-circle-fill"></i><span><small>{% if next_task.started %}{% if content_lang == 'kk' %}Жалғастыру{% else %}Продолжить{% endif %}{% else %}{% if content_lang == 'kk' %}Келесі есеп{% else %}Следующая задача{% endif %}{% endif %}</small><b>{{ next_task.title }}</b></span></a>{% endif %}
+        {% endif %}
+    </div>
+    <div class="apps">{% for a in apps %}{% include 'os_app.html' %}{% endfor %}
+        <details class="more"><summary class="glass">{% if content_lang == 'kk' %}Тағы{% else %}Ещё{% endif %} <i class="bi bi-chevron-down"></i></summary><div class="apps">{% for a in more %}{% include 'os_app.html' %}{% endfor %}</div></details>
+    </div>
+</div>
+<form id="home-csrf" hidden>{% csrf_token %}</form>
+<script type="application/json" id="home-data">{{ data|jsonsafe }}</script>
+{% endblock %}

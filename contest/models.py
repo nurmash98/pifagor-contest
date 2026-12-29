@@ -45,6 +45,9 @@ class Student(models.Model):
     owned_avatars = models.CharField(max_length=255, blank=True, default='', verbose_name="Купленные аватары")
     # «Свой баннер» (покупается за 5000 монет): {"c1": "#hex", "c2": "#hex", "fg": "#hex", "icon": "⭐", "fx": "shine"}
     custom_banner = models.JSONField(default=dict, blank=True, verbose_name="Свой баннер")
+    # Обои нового дизайна (contest/walls.py): какие стоят и какие взяты/куплены (ключи через запятую)
+    wallpaper = models.CharField(max_length=10, blank=True, default='', verbose_name="Обои")
+    owned_walls = models.CharField(max_length=100, blank=True, default='', verbose_name="Полученные обои")
 
     def custom_banner_style(self):
         """CSS для «своего баннера» (цвета уже проверены при сохранении)."""
@@ -842,6 +845,11 @@ class SiteSettings(models.Model):
     duels_class_tags = models.JSONField(default=dict, blank=True, verbose_name="Теги дуэлей по классам")
     # Темы дуэлей по параллелям (5-6, 7, 8-9, 10-11): {"7": [tag_id, ...]}. Пусто — все темы. Задаёт админ дуэлей.
     duels_group_tags = models.JSONField(default=dict, blank=True, verbose_name="Темы дуэлей по параллелям")
+
+    # Новый дизайн «рабочий стол»: кому показывать (contest/home.py)
+    DESIGN_MODES = [('off', 'Никому (старый дизайн)'), ('admin', 'Только админу'), ('staff', 'Учителям и админу'), ('all', 'Всем')]
+    new_design = models.CharField(max_length=10, choices=DESIGN_MODES, default='off', verbose_name="Новый дизайн")
+    walls_sale = models.BooleanField(default=False, verbose_name="Обои продаются за монеты")
 
     def duel_class_list(self):
         return [normalize_school_class(c) for c in self.duels_classes.split(',') if c.strip()]

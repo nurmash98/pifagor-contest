@@ -1,0 +1,40 @@
+{% load ui_i18n static badge_tags news_tags %}{# Новый дизайн: обои, верхняя полоса, нижняя панель. Подключается в base.html вместо старого меню. #}
+<div class="os-wall" aria-hidden="true"></div>
+<nav class="os-top navbar-os">
+    <a class="os-brand" href="{% url 'root' %}" title="{% if content_lang == 'kk' %}Басты бет{% else %}Главная{% endif %}">
+        <img src="{% static 'icons/logo-tree.png' %}" alt="Pifagor" height="32" class="logo-light"><img src="{% static 'icons/logo-tree-dark.png' %}" alt="Pifagor" height="32" class="logo-dark">
+        <span>Pifagor Информатика</span></a>
+    <div class="os-r">
+        {% if active_exam_attempt %}<a class="btn btn-danger btn-sm fw-bold rounded-pill px-3" style="color:#fff" href="{{ active_exam_attempt.get_absolute_url }}">⏱ {% if active_exam_attempt.exam.is_olympiad %}{% t "Идёт олимпиада" %}{% else %}{% t "Идёт СОР/СОЧ" %}{% endif %}</a>{% endif %}
+        {% if is_junior %}<a class="os-chip d-pc" href="{% url 'scratch_home' %}">🐱 Scratch</a>{% endif %}
+        <a class="os-ib d-pc" href="{% if content_lang == 'kk' %}{% url 'set_content_lang' 'ru' %}{% else %}{% url 'set_content_lang' 'kk' %}{% endif %}?back={{ request.get_full_path|urlencode }}" title="{% if content_lang == 'kk' %}Русский{% else %}Қазақша{% endif %}">{% if content_lang == 'kk' %}KZ{% else %}RU{% endif %}</a>
+        <span class="d-pc">{% include "theme_toggle.html" %}</span>
+        {% if coin_balance is not None %}
+        <a class="fire-chip{% if not fire_lit %} fire-off{% endif %}" href="{% url 'root' %}" title="{% t "Огонёк — дней подряд с решённой задачей. Решайте хотя бы одну задачу каждый день, иначе он погаснет!" %} {% t "До приза:" %} {{ fire_next_in }}">🔥<span>{{ fire_days }}</span></a>
+        <a class="coin-chip" href="{% url 'shop' %}" title="{% t "Магазин" %}"><img src="{% static 'icons/coin-64.png' %}" alt=""><span class="coin-num">{{ coin_balance }}</span></a>
+        {% elif request.user.is_staff %}
+        <span class="os-chip" title="{{ online_title }}"><span style="width:10px;height:10px;border-radius:50%;background:#22c55e"></span>{{ online_count|default:0 }} {% if content_lang == 'kk' %}сайтта{% else %}на сайте{% endif %}</span>
+        {% endif %}
+        <div class="dropdown">
+            <button type="button" class="os-me" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" aria-label="{% t "Профиль" %}">
+                {% if request.user.is_staff %}{% user_photo request.user 40 %}<span class="nm"><b>{{ request.user.get_full_name|default:request.user.username }}</b><small>{% if request.user.is_superuser %}{% if content_lang == 'kk' %}Әкімші{% else %}Админ{% endif %}{% else %}{% if content_lang == 'kk' %}Мұғалім{% else %}Учитель{% endif %}{% endif %}</small></span>
+                {% else %}{% student_avatar my_solved 40 False 'nav' user.student.avatar %}<span class="nm"><b>{{ user.student.full_name }}</b><small>{{ user.student.school_class }}</small></span>{% endif %}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end os-menu">
+                {% if request.user.is_staff %}<a class="os-mi" href="{% url 'teacher_profile' %}"><i class="bi bi-person-fill"></i><span>{% t "Мой профиль" %}</span></a>
+                {% else %}<div class="px-2 pb-2 pt-1 text-center">{% student_name user.student True %} {% rank_chip my_solved 'menu' 'sm' %}</div>
+                <a class="os-mi" href="{% url 'profile' %}"><i class="bi bi-person-fill"></i><span>{% t "Профиль" %}</span></a>
+                <a class="os-mi" href="{% url 'shop' %}"><i class="bi bi-palette-fill"></i><span>{% if content_lang == 'kk' %}Тұсқағаз, аватар, баннер{% else %}Обои, аватар, баннер{% endif %}</span></a>{% endif %}
+                <a class="os-mi" href="{% if content_lang == 'kk' %}{% url 'set_content_lang' 'ru' %}{% else %}{% url 'set_content_lang' 'kk' %}{% endif %}?back={{ request.get_full_path|urlencode }}"><i class="bi bi-translate"></i><span>{% if content_lang == 'kk' %}Русский тілге ауысу{% else %}Қазақша{% endif %}</span></a>
+                <button type="button" class="os-mi" data-theme-click><i class="bi bi-moon-stars-fill"></i><span>{% if content_lang == 'kk' %}Жарық немесе қараңғы{% else %}Светлая или тёмная тема{% endif %}</span></button>
+                {% if os_walls %}<form method="post" action="{% url 'wall_set' %}" class="os-ws">{% csrf_token %}{% for k in os_walls %}<button name="wall" value="{{ k }}" class="os-th w{{ k }}{% if k == os_wall %} on{% endif %}" aria-label="{% if content_lang == 'kk' %}Тұсқағаз{% else %}Обои{% endif %} {{ k }}"></button>{% endfor %}</form>{% endif %}
+                <a class="os-mi text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i><span>{% t "Выйти" %}</span></a>
+            </div>
+        </div>
+    </div>
+</nav>
+{% if os_dock %}<nav class="os-dock glass" aria-label="{% if content_lang == 'kk' %}Бөлімдер{% else %}Разделы{% endif %}">
+    <a href="{% url 'root' %}" class="{% if os_page == 'root' %}cur{% endif %}" style="display:grid"><span class="os-tile" style="--a:#2b2b72;--b:#14143c"><i class="bi bi-house-fill"></i></span><span class="t">{% if content_lang == 'kk' %}Басты{% else %}Главная{% endif %}</span></a>
+    {% for a in os_dock %}<a class="d{% if a.name == os_page %} cur{% endif %}" href="{{ a.url }}"><span class="os-tile" style="--a:{{ a.c1 }};--b:{{ a.c2 }}"><i class="bi bi-{{ a.icon }}"></i>{% if a.id == 'news' and news_unseen %}<i class="os-dot"></i>{% endif %}</span><span class="t">{{ a.title }}</span></a>{% endfor %}
+    {% for a in os_phone %}<a class="m{% if a.name == os_page %} cur{% endif %}" href="{{ a.url }}"><span class="os-tile" style="--a:{{ a.c1 }};--b:{{ a.c2 }}"><i class="bi bi-{{ a.icon }}"></i></span><span class="t">{{ a.title }}</span></a>{% endfor %}
+</nav>{% endif %}

@@ -17,6 +17,13 @@ from django import template
 
 register = template.Library()
 
+
+@register.simple_tag
+def cheer_words(passed, total, lang='ru'):
+    """Случайные слова поддержки под результат автотестов (contest/cheer.py)."""
+    from ..cheer import for_tests
+    return for_tests(passed or 0, total or 0, lang)
+
 # Русский текст -> казахский перевод. Ключи — это ТОЧНЫЙ текст, который
 # встречается в шаблонах (включая тире, кавычки и т.п.).
 UI_TRANSLATIONS = {

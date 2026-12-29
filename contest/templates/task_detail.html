@@ -113,6 +113,7 @@
             </div>
         {% else %}
         <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column">
+            {% if os_ui and submission.autotest_checked_at and submission.autotest_total %}<div class="sup{% if submission.autotest_passed != submission.autotest_total %} no{% endif %}">{% cheer_words submission.autotest_passed submission.autotest_total content_lang %}</div>{% endif %}
             {% include 'autotest_block.html' with sub=submission ff=first_failed %}
             {% if ai_hint %}{% include 'ai_hint_box.html' %}{% endif %}
 

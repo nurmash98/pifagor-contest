@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Дизайн сайта{% endblock %}
+{% block content %}
+{% if not os_ui %}<link rel="stylesheet" href="{% static 'os/os.css' %}">{% endif %}
+<h3 class="fw-bold mb-4 text-pifagor-blue">🎨 Дизайн сайта</h3>
+<form method="post" class="card border-0 shadow-sm rounded-4 p-4 bg-white" style="max-width:720px">{% csrf_token %}
+    <h5 class="fw-bold">Кому показывать новый дизайн</h5>
+    {% for k, title in modes %}<label class="d-flex align-items-center gap-2 py-2 fs-6"><input class="form-check-input m-0" type="radio" name="new_design" value="{{ k }}" {% if s.new_design == k %}checked{% endif %}> {{ title }}</label>{% endfor %}
+    <p class="text-muted small">Меняется сразу, ничего не теряется. Если что-то не так, выберите «Никому», и сайт станет прежним.</p>
+    <hr><h5 class="fw-bold">Обои</h5>
+    <div class="row g-2 mb-2">{% for w in walls %}<div class="col-4 col-md-2"><span class="os-th w{{ w.key }}"></span><div class="small mt-1">{{ w.ru }}<br><span class="text-muted">{% if w.price %}{{ w.price }} монет{% else %}всегда бесплатно{% endif %}</span></div></div>{% endfor %}</div>
+    <label class="form-check form-switch py-2 fs-6"><input class="form-check-input" type="checkbox" role="switch" name="walls_sale" value="1" {% if s.walls_sale %}checked{% endif %}> Продавать за монеты</label>
+    <p class="text-muted small">Пока выключено, все обои бесплатные. Кто взял их бесплатно, у того они останутся и после включения.</p>
+    <button class="btn btn-pifagor-green rounded-pill px-4 align-self-start">Сохранить</button>
+</form>
+{% endblock %}

@@ -19,6 +19,21 @@
     </div>
 </div>
 
+{% if walls %}
+<h5 class="fw-bold mb-1 text-pifagor-blue">🏔 {% if content_lang == 'kk' %}Тұсқағаздар{% else %}Обои{% endif %}</h5>
+{% if walls_free %}<p class="text-muted mb-3">{% if content_lang == 'kk' %}Қазір барлық тұсқағаз тегін. Қазір алсаң, ол сенде қалады.{% else %}Сейчас все обои бесплатные. Возьмёшь сейчас, и они останутся у тебя.{% endif %}</p>{% endif %}
+<div class="row g-3 mb-4">
+    {% for w in walls %}<div class="col-6 col-md-4 col-lg-3"><form method="post" action="{% url 'wall_set' %}" class="card border-0 shadow-sm rounded-4 p-3 h-100 bg-white">{% csrf_token %}
+        <span class="os-th w{{ w.key }}" role="img" aria-label="{{ w.title }}"></span>
+        <div class="fw-bold my-2">{{ w.title }}</div>
+        <div class="d-flex align-items-center gap-2 flex-wrap mt-auto">{% if w.on %}<span class="btn btn-sm btn-light rounded-pill disabled"><i class="bi bi-check-lg"></i> {% if content_lang == 'kk' %}Қазір тұр{% else %}Стоят сейчас{% endif %}</span>
+        {% elif w.owned %}<button name="wall" value="{{ w.key }}" class="btn btn-sm btn-outline-success rounded-pill px-3">{% if content_lang == 'kk' %}Қою{% else %}Поставить{% endif %}</button>
+        {% elif w.free_now %}<button name="wall" value="{{ w.key }}" class="btn btn-sm btn-pifagor-green rounded-pill px-3">{% if content_lang == 'kk' %}Тегін алу{% else %}Взять бесплатно{% endif %}</button><s class="text-muted"><img class="coin-ico" src="{% static 'icons/coin-64.png' %}" alt="">{{ w.price }}</s>
+        {% elif w.short %}<span class="text-muted small"><img class="coin-ico" src="{% static 'icons/coin-64.png' %}" alt="">{{ w.price }} · {% if content_lang == 'kk' %}тағы {{ w.short }} керек{% else %}нужно ещё {{ w.short }}{% endif %}</span>
+        {% else %}<button name="wall" value="{{ w.key }}" class="btn btn-sm btn-pifagor-green rounded-pill px-3"><img class="coin-ico" src="{% static 'icons/coin-64.png' %}" alt=""> {{ w.price }}</button>{% endif %}</div>
+    </form></div>{% endfor %}
+</div>
+{% endif %}
 <h5 class="fw-bold mb-3 text-pifagor-blue">🏷 {% t "Баннер под именем" %}</h5>
 <div class="row g-3 mb-4">
     {% for b in banners %}

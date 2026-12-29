@@ -721,7 +721,9 @@ def shop(request):
            'img': avatar_module.custom_url(own_ck) or '', 'key': own_ck, 'on': bool(student and own_ck and student.avatar == own_ck),
            'title': avatar_module.OWN_TITLE['kk' if lang == 'kk' else 'ru']}
     history = list(CoinTransaction.objects.filter(student=student)[:15]) if student else []
-    return render(request, 'shop.html', {'own_avatar': own,
+    from . import home, walls
+    wall_rows = walls.shop_rows(student, bal, lang) if student and home.enabled(request.user) else []
+    return render(request, 'shop.html', {'own_avatar': own, 'walls': wall_rows, 'walls_free': not walls.on_sale(),
         'student': student, 'balance': bal, 'banners': banners, 'avatars': avatar_list, 'history': history,
         'rules': coin_module, 'awards': quarters.AWARD_COINS, 'award_rest': quarters.AWARD_COINS_REST, 'award_tail': quarters.AWARD_COINS_TAIL, 'republic_progress': min(banner_module.holiday_progress(student), banner_module.REPUBLIC_NEED),
         'republic_need': banner_module.REPUBLIC_NEED,
@@ -1429,9 +1431,15 @@ def _log_login(request, user):
         logger.exception('Не удалось записать вход пользователя %s', user.pk)
 
 
+def _start_page(user):
+    """Куда попадает пользователь после входа: в новом дизайне — на главный экран."""
+    from .home import enabled
+    return 'root' if enabled(user) else 'teacher_dashboard' if user.is_staff else 'all_tasks'
+
+
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect('teacher_dashboard' if request.user.is_staff else 'all_tasks')
+        return redirect(_start_page(request.user))
 
     if request.method == 'POST':
         username = (request.POST.get('username') or '').strip()
@@ -1465,7 +1473,7 @@ def login_view(request):
                 next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
             ):
                 return redirect(next_url)
-            return redirect('teacher_dashboard' if user.is_staff else 'all_tasks')
+            return redirect(_start_page(user))
 
         cache.set(fail_key, cache.get(fail_key, 0) + 1, LOGIN_LOCKOUT_SECONDS)
         cache.set(fail_key + ':long', cache.get(fail_key + ':long', 0) + 1, LOGIN_LONG_LOCKOUT_SECONDS)
