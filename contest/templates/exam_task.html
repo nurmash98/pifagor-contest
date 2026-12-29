@@ -12,7 +12,7 @@
 
 <div class="row g-4">
     <div class="{% if exam.is_olympiad %}col-12{% else %}col-lg-6{% endif %}">
-        <div class="card border-0 shadow-sm rounded-4 p-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4" data-cond>
             <h4 class="fw-bold mb-3" style="color: #1a1a4b;">{{ task.display_title }}</h4>
             <p class="lh-lg">{{ task.display_description|linebreaksbr }}</p>
             {% include 'task_examples.html' %}

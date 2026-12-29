@@ -19,7 +19,7 @@
 <div class="row g-4 tk">
     <!-- Левая колонка: Условие задачи -->
     <div class="col-lg-6 tk-l">
-        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4 tk-q">
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4 tk-q" data-cond>
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h3 class="fw-bold mb-0" style="color: #1a1a4b;">{{ task.display_title }}</h3>
                 {% if task.level == 'A' %}
@@ -219,6 +219,7 @@ html.os .tk #cooldown-box{padding:8px 12px;margin-bottom:10px}}
 </style>{% endif %}
 <button type="button" class="tk-go in-frame-hide" id="tk-go" hidden><i class="bi bi-code-slash"></i> {% if content_lang == 'kk' %}Код жазу{% else %}Писать код{% endif %}</button>
 <style>.tk-go{display:none}
+@media(max-width:767.98px){html.os .tk-x{display:none}html.os .tk .CodeMirror{height:230px!important}}
 @media(max-width:991.98px){.tk{display:flex;flex-direction:column;flex-wrap:nowrap;margin:0;gap:14px}.tk>*{padding:0;margin:0}.tk-l{display:contents}.tk-l>*{margin:0!important}.tk-q{order:1}.tk-w{order:2;padding:10px 14px!important;font-size:.9375rem;line-height:1.35}.tk-w .fs-3{font-size:1.2rem!important;margin-right:10px!important}.tk-r{order:3;scroll-margin-top:76px}.tk-a{order:4}
 .tk .card{padding:18px 16px!important}.tk-s{flex-direction:column;align-items:stretch!important;gap:10px}.tk-r .btn-pifagor-green{width:100%;min-height:50px;font-size:1.0625rem;font-weight:650}
 .tk-go:not([hidden]){display:block;position:fixed;z-index:1029;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));border:0;border-radius:26px;min-height:50px;padding:0 24px;background:#008b42;color:#fff;font-weight:700;font-size:1.0625rem;box-shadow:0 6px 20px #0005;white-space:nowrap}html.has-dock .tk-go{bottom:calc(106px + env(safe-area-inset-bottom))}html.kbd .tk-go{display:none!important}}</style>
@@ -227,7 +228,7 @@ html.os .tk #cooldown-box{padding:8px 12px;margin-bottom:10px}}
 (function () {
     var b = document.getElementById('tk-go'), t = document.getElementById('tk-code'); if (!window.IntersectionObserver) { return; }
     new IntersectionObserver(function (e) { b.hidden = e[0].isIntersecting || e[0].boundingClientRect.top < 0; }, {rootMargin: '0px 0px -150px 0px'}).observe(t);
-    b.addEventListener('click', function () { (t.querySelector('.CodeMirror') || t.querySelector('textarea.code-editor') || t).scrollIntoView({block: 'center', behavior: 'smooth'}); });
+    b.addEventListener('click', function () { var ed = t.querySelector('.CodeMirror'); if (ed && ed.CodeMirror && innerWidth < 768 && document.documentElement.classList.contains('touch')) { ed.CodeMirror.focus(); return; } (t.querySelector('.CodeMirror') || t.querySelector('textarea.code-editor') || t).scrollIntoView({block: 'center', behavior: 'smooth'}); });
 })();
 </script>
 {% include 'code_editor.html' with ed_link=1 %}

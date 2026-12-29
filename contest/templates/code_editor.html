@@ -273,11 +273,63 @@ ed_link=1 — показать ссылку на «Настройки компи
         cm.replaceSelection(v);
         cm.setCursor(from.line, from.ch + p); cm.focus();
     }
+    // Видимая над клавиатурой часть страницы. СОР/СОЧ открывается в рамке — тогда считаем от экрана целиком.
+    var VV = window.visualViewport, FR = null;
+    try { if (window !== top && top.visualViewport && frameElement) { VV = top.visualViewport; FR = frameElement; } } catch (e) {}
+    function area() {
+        var t = VV.offsetTop, b = VV.offsetTop + VV.height;
+        if (FR) { var r = FR.getBoundingClientRect(); t = Math.max(0, t - r.top); b = Math.min(innerHeight, b - r.top); }
+        return [t, b];
+    }
+    var KT = document.documentElement.lang === 'kk' ? {cond: 'Есеп шарты', code: 'Кодқа', done: 'Дайын'} : {cond: 'Условие', code: 'К коду', done: 'Готово'};
+    var head = null, cond = null, full = null;
+    // Телефон: пока пишешь, редактор занимает всё место над клавиатурой; сверху «Условие», «Запустить», «Готово»
+    function fullOn(cm) {
+        if (innerWidth > 767 || VV.scale > 1.05) { return; }
+        var w = cm.getWrapperElement(), src = document.querySelector('[data-cond]');
+        if (!head) {
+            head = document.createElement('div'); head.className = 'khead';
+            head.innerHTML = '<button type="button" data-c></button><button type="button" data-r></button><button type="button" data-d></button>';
+            head.querySelector('[data-r]').textContent = TXT.run; head.querySelector('[data-d]').textContent = KT.done;
+            head.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            head.querySelector('[data-c]').onclick = function () { condShow(cond.hidden); };
+            head.querySelector('[data-d]').onclick = function () { leave(false); };
+            head.querySelector('[data-r]').onclick = function () { leave(true); };
+            cond = document.createElement('div'); cond.className = 'kcond'; cond.hidden = true;
+            cond.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            document.body.append(head, cond);
+        }
+        head.querySelector('[data-c]').hidden = !src; head.querySelector('[data-r]').hidden = !cm.kRun;
+        cond.textContent = '';
+        if (src) { var c = src.cloneNode(true); c.removeAttribute('data-cond'); c.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); }); cond.appendChild(c); }
+        condShow(false);
+        w.classList.add('kfull'); document.documentElement.classList.add('kb-on'); full = cm; barPlace();
+        // редактор внутри всплывающего окна игры: на весь экран не развернуть — остаётся только панель
+        if (Math.abs(w.getBoundingClientRect().left) > 2 || Math.abs(w.getBoundingClientRect().top - area()[0] - head.offsetHeight) > 3) { fullOff(); }
+    }
+    function condShow(on) { cond.hidden = !on; head.querySelector('[data-c]').textContent = on ? KT.code : KT.cond; }
+    function fullOff() {
+        if (!full) { return; }
+        var cm = full; full = null; cond.hidden = true;
+        cm.getWrapperElement().classList.remove('kfull'); document.documentElement.classList.remove('kb-on'); cm.refresh();
+    }
+    function leave(run) {
+        var cm = full || barCm; if (!cm) { return; }
+        barCm = null; cm.getInputField().blur(); fullOff(); barPlace();
+        var box = cm.kRun;
+        if (run && box) { box.querySelector('.run-btn').click(); }
+        setTimeout(function () { (box || cm.getWrapperElement()).scrollIntoView({block: 'center'}); }, 350);
+    }
+    var lastH = 0;
     function barPlace() {
         if (!bar) { return; }
-        var v = visualViewport, open = barCm && innerHeight - v.height > 140;
-        bar.classList.toggle('on', !!open);
-        if (open) { bar.style.transform = 'translateY(' + (v.offsetTop + v.height - bar.offsetHeight) + 'px)'; }
+        bar.classList.toggle('on', !!barCm);
+        if (!barCm) { return; }
+        var a = area(), h = bar.offsetHeight; bar.style.transform = 'translateY(' + (a[1] - h) + 'px)';
+        if (!full) { return; }
+        var st = document.documentElement.style, t = a[0] + head.offsetHeight, hh = Math.max(80, a[1] - h - t);
+        head.style.transform = 'translateY(' + a[0] + 'px)'; st.setProperty('--kt', t + 'px'); st.setProperty('--kh', hh + 'px');
+        if (hh !== lastH) { lastH = hh; full.refresh(); full.scrollIntoView(null, 24); }
     }
     function barWords() {
         var box = bar.querySelector('.sg'), cm = barCm; if (!cm) { return; }
@@ -299,10 +351,14 @@ ed_link=1 — показать ссылку на «Настройки компи
             bar.querySelector('[data-u]').onclick = function () { barCm.undo(); barCm.focus(); };
             bar.addEventListener('mousedown', function (e) { e.preventDefault(); });      // клавиатура не закрывается
             document.body.appendChild(bar);
-            visualViewport.addEventListener('resize', barPlace); visualViewport.addEventListener('scroll', barPlace);
+            VV.addEventListener('resize', barPlace); VV.addEventListener('scroll', barPlace); window.addEventListener('resize', barPlace);
         }
-        cm.on('focus', function () { barCm = cm; barWords(); setTimeout(barPlace, 300); });
-        cm.on('blur', function () { setTimeout(function () { if (barCm === cm && !cm.hasFocus()) { barCm = null; barPlace(); } }, 150); });
+        cm.on('focus', function () { barCm = cm; barWords(); barPlace(); setTimeout(function () { if (barCm === cm && !full) { fullOn(cm); } }, 60); [300, 700].forEach(function (t) { setTimeout(barPlace, t); }); setTimeout(function () {      // планшет: строка с курсором не прячется под клавиатурой
+            if (barCm !== cm || full) { return; }
+            var a = area(), c = cm.cursorCoords(null, 'window'), lo = a[1] - bar.offsetHeight - 40;
+            if (c.bottom > lo || c.top < a[0] + 70) { window.scrollBy(0, c.top - a[0] - (lo - a[0]) / 2); }
+        }, 750); });
+        cm.on('blur', function () { setTimeout(function () { if (barCm === cm && !cm.hasFocus()) { barCm = null; fullOff(); barPlace(); } }, 150); });
         cm.on('cursorActivity', function () { if (barCm === cm) { barWords(); } });
         // «умные» кавычки и тире телефона → обычные
         cm.on('beforeChange', function (c, ch) {
@@ -375,6 +431,7 @@ ed_link=1 — показать ссылку на «Настройки компи
             });
         }
         var runBox = (!ta.disabled && window.Worker && !ta.hasAttribute('data-norun')) ? addRunner(cm, ta) : null;
+        cm.kRun = runBox;
         bindLanguage(cm, ta, runBox);
         window.codeEditors[ta.getAttribute('data-task') || ('e' + i)] = cm;
         if (window.edLook) { edLook.add(cm, runBox); }
