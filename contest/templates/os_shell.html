@@ -6,6 +6,7 @@
         <span>Pifagor Информатика</span></a>
     <div class="os-r">
         {% if active_exam_attempt %}<a class="btn btn-danger btn-sm fw-bold rounded-pill px-3" style="color:#fff" href="{{ active_exam_attempt.get_absolute_url }}">⏱ {% if active_exam_attempt.exam.is_olympiad %}{% t "Идёт олимпиада" %}{% else %}{% t "Идёт СОР/СОЧ" %}{% endif %}</a>{% endif %}
+        {% if not active_exam_attempt %}<a class="os-tg" href="https://t.me/+jJ5Wq9kd3-E3MGRi" target="_blank" rel="noopener" title="{% if content_lang == 'kk' %}Telegram тобымыз{% else %}Наша группа в Telegram{% endif %}" aria-label="{% if content_lang == 'kk' %}Telegram тобымыз{% else %}Наша группа в Telegram{% endif %}"><i class="bi bi-telegram"></i></a>{% endif %}
         {% if is_junior %}<a class="os-chip d-pc" href="{% url 'scratch_home' %}">🐱 Scratch</a>{% endif %}
         <a class="os-ib{% if not is_guest %} d-pc{% endif %}" href="{% if content_lang == 'kk' %}{% url 'set_content_lang' 'ru' %}{% else %}{% url 'set_content_lang' 'kk' %}{% endif %}?back={{ request.get_full_path|urlencode }}" title="{% if content_lang == 'kk' %}Русский{% else %}Қазақша{% endif %}">{% if content_lang == 'kk' %}KZ{% else %}RU{% endif %}</a>
         <span{% if not is_guest %} class="d-pc"{% endif %}>{% include "theme_toggle.html" %}</span>
