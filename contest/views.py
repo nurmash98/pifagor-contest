@@ -408,6 +408,58 @@ def _first_failed(results, task):
     return None
 
 
+def _task_neighbours(request, task, student, back_url):
+    """Предыдущая и следующая задача в том списке, откуда ученик пришёл: курс, челлендж или каталог
+    с выбранными фильтрами. Возвращает {'prev', 'next', 'pos', 'total'} или None, если задачи в списке нет."""
+    from urllib.parse import parse_qs, urlparse
+    path, query = '', {}
+    if back_url:
+        u = urlparse(back_url)
+        path, query = u.path, {k: v[0] for k, v in parse_qs(u.query).items()}
+    elif request.user.is_authenticated:
+        query = {k: v[0] for k, v in parse_qs(request.session.get('filters:all_tasks', '')).items()}
+    fields = ('id', 'title', 'title_kk')
+    m = re.fullmatch(r'/courses/(\d+)/', path)
+    course = Course.objects.filter(id=m[1]).first() if m else None
+    if course is not None and _course_open_for(request.user, course):
+        qs = lambda rel: _tasks_by_level_and_solved(rel.filter(hidden=False)).only(*fields)
+        rows = []
+        for topic in course.topics.defer('theory_html').prefetch_related(Prefetch('subtopics', queryset=Subtopic.objects.defer('theory_html'))):
+            subs = list(topic.subtopics.all())
+            for holder in (subs or [topic]):
+                rows += list(qs(holder.tasks))
+        rows = list({t.id: t for t in rows}.values())
+        query = {}
+    else:
+        from .banners import CHALLENGES
+        m = re.fullmatch(r'/challenge/([\w-]+)/', path)
+        if m and m[1] in CHALLENGES:
+            rows, query = Task.objects.filter(tags__name=CHALLENGES[m[1]]['tag']).order_by('level', 'id'), {}
+        else:
+            rows = Task.objects.filter(hidden=False)
+            if request.user.is_staff:
+                rows = Task.objects.filter(Q(hidden=False) | Q(exam_only=True))
+            if query.get('level') in ('A', 'B', 'C'):
+                rows = rows.filter(level=query['level'])
+            if re.fullmatch(r'[0-9]{1,9}', query.get('tag') or ''):
+                rows = rows.filter(tags__id=int(query['tag']))
+            rows = _tasks_by_level_and_solved(rows)
+        rows = list(rows.only(*fields))
+    ids = [t.id for t in rows]
+    if task.id not in ids:
+        return None
+    pos, skip = ids.index(task.id), set()
+    if student is not None and query.get('status') in ('unsolved', 'progress', 'done'):   # фильтр «Не решённые» и т. п.
+        solved = set(Submission.objects.filter(student=student, status='DONE', score=10).values_list('task_id', flat=True))
+        begun = set(Submission.objects.filter(student=student).values_list('task_id', flat=True))
+        keep = {'unsolved': set(ids) - solved, 'progress': begun - solved, 'done': solved}[query['status']]
+        skip = set(ids) - keep
+    pick = lambda seq: next((t for t in seq if t.id not in skip), None)
+    out = {'prev': pick(reversed(rows[:pos])), 'next': pick(rows[pos + 1:]), 'pos': pos + 1, 'total': len(rows)}
+    _apply_task_language([t for t in (out['prev'], out['next']) if t], _get_content_lang(request))
+    return out
+
+
 @guest_ok
 def task_detail(request, task_id):
     """Детальная страница задачи и ручная отправка на проверку преподавателю.
@@ -455,6 +507,7 @@ def task_detail(request, task_id):
             'cooldown_minutes': None,
             'back_url': back_url or reverse('all_tasks'),
             'readonly': True,
+            'nav': _task_neighbours(request, task, None, back_url), 'nav_back': back_url or '',
             'teacher_code': teacher_code,
             'teacher_result': teacher_result,
             'teacher_failed': teacher_failed,
@@ -516,6 +569,7 @@ def task_detail(request, task_id):
         'cooldown_seconds': int(cooldown.total_seconds()) + 1 if cooldown else 0,
         'back_url': back_url or reverse('all_tasks'),
         'readonly': False,
+        'nav': _task_neighbours(request, task, student, back_url), 'nav_back': back_url or '',
         # в редакторе — последний набранный код: черновик, если он новее отправленного
         'editor_code': submission.draft_code if (
             submission.draft_code is not None and submission.draft_at and

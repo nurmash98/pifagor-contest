@@ -1,0 +1,5 @@
+{% if nav %}<nav class="task-nav in-frame-hide{% if big %} big{% if submission.status == 'DONE' and submission.score == 10 %} ok{% endif %}{% endif %}" aria-label="{% if content_lang == 'kk' %}Есептер{% else %}Задачи{% endif %}">
+{% with p=nav.prev n=nav.next %}{% if p %}<a href="{% url 'task_detail' p.id %}{% if nav_back %}?back={{ nav_back|urlencode:'' }}{% endif %}" title="{{ p.display_title }}"><i class="bi bi-chevron-left"></i><span><small>{% if content_lang == 'kk' %}Алдыңғы есеп{% else %}Предыдущая задача{% endif %}</small>{% if big %}<b>{{ p.display_title }}</b>{% endif %}</span></a>{% else %}<span></span>{% endif %}
+<span class="tn-n">{{ nav.pos }} / {{ nav.total }}</span>
+{% if n %}<a class="tn-r" href="{% url 'task_detail' n.id %}{% if nav_back %}?back={{ nav_back|urlencode:'' }}{% endif %}" title="{{ n.display_title }}"><span><small>{% if content_lang == 'kk' %}Келесі есеп{% else %}Следующая задача{% endif %}</small>{% if big %}<b>{{ n.display_title }}</b>{% endif %}</span><i class="bi bi-chevron-right"></i></a>{% else %}<span></span>{% endif %}{% endwith %}
+</nav>{% endif %}
