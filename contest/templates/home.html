@@ -7,7 +7,8 @@
             <div class="ch"><div><p class="wd"></p><h1 class="td"></h1></div><div class="mn"><button type="button" data-mon="-1" aria-label="{% if content_lang == 'kk' %}Өткен ай{% else %}Прошлый месяц{% endif %}"><i class="bi bi-chevron-left"></i></button><b class="mname"></b><button type="button" data-mon="1" aria-label="{% if content_lang == 'kk' %}Келесі ай{% else %}Следующий месяц{% endif %}"><i class="bi bi-chevron-right"></i></button></div></div>
             <ul class="cg cw" aria-hidden="true">{% if content_lang == 'kk' %}<li>Дс</li><li>Сс</li><li>Ср</li><li>Бс</li><li>Жм</li><li>Сб</li><li>Жс</li>{% else %}<li>Пн</li><li>Вт</li><li>Ср</li><li>Чт</li><li>Пт</li><li>Сб</li><li>Вс</li>{% endif %}</ul>
             <ul class="cg days"></ul>
-            <div class="ev"></div>
+            <div class="ev" aria-live="polite"></div>
+            <button type="button" class="cal-m" aria-expanded="false"><span>{% if content_lang == 'kk' %}Бүкіл ай{% else %}Весь месяц{% endif %}</span> <i class="bi bi-chevron-down"></i></button>
             {% if student and gift_waiting %}<button type="button" class="gift" data-url="{% url 'daily_gift' %}" data-amount="{{ gift_amount }}">🎁 {% if content_lang == 'kk' %}Күн сыйлығы: +{{ gift_amount }} монета{% else %}Подарок дня: +{{ gift_amount }} монет{% endif %}</button>{% endif %}
         </section>
         {% if student %}<a class="pg glass" href="{% url 'profile' %}">

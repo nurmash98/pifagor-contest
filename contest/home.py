@@ -197,14 +197,15 @@ def root(request):
     from .views import _get_content_lang, all_tasks_view
     if request.GET or not enabled(request.user):
         return all_tasks_view(request)
-    from . import cheer, coins
+    from . import cheer, coins, school_year
     from .badges import CATALOG
     from .context_processors import news
     lang = _get_content_lang(request)
     student = None if request.user.is_staff else me(request)
     main, more, _dock, _phone = menus(request.user, lang, 1 if news(request).get('news_unseen') else 0)
     ctx = {'apps': main, 'more': more, 'student': student}
-    data = {'lang': lang, 'today': timezone.localdate().isoformat(), 'events': _events(request.user, student, lang) if request.user.is_authenticated else [], 'fire': [], 'cheers': []}
+    data = {'lang': lang, 'today': timezone.localdate().isoformat(), 'events': _events(request.user, student, lang) if request.user.is_authenticated else [], 'fire': [], 'cheers': [],
+            'school': school_year.dates(lang)}
     if student is not None:
         solved = Submission.objects.filter(student=student, is_graded=True, score=10).count()
         ranks = [b for b in CATALOG if b['kind'] == 'tasks']

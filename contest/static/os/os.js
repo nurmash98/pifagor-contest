@@ -35,28 +35,56 @@
     var iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
     var T = day(D.today), mon = new Date(T.getFullYear(), T.getMonth(), 1), small = matchMedia('(max-width:991.98px)');
     $('.wd').textContent = W[T.getDay()]; $('.td').textContent = T.getDate() + ' ' + G[T.getMonth()];
+    var SC = D.school || [], CL = {q: '#1459ba', v: '#0a8f4a', h: '#d0293f', t: '#d0293f'}, wide = false, pick = '';
+    var week = function () { return small.matches && !wide; };
+    function when(e) {                                              // «28 декабря», «1–2 января», «до 10 января»
+        var a = day(e.d), b = day(e.b || e.d), f = function (d) { return d.getDate() + ' ' + G[d.getMonth()]; };
+        if (e.d === (e.b || e.d)) return e.time && e.d === D.today ? e.time : f(a);
+        if (e.d < D.today && e.b >= D.today) return kk ? f(b) + ' дейін' : 'до ' + f(b);
+        return a.getMonth() === b.getMonth() ? a.getDate() + '–' + f(b) : f(a) + ' – ' + f(b);
+    }
+    function list() {
+        var L = $('.ev'), from = iso(mon), to = iso(new Date(mon.getFullYear(), mon.getMonth() + 1, 0)), rows;
+        var hit = function (x, y) { return function (e) { return e.d <= y && (e.b || e.d) >= x; }; };
+        if (pick) rows = D.events.filter(hit(pick, pick)).concat(SC.filter(hit(pick, pick)));
+        else if (!week() && D.today.slice(0, 7) !== from.slice(0, 7)) rows = D.events.filter(hit(from, to)).concat(SC.filter(hit(from, to)));
+        else rows = D.events.filter(function (e) { return e.d >= D.today; }).slice(0, small.matches ? 1 : 2)
+            .concat(SC.filter(function (e) { return e.b >= D.today && e.k !== 't'; }).slice(0, small.matches ? 1 : 2));
+        rows.sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; });
+        L.textContent = '';
+        rows.forEach(function (e) {
+            var a = document.createElement(e.u ? 'a' : 'div'), i = document.createElement('i'), s = document.createElement('span'), t = document.createElement('small');
+            if (e.u) a.href = e.u; i.style.background = e.c || CL[e.k]; s.textContent = e.t; t.textContent = when(e); a.append(i, s, t); L.appendChild(a);
+        });
+    }
     function draw() {
-        var from = small.matches ? T : mon, off = (from.getDay() + 6) % 7;
-        var days = small.matches ? 7 : Math.ceil((off + new Date(mon.getFullYear(), mon.getMonth() + 1, 0).getDate()) / 7) * 7;
-        var box = $('.days'); box.textContent = ''; $('.mname').textContent = M[mon.getMonth()];
-        for (var i = 0; i < days; i++) {
-            var d = new Date(from.getFullYear(), from.getMonth(), from.getDate() - off + i), k = iso(d), li = document.createElement('li');
-            var ev = D.events.filter(function (e) { return e.d === k; }), x = document.createElement(ev.length ? 'a' : 'span');
-            if (ev.length) { x.href = ev[0].u; x.style.setProperty('--e', ev[0].c); x.title = ev.map(function (e) { return e.t + ', ' + e.time; }).join('\n'); }
+        var from = week() ? T : mon, off = (from.getDay() + 6) % 7;
+        var days = week() ? 7 : Math.ceil((off + new Date(mon.getFullYear(), mon.getMonth() + 1, 0).getDate()) / 7) * 7;
+        var box = $('.days'); box.textContent = ''; $('.mname').textContent = M[mon.getMonth()] + (mon.getFullYear() !== T.getFullYear() ? ' ' + mon.getFullYear() : '');
+        for (var i = 0; i < days; i++) (function (d) {
+            var k = iso(d), li = document.createElement('li');
+            var ev = D.events.filter(function (e) { return e.d === k; }), sc = SC.filter(function (e) { return e.d <= k && e.b >= k; });
+            var x = document.createElement(ev.length ? 'a' : sc.length ? 'button' : 'span');
+            if (ev.length) { x.href = ev[0].u; x.style.setProperty('--e', ev[0].c); }
+            else if (sc.length) { x.type = 'button'; x.setAttribute('aria-pressed', pick === k); x.onclick = function () { pick = pick === k ? '' : k; draw(); var n = document.querySelector('.days .pick button'); if (n) n.focus({preventScroll: true}); }; }
+            x.title = ev.map(function (e) { return e.t + ', ' + e.time; }).concat(sc.map(function (e) { return e.t; })).join('\n');
             x.textContent = d.getDate(); li.appendChild(x);
-            if (!small.matches && d.getMonth() !== mon.getMonth()) li.classList.add('out');
+            sc.forEach(function (e) { li.classList.add('k-' + (e.k === 't' ? 'h' : e.k)); });
+            if (d.getDay() % 6 === 0) li.classList.add('we');
+            if (!week() && d.getMonth() !== mon.getMonth()) li.classList.add('out');
             if (k === D.today) li.classList.add('now');
+            if (k === pick) li.classList.add('pick');
             if (D.fire.indexOf(k) >= 0) li.classList.add('fire');
             box.appendChild(li);
-        }
+        })(new Date(from.getFullYear(), from.getMonth(), from.getDate() - off + i));
+        list();
     }
     draw(); small.addEventListener('change', draw);
-    document.querySelectorAll('[data-mon]').forEach(function (b) { b.addEventListener('click', function () { mon = new Date(mon.getFullYear(), mon.getMonth() + (+b.dataset.mon), 1); draw(); }); });
-    var up = D.events.filter(function (e) { return e.d >= D.today; }).slice(0, small.matches ? 1 : 2), list = $('.ev');
-    up.forEach(function (e) {
-        var a = document.createElement('a'), i = document.createElement('i'), s = document.createElement('span'), t = document.createElement('small'), d = day(e.d);
-        a.href = e.u; i.style.background = e.c; s.textContent = e.t; t.textContent = e.d === D.today ? e.time : d.getDate() + ' ' + G[d.getMonth()];
-        a.append(i, s, t); list.appendChild(a);
+    document.querySelectorAll('[data-mon]').forEach(function (b) { b.addEventListener('click', function () { mon = new Date(mon.getFullYear(), mon.getMonth() + (+b.dataset.mon), 1); pick = ''; draw(); }); });
+    var cm = $('.cal-m');                                            // телефон: неделя ↔ весь месяц
+    if (cm) cm.addEventListener('click', function () {
+        wide = !wide; pick = ''; mon = new Date(T.getFullYear(), T.getMonth(), 1); $('.cal').classList.toggle('wide', wide);
+        cm.setAttribute('aria-expanded', wide); cm.querySelector('span').textContent = wide ? (kk ? 'Тек осы апта' : 'Только неделя') : (kk ? 'Бүкіл ай' : 'Весь месяц'); draw();
     });
     // Подарок дня
     var g = $('.gift');

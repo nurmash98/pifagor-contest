@@ -124,3 +124,15 @@ class NewDesignTests(TestCase):
                 except NoReverseMatch:
                     continue
                 self.assertLess(self.client.get(url).status_code, 500, (user.username, name))
+
+    def test_school_calendar(self):
+        from datetime import date
+        from . import school_year
+        rows = school_year.dates('kk')
+        for r in rows:
+            a, b = date.fromisoformat(r['d']), date.fromisoformat(r['b'])
+            self.assertLessEqual(a, b)
+            self.assertIn(r['k'], 'qvht')
+            if r['k'] == 'q':
+                self.assertLess(a.weekday(), 5)                # учебный день
+        self.assertIn('Қысқы каникул', [r['t'] for r in rows])
