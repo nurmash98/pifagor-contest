@@ -32,7 +32,7 @@ html.in-win .os-tb,html.in-frame .os-tb,html.os-home .os-tb{display:none}
 /* страница внутри окна */
 html.in-win,html.in-win[data-bs-theme]{background:var(--surf)!important}
 html.in-win .os-wall,html.in-win body>nav,html.in-win .guest-bar,html.in-win .site-promo,html.in-win .room-strip,html.in-win .kz-holiday,html.in-win body>footer,html.in-win .ny-garland,html.in-win #ny-snowfall,html.in-win #ny-snow-toggle{display:none!important}
-html.os.in-win main.container{max-width:1240px;width:100%;margin:0 auto!important;padding:20px 26px 28px;border-radius:0;box-shadow:none;background:none;overflow:visible}html.os.in-win body{padding:0!important;min-height:0!important}
+html.os.in-win main.container{max-width:1680px;width:100%;margin:0 auto!important;padding:20px 26px 28px;border-radius:0;box-shadow:none;background:none;overflow:visible}html.os.in-win body{padding:0!important;min-height:0!important}
 /* ---- цвета и формы ---- */
 html.os main h1,html.os main h2,html.os main h3,html.os main h4,html.os main h5,html.os main h6{letter-spacing:-.015em}
 html.os main [style*="color: #1a1a4b"]:not([style*="background"]),html.os main [style*="color:#1a1a4b"]:not([style*="background"]),html.os main .text-pifagor-blue{color:var(--hd)!important}
@@ -121,3 +121,4 @@ html.os main .ws-st-draft{background:var(--card2);color:var(--ink)}html.os main 
 html.os main .btn[style*="#4338ca"],html.os main .btn[style*="#4c97ff"]{background:var(--card)!important;color:var(--ink)!important}
 html.os[data-bs-theme=dark] main .lb-name{color:var(--ink)}html.os main .lb-row.lb-top{background:var(--card2)}
 @media(max-width:575.98px){html.os .os-top .btn-danger{white-space:nowrap;padding:8px 12px!important;font-size:13px}html.os .os-top .btn-danger~.fire-chip{display:none}}
+html.os .run-panel .run-in,html.os .run-panel .run-out{background:#0d1330;border:1px solid #ffffff1f;border-radius:12px}html.os main .task-nav a:hover{color:var(--ink);background:var(--bs-tertiary-bg)}html.os main .task-nav.ok .tn-r,html.os main .task-nav.ok .tn-r:hover{background:#008b42;color:#fff}

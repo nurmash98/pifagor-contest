@@ -106,7 +106,7 @@
             focus(w); return;
         }
         if (wins.length >= 8) { var old = wins.filter(function (x) { return !x.dirty; }).sort(function (a, b) { return a.z - b.z; })[0]; if (old) close(old); }
-        var t = top0(), off = (wins.length % 5) * 28, tall = innerHeight - t >= 780, ww = Math.min(1160, innerWidth - 96), hh = innerHeight - t - 14 - (tall ? 100 : 12) - (tall ? 0 : Math.min(off, 60));
+        var t = top0(), off = (wins.length % 5) * 28, tall = innerHeight - t >= 780, ww = Math.min(1720, innerWidth - 72), hh = innerHeight - t - 14 - (tall ? 100 : 12) - (tall ? 0 : Math.min(off, 60));
         w = make({u: u, k: k, r: {x: Math.round((innerWidth - ww) / 2) + off - 40, y: t + 14 + (tall ? off / 2 : Math.min(off, 60)), w: ww, h: hh}});
         focus(w);
     }

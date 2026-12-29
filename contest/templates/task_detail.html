@@ -110,11 +110,11 @@
                 <a class="btn btn-pifagor-green px-4 py-2 rounded-3 mt-3 align-self-end" href="{% url 'login' %}?next={{ request.path|urlencode }}">{% if content_lang == 'kk' %}Кіріп, шешімді жіберу{% else %}Войти и отправить решение{% endif %} →</a>
             </div>
         {% elif readonly %}
-            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column tk-c{% if teacher_result.autotest_total %} has-res{% endif %}">
                 <h5 class="fw-bold mb-2" style="color: #1a1a4b;">{% t "Решить как преподаватель" %}</h5>
                 <p class="text-muted small mb-3">{% t "Код проверяется на тестах задачи. Результат нигде не сохраняется: он не попадает в лидерборд, значки и список отправок." %}</p>
-                {% include 'autotest_block.html' with sub=teacher_result ff=teacher_failed %}
-                {% include 'input_help.html' %}
+                <div class="tk-res">{% include 'autotest_block.html' with sub=teacher_result ff=teacher_failed %}
+                {% include 'input_help.html' %}</div>
                 <form method="post" class="d-flex flex-column flex-grow-1">
                     {% csrf_token %}
                     <textarea name="code" class="form-control flex-grow-1 rounded-3 font-monospace p-3 mb-3 code-editor" data-height="340" data-stdin="{{ task.display_input_example }}" data-expect="{{ task.display_output_example }}"
@@ -127,16 +127,16 @@
                 </form>
             </div>
         {% else %}
-        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column">
-            {% if os_ui and submission.autotest_checked_at and submission.autotest_total %}<div class="sup{% if submission.autotest_passed != submission.autotest_total %} no{% endif %}">{% cheer_words submission.autotest_passed submission.autotest_total content_lang %}</div>{% endif %}
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column tk-c{% if submission.autotest_checked_at and submission.autotest_total %} has-res{% endif %}">
+            <div class="tk-res">{% if os_ui and submission.autotest_checked_at and submission.autotest_total %}<div class="sup{% if submission.autotest_passed != submission.autotest_total %} no{% endif %}">{% cheer_words submission.autotest_passed submission.autotest_total content_lang %}</div>{% endif %}
             {% include 'autotest_block.html' with sub=submission ff=first_failed %}
             {% if ai_hint %}{% include 'ai_hint_box.html' %}{% endif %}
 
-            {% include 'input_help.html' %}
+            {% include 'input_help.html' %}</div>
 
-            <h5 class="fw-bold mb-3" style="color: #1a1a4b;">{% t "Отправка решения" %}</h5>
+            <h5 class="fw-bold mb-3 tk-x" style="color: #1a1a4b;">{% t "Отправка решения" %}</h5>
             {% if task.test_cases %}
-                <p class="small text-muted mb-3">🧪 {% t "Решение проверяется автоматически на тестах, балл выставляется сразу: за каждый пройденный тест — 2 балла (5 из 5 = 10)." %}</p>
+                <p class="small text-muted mb-3 tk-x">🧪 {% t "Решение проверяется автоматически на тестах, балл выставляется сразу: за каждый пройденный тест — 2 балла (5 из 5 = 10)." %}</p>
             {% endif %}
 
             {% if cooldown_seconds %}
@@ -164,7 +164,7 @@
                 <input type="hidden" name="key_count" id="f-keys" value="0">
                 <input type="hidden" name="pointer_count" id="f-pointer" value="0">
                 <div class="mb-3 flex-grow-1 d-flex flex-column">
-                    <label class="form-label small text-muted fw-semibold">{% t "Вставьте ваш исходный код (Python):" %}</label>
+                    <label class="form-label small text-muted fw-semibold tk-x">{% t "Вставьте ваш исходный код (Python):" %}</label>
                     <textarea name="code" class="form-control flex-grow-1 rounded-3 font-monospace p-3 code-editor" data-height="340" data-stdin="{{ task.display_input_example }}" data-expect="{{ task.display_output_example }}"
                               data-draft-url="{% url 'task_draft' task.id %}"
                               autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"
@@ -200,6 +200,23 @@
     </div>
 </div>
 {% include 'task_nav.html' with big=1 %}
+{% if os_ui %}<style>
+/* компьютер: вся ширина окна, условие, код и результаты рядом */
+@media(min-width:992px){html.os main.container{max-width:none!important}html.os:not(.in-win) main.container{width:calc(100% - 32px)}html.os.in-win main.container{padding:14px 18px 18px}
+html.os .tk{--bs-gutter-x:14px;--bs-gutter-y:14px}html.os .tk .card{padding:18px 20px!important}html.os .tk .mb-4{margin-bottom:14px!important}html.os .tk .lh-lg{line-height:1.6!important;margin-bottom:0}html.os .tk-x,html.os .task-nav.big,html.os .tk .at-note{display:none}
+html.os .tk-l{width:40%}html.os .tk-r{width:60%}html.os .tk-w{padding:10px 14px!important;font-size:.92rem;line-height:1.35}html.os .tk-w .fs-3{font-size:1.15rem!important}
+html.os .tk .sup{padding:9px 14px;font-size:17px;margin-bottom:10px}html.os .tk .tk-res .alert{padding:12px 14px;margin-bottom:12px}html.os .tk .ai-hint{margin-bottom:12px!important}
+html.os .at-first:has(pre:nth-of-type(3)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px}html.os .at-first:has(pre:nth-of-type(3))>div:first-child{grid-column:1/-1;margin:0!important}html.os .at-first:has(pre:nth-of-type(3))>div:not(:first-child){grid-row:2}html.os .at-first:has(pre:nth-of-type(3))>pre{grid-row:3;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+html.os .tk .has-res .CodeMirror{height:max(280px,calc(100vh - 600px))!important}html.os .tk-r form .mb-3{margin-bottom:10px!important}
+html.os .task-nav.ok .tn-r{background:#008b42;color:#fff}}
+@media(min-width:1200px) and (max-width:1700px){html.os .tk .at-first>div:not(:first-child){font-size:12px;letter-spacing:-.01em;overflow-wrap:normal;align-self:end}}
+@media(min-width:1200px){html.os .tk-l{width:33%}html.os .tk-r{width:67%}
+/* карточка с кодом — ровно в высоту окна, редактор забирает всё свободное место */
+html.os .tk-c{height:max(440px,calc(100vh - 88px))!important}html.os:not(.in-win) .tk-c{height:max(440px,calc(100vh - 250px))!important}
+html.os .tk-c form,html.os .tk-c form>.flex-grow-1{flex:1 1 0!important;min-height:0}html.os .tk .tk-c .CodeMirror{height:auto!important;flex:1 1 0;min-height:130px}html.os .tk .run-panel{flex:none;margin-bottom:0}html.os .tk .run-panel .run-in{height:66px}html.os .tk .run-panel .run-out{max-height:150px}
+html.os .tk-c.has-res{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(300px,36%);grid-template-rows:repeat(4,auto) minmax(0,1fr);column-gap:16px}html.os .tk-c.has-res>*{grid-column:1}html.os .tk-c.has-res>form{grid-row:5}html.os .tk-c.has-res>.tk-res{grid-column:2;grid-row:1/6;overflow:auto;min-height:0}
+html.os .tk #cooldown-box{padding:8px 12px;margin-bottom:10px}}
+</style>{% endif %}
 <button type="button" class="tk-go in-frame-hide" id="tk-go" hidden><i class="bi bi-code-slash"></i> {% if content_lang == 'kk' %}Код жазу{% else %}Писать код{% endif %}</button>
 <style>.tk-go{display:none}
 @media(max-width:991.98px){.tk{display:flex;flex-direction:column;flex-wrap:nowrap;margin:0;gap:14px}.tk>*{padding:0;margin:0}.tk-l{display:contents}.tk-l>*{margin:0!important}.tk-q{order:1}.tk-w{order:2;padding:10px 14px!important;font-size:.9375rem;line-height:1.35}.tk-w .fs-3{font-size:1.2rem!important;margin-right:10px!important}.tk-r{order:3;scroll-margin-top:76px}.tk-a{order:4}
