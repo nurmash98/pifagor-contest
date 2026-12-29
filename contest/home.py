@@ -70,6 +70,18 @@ def app(key, lang='ru', dot=0):
             'url': reverse(a[5]) if a[5] else '', 'dot': dot}
 
 
+def current(path, user, lang):
+    """Раздел, которому принадлежит страница: значок и название в шапке окна."""
+    if path == '/':
+        return None
+    extra = {'/task/': 'tasks', '/teacher/tasks/': 'tasks', '/teacher/': 'cabinet', '/analytics/': 'stats', '/duels/': 'games', '/challenge/': 'advent',
+             '/scratch/': 'games', '/olympiads/': 'olymp', '/wallpaper/': 'shop', '/republic-day/': 'tasks'}
+    urls = {reverse(a[5]): k for k, a in APPS.items() if a[5]}
+    urls.update(extra)
+    best = max((u for u in urls if path.startswith(u)), key=len, default='')
+    return app(urls[best], lang) if best else {'title': 'Pifagor Информатика', 'icon': 'window', 'c1': '#7d8bb8', 'c2': '#3c4877'}
+
+
 def menus(user, lang, news_dot=0):
     """(главные, «Ещё», нижняя панель, панель телефона) — по роли."""
     if user.is_superuser:

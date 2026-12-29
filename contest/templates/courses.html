@@ -4,9 +4,9 @@
 {% block title %}{% t "Курсы" %} - Pifagor Contest{% endblock %}
 
 {% block content %}
-<div class="row mb-4 align-items-center">
+<div class="row mb-4 align-items-center{% if os_ui and not gift_ready %} os-dup{% endif %}">
     <div class="col-12 col-sm">
-        <h3 class="fw-bold" style="color: #1a1a4b;">{% t "Курсы" %}</h3>
+        <h3 class="os-dup fw-bold" style="color: #1a1a4b;">{% t "Курсы" %}</h3>
         <p class="text-muted small mb-0">{% t "Подборки задач по темам" %}</p>
     </div>
     {% if gift_student and gift_ready %}
@@ -76,7 +76,16 @@
 </script>
 {% endif %}
 
-<div class="row g-4">
+{% if os_ui %}<div class="o-grid one">{% for course in courses %}
+    <a class="o-card" href="{% url 'course_detail' course.id %}">
+        <div class="d-flex align-items-center gap-3"><span class="os-tile" style="{% cycle '--a:#2fc67a;--b:#00793a' '--a:#4aa3ff;--b:#1459ba' '--a:#a98bff;--b:#6236d6' '--a:#ff9f45;--b:#dd5f00' '--a:#38c9d6;--b:#0b7f95' '--a:#ff7a8a;--b:#c2204a' %}"><i class="bi bi-{% cycle 'mortarboard-fill' 'code-square' 'braces' 'lightbulb-fill' 'puzzle-fill' 'cpu-fill' %}"></i></span><h3>{{ course.name }}</h3></div>
+        {% if course.description %}<p>{{ course.description|truncatewords:20 }}</p>{% endif %}
+        <p>{% t "Тем:" %} {{ course.topics.all|length }}{% if course.n_tasks %} · {% if content_lang == 'kk' %}есеп: {{ course.n_tasks }}{% else %}задач: {{ course.n_tasks }}{% endif %}{% endif %}{% if request.user.is_staff %} · {% if course.visible_classes %}{{ course.visible_classes }}{% else %}все классы{% endif %}{% endif %}</p>
+        {% if request.user.is_staff and not course.is_visible %}<span class="badge bg-warning align-self-start">{% t "Скрыт от учеников" %}</span>{% endif %}
+        {% if gift_student and course.n_tasks %}<div class="mt-auto"><span class="bar"><i style="width:{{ course.pct }}%"></i></span><div class="ft"><span>{% if course.pct == 100 %}{% if content_lang == 'kk' %}Аяқталды{% else %}Пройден{% endif %}{% else %}{{ course.n_done }} / {{ course.n_tasks }}{% endif %}</span><span>{{ course.pct }}%</span></div></div>{% endif %}
+    </a>{% endfor %}</div>
+{% if not courses %}<div class="o-card text-center py-5"><p>{% t "Пока нет доступных курсов." %}</p></div>{% endif %}
+{% else %}<div class="row g-4">
     {% for course in courses %}
     <div class="col-md-6 col-lg-4">
         <div class="card border-0 shadow-sm rounded-4 h-100">
@@ -104,4 +113,5 @@
     </div>
     {% endfor %}
 </div>
+{% endif %}
 {% endblock %}

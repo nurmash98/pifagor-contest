@@ -3,12 +3,18 @@
 {% block title %}{% t "Магазин" %} - Pifagor Contest{% endblock %}
 {% block content %}
 {% with kk=content_lang %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+<div class="os-dup d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
     <h3 class="fw-bold mb-0 text-pifagor-blue">🛒 {% t "Магазин" %}</h3>
     {% if student %}<span class="coin-chip fs-5"><img src="{% static 'icons/coin-64.png' %}" alt="">{{ balance }}</span>{% endif %}
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 small">
+{% if os_ui %}<div class="o-tabs" id="shop-tabs" role="tablist" hidden>
+    {% if walls %}<button type="button" role="tab" data-s="walls"><i class="bi bi-image-fill"></i>{% if kk == 'kk' %}Тұсқағаздар{% else %}Обои{% endif %}</button>{% endif %}
+    <button type="button" role="tab" data-s="banners"><i class="bi bi-person-vcard-fill"></i>{% if kk == 'kk' %}Баннерлер{% else %}Баннеры{% endif %}</button>
+    <button type="button" role="tab" data-s="avatars"><i class="bi bi-person-circle"></i>{% if kk == 'kk' %}Аватарлар{% else %}Аватары{% endif %}</button>
+    <button type="button" role="tab" data-s="coins"><i class="bi bi-coin"></i>{% if kk == 'kk' %}Менің тиындарым{% else %}Мои монеты{% endif %}</button>
+</div>{% endif %}
+<section data-shop="coins"><div class="card border-0 shadow-sm rounded-4 p-3 mb-4 small">
     <div class="fw-bold mb-1">{% if kk == 'kk' %}Тиынды қалай табуға болады{% else %}Как заработать монеты{% endif %}</div>
     <div class="d-flex flex-wrap gap-3">
         <span><img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""> {% if kk == 'kk' %}Есеп 10/10: A — {{ rules.LEVEL_COINS.A }}, B — {{ rules.LEVEL_COINS.B }}, C — {{ rules.LEVEL_COINS.C }}{% else %}Задача на 10/10: A — {{ rules.LEVEL_COINS.A }}, B — {{ rules.LEVEL_COINS.B }}, C — {{ rules.LEVEL_COINS.C }}{% endif %}</span>
@@ -19,8 +25,9 @@
     </div>
 </div>
 
-{% if walls %}
-<h5 class="fw-bold mb-1 text-pifagor-blue">🏔 {% if content_lang == 'kk' %}Тұсқағаздар{% else %}Обои{% endif %}</h5>
+</section>
+<section data-shop="walls">{% if walls %}
+<h5 class="fw-bold mb-1 text-pifagor-blue shop-h">🏔 {% if content_lang == 'kk' %}Тұсқағаздар{% else %}Обои{% endif %}</h5>
 {% if walls_free %}<p class="text-muted mb-3">{% if content_lang == 'kk' %}Қазір барлық тұсқағаз тегін. Қазір алсаң, ол сенде қалады.{% else %}Сейчас все обои бесплатные. Возьмёшь сейчас, и они останутся у тебя.{% endif %}</p>{% endif %}
 <div class="row g-3 mb-4">
     {% for w in walls %}<div class="col-6 col-md-4 col-lg-3"><form method="post" action="{% url 'wall_set' %}" class="card border-0 shadow-sm rounded-4 p-3 h-100 bg-white">{% csrf_token %}
@@ -34,7 +41,7 @@
     </form></div>{% endfor %}
 </div>
 {% endif %}
-<h5 class="fw-bold mb-3 text-pifagor-blue">🏷 {% t "Баннер под именем" %}</h5>
+</section><section data-shop="banners"><h5 class="fw-bold mb-3 text-pifagor-blue shop-h">🏷 {% t "Баннер под именем" %}</h5>
 <div class="row g-3 mb-4">
     {% for b in banners %}
     <div class="col-sm-6 col-lg-4 col-xl-3">
@@ -77,7 +84,7 @@
     {% endfor %}
 </div>
 
-<h5 class="fw-bold mb-3 text-pifagor-blue">🖼 {% if kk == 'kk' %}Аватарлар{% else %}Аватары{% endif %}</h5>
+</section><section data-shop="avatars"><h5 class="fw-bold mb-3 text-pifagor-blue shop-h">🖼 {% if kk == 'kk' %}Аватарлар{% else %}Аватары{% endif %}</h5>
 <div class="row g-3 mb-4">
     {% if student %}
     <div class="col-6 col-md-4 col-lg-3 col-xl-2">
@@ -128,7 +135,7 @@
     {% endfor %}
 </div>
 
-{% if student %}
+</section><section data-shop="coins">{% if student %}
 <h5 class="fw-bold mb-3 text-pifagor-blue">📒 {% if kk == 'kk' %}Тиындар тарихы{% else %}История монет{% endif %}</h5>
 <div class="card border-0 shadow-sm rounded-4 mb-4">
     <ul class="list-group list-group-flush">
@@ -154,8 +161,24 @@
         {% empty %}<li class="list-group-item text-muted small">{% if kk == 'kk' %}Әзірге тиын жоқ — есеп шешіңіз!{% else %}Пока монет нет — решайте задачи!{% endif %}</li>{% endfor %}
     </ul>
 </div>
-{% endif %}
+{% endif %}</section>
+{% if os_ui %}<script>
+// Вкладки магазина; выбранная запоминается, чтобы после покупки остаться на том же месте
+(function () {
+    var bar = document.getElementById('shop-tabs'), bs = bar.querySelectorAll('button'), cur = null;
+    try { cur = sessionStorage.getItem('shop-tab'); } catch (e) {}
+    function set(k) {
+        if (!bar.querySelector('[data-s="' + k + '"]')) k = bs[0].dataset.s;
+        bs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.s === k); });
+        document.querySelectorAll('[data-shop]').forEach(function (x) { x.hidden = x.dataset.shop !== k; });
+        try { sessionStorage.setItem('shop-tab', k); } catch (e) {}
+    }
+    bs.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.s); }); });
+    bar.hidden = false; set(cur);
+})();
+</script>{% endif %}
 <style>
+    html.os .shop-h { display: none; } html.os .shop-short { color: var(--ink2); font-size: .85rem; }
     .shop-card.on { outline: 2px solid #34c27a; }
     .shop-short { font-size: .72rem; color: #9ca3af; margin-top: 2px; }
     .shop-card.soon { opacity: .7; }

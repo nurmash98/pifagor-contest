@@ -6,7 +6,7 @@
 {% block content %}
 <div class="row mb-4 align-items-center">
     <div class="col-md-6">
-        <h3 class="fw-bold" style="color: #1a1a4b;">{% t "Каталог задач" %}</h3>
+        <h3 class="os-dup fw-bold" style="color: #1a1a4b;">{% t "Каталог задач" %}</h3>
         <p class="text-muted small mb-0">{% t "Выберите задачу из списка для просмотра условий и решения" %}</p>
     </div>
 
@@ -55,6 +55,10 @@
 {% endif %}
 
 <style>.tl-t{color:#1a1a4b}.tl-t:hover{color:#3e5ce0}[data-bs-theme="dark"] .tl-t{color:#c7d2fe}[data-bs-theme="dark"] .tl-t:hover{color:#fff}.tl-s{font-size:.75rem;font-weight:400}.tl-d{max-width:400px}
+@media(min-width:768px){html.os .tl,html.os .tl tbody{display:block}html.os .tl thead,html.os .tl td.tl-go,html.os .tl td:first-child:not([colspan]){display:none}
+html.os .tl tr{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:6px 14px;position:relative;padding:12px 18px;border-bottom:1px solid var(--ln)}html.os .tl tr:last-child{border:0}html.os .tl tr:hover{background:var(--card2)}
+html.os .tl td{display:block;padding:0!important;border:0;background:none!important;box-shadow:none!important}html.os .tl td:nth-child(2){order:2}html.os .tl td:nth-child(3){order:1;text-align:left!important}html.os .tl td:nth-child(4){order:3}html.os .tl td[colspan]{grid-column:1/-1}
+html.os .tl .tl-t::after{content:"";position:absolute;inset:0}html.os .tl .tl-t{font-size:1.03rem;color:var(--ink)}html.os .tl-d{max-width:100%}}
 @media(max-width:767.98px){
 .tl-f{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -13px 8px!important;padding:2px 13px}.tl-f::-webkit-scrollbar{display:none}.tl-f>*{flex:none}
 .tl thead{display:none}.tl,.tl tbody{display:block}.tl tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;position:relative;padding:14px 16px;border-bottom:1px solid var(--bs-border-color)}.tl tr:last-child{border-bottom:0}

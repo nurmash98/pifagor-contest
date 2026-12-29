@@ -242,5 +242,6 @@ def os_ui(request):
     name = match.url_name if match else ''
     hide = name in home.NO_DOCK or getattr(request, 'active_exam_attempt', None) is not None or junior(request)['is_junior']
     return {'os_ui': True, 'is_guest': guest, 'os_wall': key, 'os_wall_dark': walls.CATALOG[key]['dark'], 'os_page': name,
+            'os_cur': home.current(request.path, user, lang),
             'os_dock': [] if hide else dock, 'os_phone': [] if hide else phone,
             'os_walls': list(walls.CATALOG) if user.is_staff else []}

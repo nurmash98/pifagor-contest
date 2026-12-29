@@ -1,6 +1,6 @@
 {% load ui_i18n static badge_tags news_tags %}
 <!DOCTYPE html>
-<html lang="{% if content_lang == 'kk' %}kk{% else %}ru{% endif %}"{% if os_ui %} class="os w{{ os_wall }}{% if os_wall_dark %} w-dark{% endif %}{% if os_dock %} has-dock{% endif %}{% if os_page == 'root' %} os-home{% endif %}"{% endif %}>
+<html lang="{% if content_lang == 'kk' %}kk{% else %}ru{% endif %}"{% if os_ui %} class="os w{{ os_wall }}{% if os_wall_dark %} w-dark{% endif %}{% if os_dock %} has-dock{% endif %}{% if os_page == 'root' %}{% if not request.GET %} os-home{% endif %}{% endif %}" data-uid="{{ request.user.id|default:'' }}"{% if os_cur %} data-icon="{{ os_cur.icon }}" data-c1="{{ os_cur.c1 }}" data-c2="{{ os_cur.c2 }}"{% endif %}{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
     <title>{% block title %}Pifagor Contest{% endblock %}</title>
     <script>
         // страница открыта внутри коворкинга (задача в рамке) — прячем шапку, полосы и подвал
-        if (window.self !== window.top) { document.documentElement.classList.add('in-frame'); }
+        if (window.self !== window.top) { document.documentElement.classList.add(/^oswin-/.test(window.name) ? 'in-win' : 'in-frame'); }   // oswin — окно рабочего стола (os/win.js)
     </script>
     <style>
         html.in-frame body > nav, html.in-frame .kz-holiday, html.in-frame .site-promo, html.in-frame .room-strip, html.in-frame body > footer, html.in-frame .in-frame-hide { display: none !important; }
@@ -72,9 +72,8 @@
 </style>
     {% include "theme_head.html" %}
     {% if os_ui %}<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'os/os.css' %}">
+    <link rel="stylesheet" href="{% static 'os/os.css' %}"><link rel="stylesheet" href="{% static 'os/app.css' %}">
     <script>if (matchMedia('(hover:none) and (pointer:coarse)').matches) document.documentElement.classList.add('touch');</script>{% endif %}
-    <script>if (window.self !== window.top) { document.documentElement.classList.add('in-frame'); }</script>
     <style>.nav-me { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; border-radius: 999px; padding: 2px 10px 2px 2px; }
         .nav-me:hover { background: rgba(127, 127, 127, .12); }
         .nav-me .nb.sm { font-size: .9rem; }</style>
@@ -340,6 +339,7 @@
     </div>
     {% endif %}
     <main class="container my-5 flex-grow-1">
+{% if os_ui and os_cur %}<div class="os-tb"><a class="w-l c" href="{% url 'root' %}" title="{% if content_lang == 'kk' %}Жабу{% else %}Закрыть{% endif %}" aria-label="{% if content_lang == 'kk' %}Жабу{% else %}Закрыть{% endif %}"><i class="bi bi-x-lg"></i></a><div class="w-t"><span class="os-tile" style="--a:{{ os_cur.c1 }};--b:{{ os_cur.c2 }}"><i class="bi bi-{{ os_cur.icon }}"></i></span><span>{{ os_cur.title }}</span></div></div>{% endif %}
 
         {% if student_notice %}
         <div class="alert alert-warning shadow-sm rounded-4 d-flex justify-content-between align-items-start gap-3 mt-3" role="alert">
@@ -379,7 +379,7 @@
 
     <!-- Подключение Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    {% if os_ui %}<script src="{% static 'os/os.js' %}"></script>{% endif %}
+    {% if os_ui %}<script src="{% static 'os/os.js' %}"></script><script src="{% static 'os/win.js' %}"></script>{% endif %}
 
     {% if request.user.is_authenticated %}
     <!-- Автовыход по бездействию: если 60 минут не было никакой активности (мышь,
@@ -390,6 +390,7 @@
         var IDLE_LIMIT_MS = 60 * 60 * 1000; // 60 минут
         var logoutUrl = '{% url "logout" %}';
         var idleTimer = null;
+        if (document.documentElement.classList.contains('in-win')) return;      // в окне время считает рабочий стол
 
         function goLogout() {
             window.location.href = logoutUrl;

@@ -24,7 +24,7 @@
 <script>
 (function () {
     var cv = document.getElementById('ny-snowfall'), btn = document.getElementById('ny-snow-toggle');
-    if (!cv || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!cv || document.documentElement.classList.contains('in-win') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var ctx = cv.getContext('2d'), flakes = [], on = true, raf = null, W = 0, H = 0;
     try { on = localStorage.getItem('ny-snow') !== 'off'; } catch (e) {}
     // на страницах задач и СОР/СОЧ снег не мешает: меньше снежинок

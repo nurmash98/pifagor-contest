@@ -29,8 +29,8 @@
         {% if next_task %}<a class="go" href="{% url 'task_detail' next_task.id %}"><i class="bi bi-play-circle-fill"></i><span><small>{% if next_task.started %}{% if content_lang == 'kk' %}Жалғастыру{% else %}Продолжить{% endif %}{% else %}{% if content_lang == 'kk' %}Келесі есеп{% else %}Следующая задача{% endif %}{% endif %}</small><b>{{ next_task.title }}</b></span></a>{% endif %}
         {% endif %}
     </div>
-    <div class="apps">{% for a in apps %}{% include 'os_app.html' %}{% endfor %}
-        <details class="more"><summary class="glass">{% if content_lang == 'kk' %}Тағы{% else %}Ещё{% endif %} <i class="bi bi-chevron-down"></i></summary><div class="apps">{% for a in more %}{% include 'os_app.html' %}{% endfor %}</div></details>
+    <div class="apps{% if more|length > 4 %} many{% endif %}">{% for a in apps %}{% include 'os_app.html' %}{% endfor %}
+        {% for a in more %}{% include 'os_app.html' %}{% endfor %}
     </div>
 </div>
 <form id="home-csrf" hidden>{% csrf_token %}</form>

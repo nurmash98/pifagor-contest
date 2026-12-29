@@ -4,12 +4,18 @@
 {% block title %}{% t "Мой профиль" %} - Pifagor Contest{% endblock %}
 
 {% block content %}
-<div class="row gx-lg-5 mt-3">
+{% if os_ui %}<section class="pf-hero{% if student.name_banner and student.name_banner != 'custom' %} nb b-{{ student.name_banner }}{% endif %}">{% student_avatar solved_count 112 True 'h' student.avatar %}
+    <div><b>{{ student.full_name }}</b><span>{{ student.school_class }}</span></div></section>
+<dl class="pf-kv"><div><dt>{% t "Решено" %}</dt><dd>{{ solved_count }}</dd></div><div><dt>{% t "Общий балл" %}</dt><dd>{{ total_score }}</dd></div><div><dt>{% if content_lang == 'kk' %}Монеталар{% else %}Монеты{% endif %}</dt><dd>{{ coin_balance|default:0 }}</dd></div></dl>
+<style>.pf-hero{display:flex!important;align-items:center;gap:20px;min-height:170px;padding:20px 26px!important;border-radius:24px!important;margin-bottom:14px;white-space:normal!important;width:100%;font-size:1rem}.pf-hero:not(.nb){background:linear-gradient(120deg,#1459ba,#2b2b72);color:#fff}.pf-hero>div:last-child{position:relative;z-index:2;background:#0009;color:#fff;border-radius:18px;padding:10px 18px;text-shadow:none}.pf-hero b{display:block;font-size:26px;line-height:1.15;font-weight:800}.pf-hero span{font-weight:650}
+.pf-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 18px}.pf-kv div{background:var(--card);border-radius:18px;padding:12px 18px}.pf-kv dt{font-weight:550;color:var(--ink2);font-size:14px}.pf-kv dd{margin:0;font-weight:800;font-size:24px}
+html.os .pf-old{display:none!important}html.os .sticky-top{position:static}@media(max-width:575.98px){.pf-hero{padding:16px!important;gap:14px;min-height:140px}.pf-hero b{font-size:20px}.pf-kv div{padding:10px 12px}.pf-kv dd{font-size:20px}}</style>{% endif %}
+<div class="row{% if not os_ui %} gx-lg-5 mt-3{% endif %}">
 
     <!-- Левая колонка: Информация об ученике и статистика -->
     <div class="col-md-4 mb-4">
         <div class="card border-0 shadow-sm rounded-4 text-center p-4 sticky-top" style="top: 2rem;">
-            <div class="mb-3 pf-zoom">
+            <div class="mb-3 pf-zoom pf-old">
                 {% student_avatar solved_count 150 True 'p' student.avatar %}
             </div>
             <details class="avatar-pick mb-3">
@@ -41,12 +47,12 @@
                 </div>
             </details>
 
-            <h4 class="fw-bold mb-1" style="color: #1a1a4b;">{% student_name student True %}</h4>
+            <h4 class="fw-bold mb-1 pf-old" style="color: #1a1a4b;">{% student_name student True %}</h4>
             <div class="mb-1">{% rank_chip solved_count 'pf' %}</div>
-            <p class="text-muted small mb-4">{% t "Класс:" %} {{ student.school_class }}</p>
+            <p class="text-muted small mb-4 pf-old">{% t "Класс:" %} {{ student.school_class }}</p>
 
             <!-- Блок статистики: решено задач и общий балл (средний балл не показываем) -->
-            <div class="d-flex justify-content-between border-top pt-3 text-center">
+            <div class="d-flex justify-content-between border-top pt-3 text-center pf-old">
                 <div class="px-2">
                     <h4 class="mb-0 fw-bold" style="color: #1a1a4b;">{{ solved_count }}</h4>
                     <small class="text-muted" style="font-size: 0.75rem;">{% t "Решено" %}</small>
@@ -61,7 +67,7 @@
             {% include 'badges_block.html' %}
 
             <div class="mt-4 border-top pt-3">
-                <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm w-100 rounded-pill">
+                <a href="{% url 'logout' %}" target="_top" class="btn btn-outline-danger btn-sm w-100 rounded-pill">
                     {% t "Выйти из аккаунта" %}
                 </a>
             </div>

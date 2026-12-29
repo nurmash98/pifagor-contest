@@ -20,7 +20,7 @@
 </style>
 <div class="news-wrap">
     <div class="d-flex align-items-center mb-3">
-        <h3 class="fw-bold mb-0" style="color:#1a1a4b">📰 {% t "Новости" %}</h3>
+        <h3 class="os-dup fw-bold mb-0" style="color:#1a1a4b">📰 {% t "Новости" %}</h3>
         {% if request.user.is_staff %}<a href="{% url 'news_new' %}" class="btn btn-pifagor-green rounded-pill ms-auto px-3">+ {% t "Новость" %}</a>{% endif %}
     </div>
     <p class="text-muted small">{% t "Информатика, олимпиады и достижения наших учеников. Ставьте лайки и пишите комментарии!" %}</p>

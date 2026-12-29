@@ -1588,11 +1588,22 @@ def _read_visible_classes(request):
 @guest_ok
 def courses_view(request):
     """Каталог курсов, видимых ученикам (и открытый учителям/админу для проверки)."""
-    courses = Course.objects.select_related('created_by').prefetch_related('topics__tasks')
+    light = Task.objects.only('id', 'hidden')
+    courses = Course.objects.select_related('created_by').prefetch_related(
+        Prefetch('topics', queryset=Topic.objects.defer('theory_html')), Prefetch('topics__tasks', queryset=light),
+        Prefetch('topics__subtopics', queryset=Subtopic.objects.defer('theory_html')), Prefetch('topics__subtopics__tasks', queryset=light))
     if not request.user.is_staff:
         courses = [c for c in courses.filter(is_visible=True) if _course_open_for(request.user, c)]
     from . import coins as coin_module
     student = me(request)
+    courses = list(courses)
+    if student is not None:                       # сколько задач каждого курса решено на 10/10
+        solved = set(Submission.objects.filter(student=student, is_graded=True, score=10).values_list('task_id', flat=True))
+    for c in courses:
+        ids = {t.id for topic in c.topics.all() for holder in [topic, *topic.subtopics.all()] for t in holder.tasks.all() if not t.hidden}
+        c.n_tasks = len(ids)
+        c.n_done = len(ids & solved) if student is not None else 0
+        c.pct = round(100 * c.n_done / len(ids)) if ids else 0
     return render(request, 'courses.html', {'courses': courses, 'gift_student': student is not None,
                                             'gift_ready': coin_module.gift_ready(student),
                                             'gift_amount': coin_module.DAILY_GIFT})
