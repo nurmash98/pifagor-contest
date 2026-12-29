@@ -58,7 +58,9 @@ class WindowTests(TestCase):
             self.st.name_banner = banner
             self.st.custom_banner = {'c1': '#112233', 'c2': '#445566', 'fx': 'shine', 'icon': '🚀'} if banner == 'custom' else {}
             self.st.save()
-            self.assertContains(self.client.get('/'), cls, count=1)
+            home = self.client.get('/')
+            self.assertContains(home, cls, count=1)
+            self.assertEqual('class="cheer bnr nb b-' in home.content.decode(), bool(banner))      # баннер под приветствием
             self.assertContains(self.client.get(reverse('profile')), cls, count=2)
 
     def test_shop_price_only_once(self):

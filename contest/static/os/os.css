@@ -52,8 +52,8 @@ html.os.os-home body>footer{display:none}
 .hm{display:grid;grid-template-columns:292px minmax(0,1fr) auto;gap:26px;align-items:start;color:var(--ink)}
 .hm a{text-decoration:none}.hm-l{display:grid;gap:14px}
 .hm-c{justify-self:center;text-align:center;max-width:520px;margin-top:22px}
-.cheer{display:block;border:0;background:none;color:var(--on-w);text-shadow:var(--on-ws);border-radius:20px;padding:10px 18px;margin:0 auto}
-.cheer small{display:block;font-size:17px;font-weight:600}.cheer span{display:block;font-size:30px;line-height:1.16;font-weight:800;letter-spacing:-.025em;text-wrap:balance}.cheer:hover{background:var(--rim)}
+.cheer:not(.bnr){background:none}.cheer{display:block;border:0;color:var(--on-w);text-shadow:var(--on-ws);border-radius:20px;padding:10px 18px;margin:0 auto}
+.cheer small{display:block;font-size:17px;font-weight:600}.cheer span{display:block;font-size:30px;line-height:1.16;font-weight:800;letter-spacing:-.025em;text-wrap:balance}.cheer:not(.bnr):hover{background:var(--rim)}
 .go{display:inline-flex;align-items:center;gap:14px;margin-top:18px;padding:13px 26px 13px 15px;border-radius:32px;background:#008b42;color:#fff!important;text-align:left;box-shadow:0 14px 30px -12px #003d1dcc,inset 0 1px 0 #ffffff50;max-width:100%}
 .go:hover{background:#00763a}.go>i{font-size:34px;line-height:1}.go small{display:block;font-size:14px;font-weight:550}.go b{display:block;font-size:19px;line-height:1.2;font-weight:750}
 .cal,.pg{border-radius:22px;padding:14px 15px 15px;display:block;color:var(--ink)!important}

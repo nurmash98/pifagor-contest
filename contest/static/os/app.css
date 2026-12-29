@@ -143,3 +143,11 @@ html.os main .news-one{max-width:1000px!important}}
 @media(max-width:991.98px){html.os:not(.os-home) #ny-snow-toggle{display:none}}
 html.os main form.card .d-flex>div,html.os main .ai-bar{min-width:0;max-width:100%}html.os main .ai-bars{overflow-x:auto}html.os main .btn.flex-fill{white-space:normal;min-width:0}
 @media(max-width:767.98px){html.os main .btn-group:not(:has(.dropdown-menu))>.btn-check+.btn{flex:none}}
+/* купленный баннер под приветствием на главной: спокойно, без свечения */
+html.os .cheer.bnr{--k:1;display:block!important;position:relative;width:100%;min-width:min(500px,100%);max-width:none!important;min-height:112px;padding:18px 34% 18px 22px!important;border-radius:22px!important;border:0!important;box-shadow:0 14px 34px -18px #000a!important;text-align:left;white-space:normal!important;font-family:inherit;animation:bnr-in .7s ease-out both}
+html.os .cheer.bnr small,html.os .cheer.bnr>span{position:relative;z-index:3;display:block;color:#fff!important;text-shadow:0 1px 3px #000c,0 0 14px #000a}html.os .cheer.bnr small{opacity:1}
+html.os .cheer.bnr small::before{content:"";position:absolute;z-index:-1;inset:-60px -200px -200px -60px;background:linear-gradient(90deg,#070b24c4,#070b2480 50%,#070b2400 82%);pointer-events:none}
+@keyframes bnr-in{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:991.98px){html.os .cheer.bnr{min-height:96px;padding:14px 26% 14px 16px!important;min-width:0}}
+@media(prefers-reduced-motion:reduce){html.os .cheer.bnr{animation:none}}
+@media(min-width:992px){html.os .hm-c:has(.cheer.bnr){width:100%}}
