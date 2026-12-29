@@ -34,7 +34,7 @@
                 <span class="sp-stage sp-stage-{{ sp.stage }}">{{ sp.get_stage_display }}</span>
                 {% if sp.status != 'published' %}<span class="ws-st ws-st-{{ sp.status }} ms-1">{{ sp.get_status_display }}</span>{% endif %}
                 <h3 class="fw-bold mt-2 mb-1">{{ sp.title }}</h3>
-                <div class="sp-team">👥 Команда: <b>{{ sp.author.full_name }}</b> ({{ sp.author.school_class }}){% for m in sp.members.all %}, {{ m.full_name }} ({{ m.school_class }}){% endfor %}</div>
+                <div class="sp-team">👥 {% if is_guest %}{% if content_lang == 'kk' %}оқушылар командасы{% else %}команда учеников{% endif %}{% else %}Команда: <b>{{ sp.author.full_name }}</b> ({{ sp.author.school_class }}){% for m in sp.members.all %}, {{ m.full_name }} ({{ m.school_class }}){% endfor %}{% endif %}</div>
             </div>
             {% if is_team %}<a href="{% url 'startup_edit' sp.id %}" class="btn btn-outline-primary rounded-pill px-3">✏️ Изменить</a>{% endif %}
         </div>
@@ -46,8 +46,8 @@
         <div class="mt-3" style="white-space:pre-line">{{ sp.description }}</div>
         <div class="d-flex flex-wrap gap-2 mt-3">
             {% if sp.project_url %}<a href="{{ sp.project_url }}" target="_blank" rel="noopener nofollow" class="btn btn-primary rounded-pill px-4">🔗 Открыть проект</a>{% endif %}
-            {% if sp.presentation_url %}<a href="{{ sp.presentation_url }}" target="_blank" rel="noopener nofollow" class="btn btn-outline-primary rounded-pill px-4">📊 Презентация (ссылка)</a>{% endif %}
-            {% if has_pdf %}<a href="{% url 'startup_pdf' sp.id %}?v={{ sp.pdf_ver }}" target="_blank" class="btn btn-outline-primary rounded-pill px-4">📄 Открыть PDF</a>{% endif %}
+            {% if is_guest %}{% if sp.presentation_url or has_pdf %}<a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-outline-primary rounded-pill px-4"><i class="bi bi-lock-fill"></i> {% if content_lang == 'kk' %}Презентация — кіргеннен кейін{% else %}Презентация — после входа{% endif %}</a>{% endif %}{% else %}{% if sp.presentation_url %}<a href="{{ sp.presentation_url }}" target="_blank" rel="noopener nofollow" class="btn btn-outline-primary rounded-pill px-4">📊 Презентация (ссылка)</a>{% endif %}
+            {% if has_pdf %}<a href="{% url 'startup_pdf' sp.id %}?v={{ sp.pdf_ver }}" target="_blank" class="btn btn-outline-primary rounded-pill px-4">📄 Открыть PDF</a>{% endif %}{% endif %}
         </div>
     </div>
     {% if sp.status == 'published' %}
@@ -63,7 +63,7 @@
         {% elif is_team %}<div class="small text-muted ms-md-4">Свой стартап оценивать нельзя — его оценивают другие ученики.</div>{% endif %}
     </div>
     {% endif %}
-    {% if has_pdf %}
+    {% if has_pdf and not is_guest %}
     <div class="ws-box"><h6 class="fw-bold">📄 Презентация</h6>
         <iframe class="sp-pdf" src="{% url 'startup_pdf' sp.id %}?v={{ sp.pdf_ver }}" title="Презентация"></iframe></div>
     {% endif %}

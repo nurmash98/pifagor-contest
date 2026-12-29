@@ -59,7 +59,7 @@
                 <div class="ws-title mt-2">{{ s.title }}</div>
                 <div class="small text-muted mb-2">{{ s.description|truncatechars:140 }}</div>
                 <div class="small mb-1">{% if s.n_votes %}⭐ <b>{{ s.rating|floatformat:1 }}</b> <span class="text-muted">({{ s.n_votes }})</span>{% else %}<span class="text-muted">нет оценок</span>{% endif %}</div>
-                <div class="sp-team mt-auto">👥 {{ s.author.full_name }}{% for m in s.members.all %}, {{ m.full_name }}{% endfor %}</div>
+                <div class="sp-team mt-auto">👥 {% if is_guest %}{% if content_lang == 'kk' %}оқушылар командасы{% else %}команда учеников{% endif %}{% else %}{{ s.author.full_name }}{% for m in s.members.all %}, {{ m.full_name }}{% endfor %}{% endif %}</div>
             </a>
         </div>
         {% empty %}

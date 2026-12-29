@@ -61,7 +61,7 @@ APPS = {
 }
 
 
-GUEST_OPEN = {'tasks', 'courses', 'workshop', 'shop'}       # остальное гостю — после входа (значок замка)
+GUEST_OPEN = {'tasks', 'courses', 'workshop', 'shop', 'startups'}       # остальное гостю — после входа (значок замка)
 
 
 def app(key, lang='ru', dot=0):
@@ -93,8 +93,8 @@ def menus(user, lang, news_dot=0):
         more = ['suspicious', 'olymp', 'news', 'workshop', 'startups', 'mcp', 'recap', 'hall', 'sql', 'gamegen']
         dock, phone = ['cabinet', 'students', 'exams', 'activity', 'tasks', 'courses', 'rating', 'tgames'], ['cabinet', 'students', 'exams', 'tasks']
     elif not user.is_authenticated:
-        main = ['tasks', 'courses', 'workshop', 'shop', 'exams', 'rating', 'games', 'startups']
-        more, dock, phone = ['sql', 'gamegen'], ['tasks', 'courses', 'workshop', 'shop'], ['tasks', 'courses', 'workshop', 'shop']
+        main = ['tasks', 'courses', 'workshop', 'startups', 'shop', 'exams', 'rating', 'games']
+        more, dock, phone = ['sql', 'gamegen'], ['tasks', 'courses', 'workshop', 'startups', 'shop'], ['tasks', 'courses', 'workshop', 'shop']
     else:
         main = ['tasks', 'courses', 'exams', 'rating', 'games', 'startups', 'shop', 'news']
         more = ['workshop', 'olymp', 'hall', 'profile', 'advent', 'recap', 'sql', 'gamegen']

@@ -65,7 +65,7 @@ class GuestTests(TestCase):
 
     def test_other_pages_ask_login_and_no_names_anywhere(self):
         self.mode('all')
-        for name in ('leaderboard', 'exam_list', 'news_list', 'startups', 'profile', 'hall_of_fame', 'student_list', 'codegames'):
+        for name in ('leaderboard', 'exam_list', 'news_list', 'profile', 'hall_of_fame', 'student_list', 'codegames'):
             self.assertEqual(self.client.get(reverse(name)).status_code, 302, name)
         for name in {k for k in get_resolver().reverse_dict if isinstance(k, str)}:
             try:
@@ -88,3 +88,18 @@ class GuestTests(TestCase):
         url = reverse('task_detail', args=[self.task.id])
         self.assertIn(f'/login/?next={url}', self.client.get(url).content.decode())
         self.assertEqual(self.client.post(f'/login/?next={url}', {'username': 'kid', 'password': 'p'}).url, url)
+
+    def test_startups_open_without_names(self):
+        from .models import Startup
+        st = Student.objects.create(user=User.objects.create_user('team1', password='p'), full_name='Секретов Имя', school_class='9A')
+        pub = Startup.objects.create(title='ЭкоКапля', author=st, status='published', description='Вода', presentation_url='https://slides.example/x', pdf=b'%PDF-1')
+        draft = Startup.objects.create(title='Черновик', author=st, status='draft')
+        for r in (self.client.get(reverse('startups')), self.client.get(reverse('startup_detail', args=[pub.id]))):
+            self.assertContains(r, 'ЭкоКапля')
+            self.assertNotContains(r, 'Секретов')
+            self.assertNotContains(r, 'slides.example')
+            self.assertNotContains(r, 'Черновик')
+        self.assertEqual(self.client.get(reverse('startup_detail', args=[draft.id])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('startup_pdf', args=[pub.id])).status_code, 302)
+        self.assertEqual(self.client.post(reverse('startup_rate', args=[pub.id]), {'stars': 5}).status_code, 302)
+        self.assertEqual(self.client.get(reverse('startup_new')).status_code, 302)

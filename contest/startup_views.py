@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
+from .guest import guest_ok
 from .models import Startup, StartupVote
 from .teams import MAX_MEMBERS, STARTUP_GRADES, eligible, in_grades, read_members
 from .workshop_views import _notify, _review_classes, _student
@@ -61,7 +62,7 @@ def _clean_url(raw):
     return raw if '.' in raw.split('//', 1)[1] and ' ' not in raw else None
 
 
-@login_required
+@guest_ok
 def startup_list(request):
     st = _student(request)
     stage = request.GET.get('stage', '')
@@ -145,7 +146,7 @@ def startup_edit(request, sid=None):
         'chosen': chosen, 'max_members': MAX_MEMBERS, 'is_author': sp.author_id == st.id})
 
 
-@login_required
+@guest_ok
 def startup_detail(request, sid):
     sp = get_object_or_404(Startup.objects.select_related('author').prefetch_related('members').defer('pdf'), id=sid)
     if not _can_view(request, sp):

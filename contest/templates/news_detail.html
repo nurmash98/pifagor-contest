@@ -18,7 +18,7 @@
     .cm-ava.t { background: #059669; }
     .cm-text { white-space: pre-wrap; word-break: break-word; }
 </style>
-<div class="news-wrap">
+<div class="news-wrap news-one">
     <div class="mb-3"><a href="{% url 'news_list' %}" class="text-decoration-none text-muted small">← {% t "Все новости" %}</a></div>
     <div class="card border-0 shadow-sm news-card bg-white mb-4">
         {% if post.image %}<img class="cover" src="{% url 'news_image' post.id post.image_ver %}" alt="">{% endif %}

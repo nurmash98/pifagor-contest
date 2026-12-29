@@ -130,3 +130,16 @@ html.os .os-hd>.pf-avatar,html.os .os-hd>.os-hd-t{position:relative;z-index:3;fl
 .os-hd-t b{display:block;font-size:17px;line-height:1.2;font-weight:750;overflow-wrap:anywhere;color:#fff}.os-hd-t small{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;margin-top:3px;color:#fff}.os-hd.big .os-hd-t{padding:11px 19px;border-radius:18px}.os-hd.big .os-hd-t b{font-size:26px}.os-hd.big .os-hd-t small{font-size:16px}
 @media(max-width:575.98px){html.os .os-hd.big{padding:16px!important;gap:14px;min-height:140px}.os-hd.big .os-hd-t b{font-size:20px}}
 html.os .os-menu{width:340px}
+/* вся ширина окна на всех страницах */
+html.os main :is(.ws-wrap,.news-wrap,.tp-wrap),html.os main>.container{max-width:none!important;padding-left:0;padding-right:0}html.os main>.container{padding-top:0!important}
+html.os main .row.justify-content-center>:is(.col-lg-10,.col-lg-8,.col-md-8,.col-md-7){flex:0 0 auto;width:100%}
+html.os main>.card[style*="max-width"],html.os main>div[style*="max-width"],html.os main #password{max-width:none!important}
+html.os main :is(.ws-box,.ep-box,.rp-card,.tp-card,.ws-hero) :is(.form-control,.form-select){background-color:var(--card2)}
+html.os main .tp-card{background:var(--card)!important;box-shadow:none!important;border:0}
+html.os main .ws-frame{height:max(420px,calc(100vh - 210px))}
+@media(min-width:1100px){html.os main .news-wrap:has(>.news-card+.news-card){display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}html.os main .news-wrap:has(>.news-card+.news-card)>:not(.news-card){grid-column:1/-1;margin:0!important}html.os main .news-wrap>.news-card{margin:0!important}
+html.os main .tp-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}html.os main .tp-wrap>*{margin:0!important}html.os main .tp-wrap>:not(.tp-card){grid-column:1/-1}
+html.os main .news-one{max-width:1000px!important}}
+@media(max-width:991.98px){html.os:not(.os-home) #ny-snow-toggle{display:none}}
+html.os main form.card .d-flex>div,html.os main .ai-bar{min-width:0;max-width:100%}html.os main .ai-bars{overflow-x:auto}html.os main .btn.flex-fill{white-space:normal;min-width:0}
+@media(max-width:767.98px){html.os main .btn-group:not(:has(.dropdown-menu))>.btn-check+.btn{flex:none}}
