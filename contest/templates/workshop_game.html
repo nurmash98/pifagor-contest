@@ -10,7 +10,7 @@
         {% if game.status != 'published' %}<span class="ws-st ws-st-{{ game.status }}">{{ game.get_status_display }}</span>{% endif %}
         <span class="ms-auto ws-meta">❤ <span id="ws-nlikes">{{ game.n_likes }}</span> · ⭐ <span id="ws-avg">{% if game.votes %}{{ game.rating|floatformat:1 }}{% else %}—{% endif %}</span> <small class="text-muted">(<span id="ws-votes">{{ game.votes }}</span>)</small> · 👥 {{ game.players }}</span>
     </div>
-    <div class="small text-muted mb-3">{{ game.subject }}{% if game.grade %} · {{ game.grade }}{% endif %} · автор: {% include 'workshop_author.html' with st=game.author %}{% with team=game.members.all %}{% if team %} · 👥 команда: {% for m in team %}{{ m.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endwith %}</div>
+    <div class="small text-muted mb-3">{{ game.subject }}{% if game.grade %} · {{ game.grade }}{% endif %} · автор: {% include 'workshop_author.html' with st=game.author link=1 %}{% with team=game.members.all %}{% if team %} · 👥 команда: {% for m in team %}{% if user.is_authenticated %}<a href="{% url 'person' m.id %}">{{ m.full_name }}</a>{% else %}{{ m.full_name }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endwith %}</div>
 
     {% if is_author and game.status == 'revision' or is_author and game.status == 'rejected' %}
     <div class="alert alert-warning rounded-4"><b>Комментарий проверяющего:</b> {{ game.review_comment }}</div>

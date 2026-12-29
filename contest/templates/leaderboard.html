@@ -102,11 +102,11 @@
                 <span class="lb-place">
                     {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
                 </span>
-                <span class="lb-name">
+                <a class="lb-name" href="{% url 'person' student.id %}">
                     {% student_avatar student.total_solved 56 False forloop.counter student.avatar %}
                     <span class="lb-name-text"><span class="lb-full">{% if student.name_banner == 'custom' and student.custom_banner.icon %}{{ student.custom_banner.icon }} {% else %}{% banner_icon student.name_banner %}{% endif %}{{ student.full_name }}</span> {% rank_chip student.total_solved forloop.counter 'sm' %}
                         <span class="lb-sub">{{ student.school_class }} · ✓ {{ student.calc_solved_count }}{% if student.prize %} · 🎁 +{{ student.prize }}{% if forloop.counter == 1 %} + 🏆{% endif %}{% endif %}</span></span>
-                </span>
+                </a>
                 <span class="lb-cell lb-hide-sm lb-muted">{{ student.school_class }}</span>
                 <span class="lb-cell lb-hide-sm fw-semibold">{{ student.calc_solved_count }}</span>
                 <span class="lb-cell lb-score">{{ student.calc_total_score }}
@@ -189,7 +189,8 @@
                 .lb-name .pf-avatar { width: 46px !important; height: 46px !important; }
                 .lb-head .lb-place-h { font-size: 0; } .lb-head .lb-place-h::before { content: "#"; font-size: 1rem; }
             }
-        </style>
+        a.lb-name{color:inherit;text-decoration:none}a.lb-name:hover .lb-full{text-decoration:underline}
+</style>
 
         {% if class_leaderboards %}
         <div class="mt-5">

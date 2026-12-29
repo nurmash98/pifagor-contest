@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{% if kk %}Оқушылар{% else %}Ученики{% endif %} - Pifagor Contest{% endblock %}
+{% block content %}{% include 'person_style.html' %}
+<h3 class="fw-bold mb-3 text-pifagor-blue">{% if kk %}Оқушылар{% else %}Ученики{% endif %}</h3>
+<form method="get" class="pp-q"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="{% if kk %}Аты немесе тегі{% else %}Имя или фамилия{% endif %}" aria-label="{% if kk %}Аты немесе тегі{% else %}Имя или фамилия{% endif %}">
+    <select name="cls" class="form-select" aria-label="{% if kk %}Сынып{% else %}Класс{% endif %}" onchange="this.form.submit()"><option value="">{% if kk %}Барлық сынып{% else %}Все классы{% endif %}</option>{% for c in classes %}<option{% if c == cls %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+    <button class="btn btn-pifagor-green rounded-pill px-4">{% if kk %}Іздеу{% else %}Найти{% endif %}</button>{% if q or cls %}<a href="{% url 'people' %}" class="btn btn-light rounded-pill px-3">{% if kk %}Тазалау{% else %}Сбросить{% endif %}</a>{% endif %}</form>
+{% if q or cls %}<section class="pp-s"><h5>{% if kk %}Табылды{% else %}Найдено{% endif %}: {{ found_n }}</h5>{% if found %}<div class="pp-l">{% for p in found %}{% include 'person_card.html' %}{% endfor %}</div>{% if found_n > max %}<p class="pp-0 mt-3">{% if kk %}Алғашқы {{ max }} көрсетілді, атын толығырақ жаз.{% else %}Показаны первые {{ max }}, уточни имя.{% endif %}</p>{% endif %}{% else %}<p class="pp-0">{% if kk %}Ешкім табылмады. Атын басқаша жазып көр.{% else %}Никого не нашли. Попробуй написать имя по-другому.{% endif %}</p>{% endif %}</section>
+{% elif mine %}
+<div class="pp-2"><div>
+{% if targets %}<section class="pp-s"><h5>{% if kk %}Жазылымдарым не істеп жатыр{% else %}Что нового у твоих подписок{% endif %}</h5>{% if feed %}{% include 'person_feed.html' with names=1 %}{% else %}<p class="pp-0">{% if kk %}Екі аптада жаңалық жоқ{% else %}За две недели ничего нового{% endif %}</p>{% endif %}</section>
+{% else %}<section class="pp-s"><h5>{% if kk %}Сыныптастарың{% else %}Твои одноклассники{% endif %}</h5><p class="pp-0 mb-3">{% if kk %}Жазылсаң, олардың жаңа ойындары мен табыстары осында шығады.{% else %}Подпишись, и здесь появятся их новые игры, проекты и успехи.{% endif %}</p><div class="pp-l">{% for p in mates %}{% include 'person_card.html' %}{% endfor %}</div></section>{% endif %}
+</div><div>
+<section class="pp-s"><h5>{% if kk %}Жазылымдарым{% else %}Мои подписки{% endif %} <span class="text-muted">{{ targets|length }}</span></h5>{% if targets %}<div class="pp-l">{% for p in targets %}{% include 'person_card.html' %}{% endfor %}</div>{% else %}<p class="pp-0">{% if kk %}Әзірге ешкімге жазылмадың{% else %}Ты пока ни на кого не подписан{% endif %}</p>{% endif %}</section>
+<section class="pp-s"><h5>{% if kk %}Жазылушыларым{% else %}Мои подписчики{% endif %} <span class="text-muted">{{ fans|length }}</span></h5>{% if fans %}<div class="pp-l">{% for p in fans %}{% include 'person_card.html' %}{% endfor %}</div>{% else %}<p class="pp-0">{% if kk %}Әзірге жазылушы жоқ{% else %}Пока нет подписчиков{% endif %}</p>{% endif %}</section>
+<p class="mb-0"><a href="{% url 'person' mine.id %}" class="btn btn-light rounded-pill px-4">{% if kk %}Басқалар мені қалай көреді{% else %}Как меня видят другие{% endif %}</a></p>
+</div></div>
+{% else %}<p class="pp-0">{% if kk %}Оқушыны атымен немесе сыныбымен тап.{% else %}Найдите ученика по имени или выберите класс.{% endif %}</p>{% endif %}
+<style>.pp-q{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}.pp-q input{flex:1 1 240px;min-height:46px;border-radius:23px;padding:0 18px}.pp-q select{width:auto;min-height:46px;border-radius:23px}.pp-q .btn{min-height:46px;display:inline-flex;align-items:center}.pp-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}@media(max-width:991.98px){.pp-2{grid-template-columns:minmax(0,1fr);gap:0}}@media(max-width:575.98px){.pp-l{grid-template-columns:minmax(0,1fr)}.pp-s{padding:16px}.pp-q select{flex:1}}</style>
+{% endblock %}

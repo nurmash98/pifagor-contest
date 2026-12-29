@@ -34,7 +34,7 @@
                 <span class="sp-stage sp-stage-{{ sp.stage }}">{{ sp.get_stage_display }}</span>
                 {% if sp.status != 'published' %}<span class="ws-st ws-st-{{ sp.status }} ms-1">{{ sp.get_status_display }}</span>{% endif %}
                 <h3 class="fw-bold mt-2 mb-1">{{ sp.title }}</h3>
-                <div class="sp-team">👥 {% if is_guest %}{% if content_lang == 'kk' %}оқушылар командасы{% else %}команда учеников{% endif %}{% else %}Команда: <b>{{ sp.author.full_name }}</b> ({{ sp.author.school_class }}){% for m in sp.members.all %}, {{ m.full_name }} ({{ m.school_class }}){% endfor %}{% endif %}</div>
+                <div class="sp-team">👥 {% if is_guest %}{% if content_lang == 'kk' %}оқушылар командасы{% else %}команда учеников{% endif %}{% else %}Команда: <a href="{% url 'person' sp.author_id %}"><b>{{ sp.author.full_name }}</b></a> ({{ sp.author.school_class }}){% for m in sp.members.all %}, <a href="{% url 'person' m.id %}">{{ m.full_name }}</a> ({{ m.school_class }}){% endfor %}{% endif %}</div>
             </div>
             {% if is_team %}<a href="{% url 'startup_edit' sp.id %}" class="btn btn-outline-primary rounded-pill px-3">✏️ Изменить</a>{% endif %}
         </div>

@@ -131,8 +131,10 @@ html.kb-on body{overflow:hidden}html.kb-on .os-dock,html.kb-on .tk-go{display:no
 .os-top .os-tg{width:40px;height:40px;flex:none;display:grid;place-items:center;font-size:30px;line-height:1;color:#1c93d9;border-radius:50%}.os-top .os-tg i{display:block;line-height:1}.os-top .os-tg:hover{color:#1277b4}[data-bs-theme=dark] .os-top .os-tg{color:#4bb8f5}
 /* Календарь: четверти, каникулы, праздники */
 .ev{max-height:196px;overflow-y:auto;scrollbar-width:thin}.ev>div{display:flex;align-items:center;gap:9px;min-height:32px;padding:3px 10px;font-weight:600;font-size:13.5px;line-height:1.2}
-.cg li>button{border:0;padding:0;background:none;font:inherit}.cg .we{color:#c0243a}.cg .k-v{background:#0a8f4a2b}.cg .k-h{color:#c0243a}.cg .k-h>*{background:#d0293f24;font-weight:800}
-.cg .k-q>*{box-shadow:inset 0 0 0 2px #1459ba}.cg .pick>*{outline:2px solid var(--ink);outline-offset:-1px}
-[data-bs-theme=dark] .cg .we,[data-bs-theme=dark] .cg .k-h{color:#ff9aa6}[data-bs-theme=dark] .cg .k-v{background:#2fd07a2e}[data-bs-theme=dark] .cg .k-q>*{box-shadow:inset 0 0 0 2px #7db4ff}
+.cg li>button{border:0;padding:0;background:none;font:inherit}
+/* красный — выходные и каникулы, зелёный — СОР, СОЧ, олимпиады, четверти */
+.cg .we{color:#c0243a}.cg .k-v{background:#d0293f26}.cg .k-h>*{background:#d0293f;color:#fff}.cg .k-q>*{background:#008b42;color:#fff;font-weight:800}.cg .now.k-q>*,.cg .now.k-h>*{box-shadow:0 0 0 2px var(--ink)}
+.cg .pick>*{outline:2px solid var(--ink);outline-offset:1px}[data-bs-theme=dark] .cg .we{color:#ff9aa6}[data-bs-theme=dark] .cg .k-v{background:#ff5a703d}[data-bs-theme=dark] .cg .k-h>*,[data-bs-theme=dark] .cg .k-q>*{color:#fff}
+.cal-l{display:flex;flex-wrap:wrap;gap:2px 11px;margin:9px 0 0;font-size:12.5px;color:var(--ink2);font-weight:550}.cal-l span{display:inline-flex;align-items:center;gap:6px}.cal-l i{width:10px;height:10px;border-radius:4px;background:#d0293f}.cal-l .g{background:#008b42}
 .cal-m{display:none}
 @media(max-width:991.98px){.cal-m{display:block;width:100%;min-height:40px;margin-top:4px;border:0;border-radius:12px;background:var(--soft);color:inherit;font-weight:650;font-size:14.5px}.cal.wide .mn{display:flex!important}.cal.wide .mn button{width:42px;height:42px}.cal.wide .cal-m i{display:inline-block;transform:rotate(180deg)}.cal.wide .cg:not(.cw) li{height:40px}.cal.wide .ev{max-height:none}}

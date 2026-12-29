@@ -44,6 +44,7 @@ APPS = {
     'workshop': ('Мастерская игр', 'Ойын шеберханасы', 'tools', '#8bc34a', '#4a8417', 'workshop'),
     'olymp': ('Олимпиада', 'Олимпиада', 'award-fill', '#38c9d6', '#0b7f95', 'olympiad_list'),
     'hall': ('Зал славы', 'Даңқ залы', 'star-fill', '#ffd34d', '#c98400', 'hall_of_fame'),
+    'people': ('Ученики', 'Оқушылар', 'people-fill', '#4aa3ff', '#1459ba', 'people'),
     'profile': ('Профиль', 'Профиль', 'person-fill', '#7d8bb8', '#3c4877', 'profile'),
     'advent': ('Адвент', 'Адвент', 'gift-fill', '#ff5f5f', '#a3162a', 'advent'),
     'recap': ('Рекап 2026', '2026 қорытындысы', 'film', '#f472b6', '#9d2bb5', 'recap'),
@@ -96,14 +97,18 @@ def menus(user, lang, news_dot=0):
         main = ['tasks', 'courses', 'gamegen', 'workshop', 'startups', 'shop', 'exams', 'rating', 'games']
         more, dock, phone = ['sql'], ['tasks', 'courses', 'gamegen', 'workshop', 'startups', 'shop'], ['tasks', 'courses', 'workshop', 'shop']
     else:
-        main = ['tasks', 'courses', 'exams', 'rating', 'games', 'gamegen', 'startups', 'shop', 'news']
+        main = ['tasks', 'courses', 'exams', 'rating', 'games', 'gamegen', 'startups', 'shop', 'news', 'people']
         more = ['workshop', 'olymp', 'hall', 'profile', 'advent', 'recap', 'sql']
         dock, phone = ['tasks', 'courses', 'exams', 'rating', 'games', 'gamegen', 'startups', 'shop', 'news'], ['tasks', 'courses', 'rating', 'games']
     from .context_processors import new_year
     if not new_year(None)['new_year']:
         more = [k for k in more if k not in ('advent', 'recap')]
     guest = not user.is_authenticated
-    f = lambda keys: [dict(app(k, lang, news_dot if k == 'news' else 0), lock=guest and k not in GUEST_OPEN and bool(APPS[k][5])) for k in keys]
+    dots = {'news': news_dot}
+    if not guest and not user.is_staff:
+        from .models import Follow
+        dots['people'] = 1 if Follow.objects.filter(target__user=user, seen=False).exists() else 0
+    f = lambda keys: [dict(app(k, lang, dots.get(k, 0)), lock=guest and k not in GUEST_OPEN and bool(APPS[k][5])) for k in keys]
     main, more, dock, phone = f(main), f(more), f(dock), f(phone)
     for a in phone:                                  # на узкой панели телефона — короткое название
         if a['id'] == 'workshop':

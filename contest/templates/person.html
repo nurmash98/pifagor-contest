@@ -1,0 +1,40 @@
+{% extends 'base.html' %}{% load badge_tags static %}
+{% block title %}{{ st.full_name }} - Pifagor Contest{% endblock %}
+{% block content %}{% include 'person_style.html' %}
+<div class="d-flex align-items-center justify-content-between gap-2 mb-3 in-frame-hide"><a href="{% url 'people' %}" class="text-decoration-none text-muted">← {% if kk %}Оқушылар{% else %}Ученики{% endif %}</a>{% if is_me %}<span class="text-muted">{% if kk %}Басқалар сені осылай көреді{% else %}Так тебя видят другие{% endif %}</span>{% endif %}</div>
+{% include 'os_me_head.html' with size=112 uid='pp' big=1 %}
+<div class="pp-top"><div>{% rank_chip solved 'pr' %}</div>{% if can_follow %}{% include 'person_follow.html' with p=st on=followed %}{% elif is_me %}<a href="{% url 'profile' %}" class="btn btn-light rounded-pill px-3">{% if kk %}Профильді өзгерту{% else %}Изменить профиль{% endif %}</a>{% endif %}</div>
+<dl class="pp-kv"><div><dt>{% if kk %}Шешілген есеп{% else %}Решено задач{% endif %}</dt><dd>{{ solved }}</dd></div><div><dt>{% if kk %}Қатарынан күн{% else %}Дней подряд{% endif %}</dt><dd>🔥 {{ fire }}</dd></div><div><dt>{% if kk %}Жазылушылар{% else %}Подписчики{% endif %}</dt><dd>{{ n_followers }}</dd></div><div><dt>{% if kk %}Жазылымдар{% else %}Подписки{% endif %}</dt><dd>{{ n_follows }}</dd></div></dl>
+<div class="pp-g"><div>
+<section class="pp-s"><h5>{% if kk %}Белсенділік{% else %}Активность{% endif %}</h5>
+    <p class="pp-0 mb-3">{% if kk %}Жарты жылда {{ half_year }} есеп, белсенді күндер: {{ active_days }}{% else %}За полгода решено задач: {{ half_year }}, активных дней: {{ active_days }}{% endif %}</p>
+    <div class="pp-h" role="img" aria-label="{% if kk %}Жарты жылдағы белсенділік{% else %}Активность за полгода{% endif %}">{% for c in cells %}<i class="l{{ c.l }}{% if c.future %} f{% endif %}" title="{{ c.d|date:'d.m.Y' }}: {{ c.n }}"></i>{% endfor %}</div>
+    <div class="pp-k"><span>{% if kk %}Аз{% else %}Меньше{% endif %}</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>{% if kk %}Көп{% else %}Больше{% endif %}</span></div>
+</section>
+<section class="pp-s"><h5>{% if kk %}Ойындары{% else %}Созданные игры{% endif %}{% if games %} <span class="text-muted">{{ games|length }}</span>{% endif %}</h5>
+    {% if games %}<div class="pp-l">{% for g in games %}<a class="pp-w" href="{% url 'workshop_game' g.id %}"><b>{{ g.title }}</b><span>{{ g.description|truncatechars:90 }}</span><small>{% if g.rating %}⭐ {{ g.rating|floatformat:1 }} · {% endif %}{% if kk %}{{ g.players }} ойнады{% else %}сыграли: {{ g.players }}{% endif %}{% if g.author_id != st.id %} · {% if kk %}командада{% else %}в команде{% endif %}{% endif %}</small></a>{% endfor %}</div>{% else %}<p class="pp-0">{% if kk %}Әзірге ойын жоқ{% else %}Пока нет опубликованных игр{% endif %}</p>{% endif %}
+</section>
+<section class="pp-s"><h5>{% if kk %}Жобалары{% else %}Проекты{% endif %}{% if startups %} <span class="text-muted">{{ startups|length }}</span>{% endif %}</h5>
+    {% if startups %}<div class="pp-l">{% for g in startups %}<a class="pp-w" href="{% url 'startup_detail' g.id %}"><b>{{ g.title }}</b><span>{{ g.description|truncatechars:90 }}</span><small>{{ g.get_stage_display }}{% if g.rating %} · ⭐ {{ g.rating|floatformat:1 }}{% endif %}{% if g.author_id != st.id %} · {% if kk %}командада{% else %}в команде{% endif %}{% endif %}</small></a>{% endfor %}</div>{% else %}<p class="pp-0">{% if kk %}Әзірге жоба жоқ{% else %}Пока нет опубликованных проектов{% endif %}</p>{% endif %}
+</section>
+</div><div>
+<section class="pp-s"><h5>{% if kk %}Информатикадан жетістіктері{% else %}Достижения по информатике{% endif %}</h5>
+    {% if badges %}<div class="pp-b">{% for b in badges %}{% tier_badge b 'pb' True 84 94 %}{% endfor %}</div>{% endif %}
+    <ul class="pp-a">{% for h in hall %}<li><span>{% if h.place == 1 %}🥇{% elif h.place == 2 %}🥈{% elif h.place == 3 %}🥉{% else %}🏅{% endif %}</span><span>{% if kk %}Даңқ залы: {{ h.quarter }}-тоқсан, {{ h.place }}-орын{% else %}Зал славы: {{ h.place }} место, {{ h.quarter }} четверть{% endif %} <small>{{ h.year }}</small></span></li>{% endfor %}
+    {% if cases %}<li><span>🎯</span><span>{% if kk %}Өткен челлендждер: {{ cases }}{% else %}Пройдено челленджей: {{ cases }}{% endif %}</span></li>{% endif %}
+    {% if gg %}<li><span>🕹</span><span>{% if kk %}Game Generator тапсырмалары: {{ gg }}{% else %}Заданий в Game Generator: {{ gg }}{% endif %}</span></li>{% endif %}</ul>
+    {% if not badges and not hall and not cases and not gg %}<p class="pp-0">{% if kk %}Жетістіктер алда!{% else %}Достижения ещё впереди!{% endif %}</p>{% endif %}
+</section>
+<section class="pp-s"><h5>{% if kk %}Соңғы жаңалықтар{% else %}Что нового{% endif %}</h5>{% if feed %}{% include 'person_feed.html' %}{% else %}<p class="pp-0">{% if kk %}Соңғы айда жаңалық жоқ{% else %}За последний месяц ничего нового{% endif %}</p>{% endif %}</section>
+</div></div>
+<style>
+.pp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;flex-wrap:wrap}.pp-kv{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px}.pp-kv div{background:var(--card);border-radius:18px;padding:12px 18px}.pp-kv dt{font-weight:550;color:var(--ink2);font-size:14px}.pp-kv dd{margin:0;font-weight:800;font-size:24px}
+.pp-g{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.pp-h{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;max-width:720px}.pp-h i,.pp-k i{aspect-ratio:1;border-radius:4px;background:#8a96bd3d}.pp-h .f{visibility:hidden}.pp-s .l1{background:#9be3b4}.pp-s .l2{background:#4cc47a}.pp-s .l3{background:#149b4b}.pp-s .l4{background:#006b32}[data-bs-theme=dark] .pp-s .l1{background:#14532f}[data-bs-theme=dark] .pp-s .l2{background:#1c8a4a}[data-bs-theme=dark] .pp-s .l3{background:#2fc06b}[data-bs-theme=dark] .pp-s .l4{background:#93f2b6}
+.pp-k{display:flex;align-items:center;gap:4px;margin-top:10px;font-size:13.5px;color:var(--ink2)}.pp-k i{width:13px}.pp-k span:first-child{margin-right:4px}.pp-k span:last-child{margin-left:4px}
+.pp-w{display:flex;flex-direction:column;gap:4px;background:var(--pp);border-radius:16px;padding:14px 16px;color:inherit;text-decoration:none;overflow-wrap:anywhere}.pp-w:hover{box-shadow:0 0 0 2px #1459ba}.pp-w b{font-size:17px;line-height:1.25}.pp-w span{font-size:14.5px;color:var(--ink2)}.pp-w small{font-size:14px;margin-top:auto}
+.pp-b{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}.pp-a{list-style:none;margin:0;padding:0}.pp-a li{display:flex;gap:10px;padding:7px 0}.pp-a small{color:var(--ink2)}
+@media(max-width:991.98px){.pp-g{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:575.98px){.pp-kv{grid-template-columns:1fr 1fr;gap:10px}.pp-kv dd{font-size:21px}.pp-h{gap:3px}.pp-h i:nth-child(-n+56){display:none}.pp-s{padding:16px}.pp-l{grid-template-columns:minmax(0,1fr)}}
+</style>
+{% endblock %}

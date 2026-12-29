@@ -1461,3 +1461,17 @@ class GameGenWork(models.Model):
 
     def __str__(self):
         return f'{self.user_id} {self.key}'
+
+
+class Follow(models.Model):
+    """Подписка ученика на другого ученика (contest/people_views.py). seen — видел ли тот нового подписчика."""
+    follower = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='follows')
+    target = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='followers')
+    at = models.DateTimeField(auto_now_add=True)
+    seen = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-at']
+        verbose_name = 'Подписка'
+        verbose_name_plural = 'Подписки'
+        constraints = [models.UniqueConstraint(fields=['follower', 'target'], name='unique_follow')]

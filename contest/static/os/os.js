@@ -35,7 +35,7 @@
     var iso = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
     var T = day(D.today), mon = new Date(T.getFullYear(), T.getMonth(), 1), small = matchMedia('(max-width:991.98px)');
     $('.wd').textContent = W[T.getDay()]; $('.td').textContent = T.getDate() + ' ' + G[T.getMonth()];
-    var SC = D.school || [], CL = {q: '#1459ba', v: '#0a8f4a', h: '#d0293f', t: '#d0293f'}, wide = false, pick = '';
+    var SC = D.school || [], CL = {q: '#008b42', v: '#d0293f', h: '#d0293f', t: '#d0293f'}, wide = false, pick = '';
     var week = function () { return small.matches && !wide; };
     function when(e) {                                              // «28 декабря», «1–2 января», «до 10 января»
         var a = day(e.d), b = day(e.b || e.d), f = function (d) { return d.getDate() + ' ' + G[d.getMonth()]; };
@@ -44,17 +44,13 @@
         return a.getMonth() === b.getMonth() ? a.getDate() + '–' + f(b) : f(a) + ' – ' + f(b);
     }
     function list() {
-        var L = $('.ev'), from = iso(mon), to = iso(new Date(mon.getFullYear(), mon.getMonth() + 1, 0)), rows;
-        var hit = function (x, y) { return function (e) { return e.d <= y && (e.b || e.d) >= x; }; };
-        if (pick) rows = D.events.filter(hit(pick, pick)).concat(SC.filter(hit(pick, pick)));
-        else if (!week() && D.today.slice(0, 7) !== from.slice(0, 7)) rows = D.events.filter(hit(from, to)).concat(SC.filter(hit(from, to)));
-        else rows = D.events.filter(function (e) { return e.d >= D.today; }).slice(0, small.matches ? 1 : 2)
-            .concat(SC.filter(function (e) { return e.b >= D.today && e.k !== 't'; }).slice(0, small.matches ? 1 : 2));
+        // названия не перечисляем: они видны, только когда нажали на отмеченный день
+        var L = $('.ev'), hit = function (e) { return e.d <= pick && (e.b || e.d) >= pick; }, rows = pick ? D.events.filter(hit).concat(SC.filter(hit)) : [];
         rows.sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; });
         L.textContent = '';
         rows.forEach(function (e) {
             var a = document.createElement(e.u ? 'a' : 'div'), i = document.createElement('i'), s = document.createElement('span'), t = document.createElement('small');
-            if (e.u) a.href = e.u; i.style.background = e.c || CL[e.k]; s.textContent = e.t; t.textContent = when(e); a.append(i, s, t); L.appendChild(a);
+            if (e.u) a.href = e.u; i.style.background = CL[e.k || 'q']; s.textContent = e.t; t.textContent = when(e); a.append(i, s, t); L.appendChild(a);
         });
     }
     function draw() {
@@ -64,9 +60,9 @@
         for (var i = 0; i < days; i++) (function (d) {
             var k = iso(d), li = document.createElement('li');
             var ev = D.events.filter(function (e) { return e.d === k; }), sc = SC.filter(function (e) { return e.d <= k && e.b >= k; });
-            var x = document.createElement(ev.length ? 'a' : sc.length ? 'button' : 'span');
-            if (ev.length) { x.href = ev[0].u; x.style.setProperty('--e', ev[0].c); }
-            else if (sc.length) { x.type = 'button'; x.setAttribute('aria-pressed', pick === k); x.onclick = function () { pick = pick === k ? '' : k; draw(); var n = document.querySelector('.days .pick button'); if (n) n.focus({preventScroll: true}); }; }
+            var x = document.createElement(ev.length || sc.length ? 'button' : 'span');
+            if (ev.length) li.classList.add('k-q');
+            if (ev.length || sc.length) { x.type = 'button'; x.setAttribute('aria-pressed', pick === k); x.onclick = function () { pick = pick === k ? '' : k; draw(); var n = document.querySelector('.days .pick button'); if (n) n.focus({preventScroll: true}); }; }
             x.title = ev.map(function (e) { return e.t + ', ' + e.time; }).concat(sc.map(function (e) { return e.t; })).join('\n');
             x.textContent = d.getDate(); li.appendChild(x);
             sc.forEach(function (e) { li.classList.add('k-' + (e.k === 't' ? 'h' : e.k)); });

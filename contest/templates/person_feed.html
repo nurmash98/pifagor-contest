@@ -1,0 +1,1 @@
+{% for e in feed %}<div class="pp-e"><i class="bi bi-{{ e.icon }}" style="background:{{ e.c }}"></i><span>{% if names %}<a href="{% url 'person' e.st.id %}"><b>{{ e.st.full_name }}</b></a><br>{% endif %}{% if e.url %}<a href="{{ e.url }}">{{ e.text }}</a>{% else %}{{ e.text }}{% endif %}</span><small>{{ e.day|date:"d.m" }}</small></div>{% endfor %}
