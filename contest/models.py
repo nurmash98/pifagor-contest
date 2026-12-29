@@ -48,6 +48,8 @@ class Student(models.Model):
     # Обои нового дизайна (contest/walls.py): какие стоят и какие взяты/куплены (ключи через запятую)
     wallpaper = models.CharField(max_length=10, blank=True, default='', verbose_name="Обои")
     owned_walls = models.CharField(max_length=100, blank=True, default='', verbose_name="Полученные обои")
+    # Оформление редактора кода (contest/editor_look.py): тема, шрифт, курсор, эффект, размер букв
+    editor_look = models.JSONField(default=dict, blank=True, verbose_name="Оформление компилятора")
 
     def custom_banner_style(self):
         """CSS для «своего баннера» (цвета уже проверены при сохранении)."""

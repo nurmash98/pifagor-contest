@@ -116,5 +116,5 @@ html.os:not(.os-home) .site-promo{display:none!important}
 .kbar .k1{display:flex;gap:5px;padding:0 8px 6px}.kbar .k1>button{width:40px;height:38px;background:#2a3672}
 .kbar .sg,.kbar .kr{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-height:38px;align-items:center}.kbar .kr{gap:5px;padding:0 8px}.kbar .sg::-webkit-scrollbar,.kbar .kr::-webkit-scrollbar{display:none}
 .kbar .sg button{height:36px;padding:0 13px;border-radius:18px;background:#33408a;font-size:14.5px}.kbar .kr button{min-width:42px;height:44px;padding:0 8px;background:#0f1638}
-html.os.touch .CodeMirror{font-size:16px}
+html.os.touch .CodeMirror{font-size:max(16px,var(--ed-size,16px))}
 @media (prefers-reduced-motion:reduce){.os-dock,.os-tile{transition:none!important}}

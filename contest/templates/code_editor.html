@@ -1,5 +1,6 @@
 {% comment %}Редактор кода как в IDE: цвета Python, автоотступ после «:», Tab = 4 пробела, без автозаглавной буквы.
-Подключается один раз внизу страницы; превращает все textarea.code-editor в редактор.{% endcomment %}{% load ui_i18n %}
+ed_link=1 — показать ссылку на «Настройки компилятора» (не на СОР/СОЧ, дуэли и игре), ed_quiet=1 — без эффектов.
+Подключается один раз внизу страницы; превращает все textarea.code-editor в редактор.{% endcomment %}{% load ui_i18n static safejson %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/monokai.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
@@ -29,11 +30,15 @@
     li.CodeMirror-hint-active { background: #3e7bfa; color: #fff; }
     li.CodeMirror-hint-active .hk { color: #dbe6ff; }
 </style>
+<link rel="stylesheet" href="{% static 'editor/look.css' %}">
+{% editor_look_json as ed_json %}<script type="application/json" id="ed-look"{% if user.is_authenticated %} data-url="{% url 'editor_settings' %}"{% endif %}{% if ed_link %} data-link="1"{% endif %}{% if ed_quiet %} data-quiet="1"{% endif %} data-csrf="{{ csrf_token }}">{{ ed_json|jsonsafe }}</script>
+<script src="{% static 'editor/look.js' %}"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
 <script>
 (function () {
     if (!window.CodeMirror) { return; }   // нет сети/CDN — остаётся обычное поле ввода
@@ -372,6 +377,7 @@
         var runBox = (!ta.disabled && window.Worker && !ta.hasAttribute('data-norun')) ? addRunner(cm, ta) : null;
         bindLanguage(cm, ta, runBox);
         window.codeEditors[ta.getAttribute('data-task') || ('e' + i)] = cm;
+        if (window.edLook) { edLook.add(cm, runBox); }
     });
 })();
 </script>

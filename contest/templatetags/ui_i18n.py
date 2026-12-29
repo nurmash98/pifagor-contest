@@ -18,6 +18,16 @@ from django import template
 register = template.Library()
 
 
+@register.simple_tag(takes_context=True)
+def editor_look_json(context):
+    """Оформление редактора кода этого пользователя (contest/editor_look.py) — JSON для look.js."""
+    import json
+    from .. import editor_look
+    _, look, mine = editor_look.state(context.get('request'))
+    themes = [[k, t['ru'], t['kk']] for k, t in editor_look.CATALOG['theme'].items() if f'theme:{k}' in mine]
+    return json.dumps({'look': look, 'themes': themes, 'min': editor_look.SIZES[0], 'max': editor_look.SIZES[1]}, ensure_ascii=False)
+
+
 @register.simple_tag
 def cheer_words(passed, total, lang='ru'):
     """Случайные слова поддержки под результат автотестов (contest/cheer.py)."""

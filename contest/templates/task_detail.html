@@ -230,5 +230,5 @@ html.os .tk #cooldown-box{padding:8px 12px;margin-bottom:10px}}
     b.addEventListener('click', function () { (t.querySelector('.CodeMirror') || t.querySelector('textarea.code-editor') || t).scrollIntoView({block: 'center', behavior: 'smooth'}); });
 })();
 </script>
-{% include 'code_editor.html' %}
+{% include 'code_editor.html' with ed_link=1 %}
 {% endblock %}

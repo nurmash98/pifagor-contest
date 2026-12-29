@@ -75,6 +75,12 @@ html.os .pf-old{display:none!important}html.os .sticky-top{position:static}@medi
 
     <!-- Правая колонка: смена пароля -->
     <div class="col-md-8">
+    <a href="{% url 'editor_settings' %}" class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4 text-decoration-none pf-ed" style="max-width: 560px;">
+        <span class="d-flex align-items-center gap-3"><i class="bi bi-palette-fill pf-ed-i"></i>
+        <span class="flex-grow-1"><b class="d-block">{% if content_lang == 'kk' %}Компилятор баптаулары{% else %}Настройки компилятора{% endif %}</b>
+        <span class="small text-muted">{% if content_lang == 'kk' %}Әріп өлшемі, түстер, қаріп, курсор және эффектілер{% else %}Размер букв, цвета, шрифт, курсор и эффекты{% endif %}</span></span>
+        <i class="bi bi-chevron-right text-muted"></i></span></a>
+    <style>.pf-ed{color:inherit}.pf-ed b{font-size:18px}.pf-ed-i{font-size:22px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#1459ba;color:#fff;flex:none}</style>
     <div class="card border-0 shadow-sm rounded-4 p-4 bg-white" id="password" style="max-width: 560px;">
         <h5 class="fw-bold mb-1" style="color:#1a1a4b;">🔐 {% t "Смена пароля" %}</h5>
         <p class="small text-muted mb-3">{% t "Ваш логин" %}: <b>{{ request.user.username }}</b> — {% t "его поменять нельзя. Забыли пароль? Попросите учителя сбросить его." %}</p>

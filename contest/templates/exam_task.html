@@ -88,7 +88,7 @@
         </div>
     </div>
 </div>
-{% if active %}{% if not exam.is_olympiad %}{% include 'code_editor.html' %}{% endif %}{% include 'exam_timer.html' %}{% endif %}
+{% if active %}{% if not exam.is_olympiad %}{% include 'code_editor.html' with ed_quiet=1 %}{% endif %}{% include 'exam_timer.html' %}{% endif %}
 <style>.olymp-code { font-size: 14px; line-height: 1.5; tab-size: 4; resize: vertical; white-space: pre; overflow-x: auto; }</style>
 <script>
 // Олимпиада: Tab в поле кода — 4 пробела, а не переход к следующей кнопке

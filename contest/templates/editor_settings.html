@@ -1,0 +1,95 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{% if kk %}Компилятор баптаулары{% else %}Настройки компилятора{% endif %} - Pifagor Contest{% endblock %}
+{% block content %}
+<div class="es-head"><a href="{% if user.is_staff %}{% url 'all_tasks' %}{% else %}{% url 'profile' %}{% endif %}" class="btn btn-light rounded-pill px-3"><i class="bi bi-chevron-left"></i> {% if user.is_staff %}{% if kk %}Есептер{% else %}Задачи{% endif %}{% else %}{% if kk %}Профиль{% else %}Профиль{% endif %}{% endif %}</a>
+    <h3 class="fw-bold mb-0 text-pifagor-blue">{% if kk %}Компилятор баптаулары{% else %}Настройки компилятора{% endif %}</h3>
+    {% if student %}<span class="es-bal"><img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""> <b id="es-bal">{{ balance }}</b></span>{% endif %}</div>
+<div class="es">
+    <div class="es-demo">
+        <textarea class="code-editor" data-norun data-task="demo" data-height="270" aria-label="{% if kk %}Үлгі код{% else %}Пример кода{% endif %}"># {% if kk %}Осында теріп көр{% else %}Попробуй напечатать здесь{% endif %}
+n = int(input())
+total = 0
+for i in range(1, n + 1):
+    if i % 2 == 0:
+        total += i
+print("{% if kk %}Жұп сандар қосындысы{% else %}Сумма чётных{% endif %}:", total)
+</textarea>
+        <div class="es-buy" id="es-buy" hidden><span id="es-buy-t"></span><button type="button" class="btn btn-pifagor-green rounded-pill px-4" id="es-yes"></button><button type="button" class="btn btn-light rounded-pill px-3" id="es-no">{% if kk %}Қайтару{% else %}Вернуть как было{% endif %}</button></div>
+        <p class="small mb-0 mt-2 es-ok" id="es-msg" role="status">{% if kk %}Таңдағаның бірден сақталады. Ақылы заттарды алдымен тегін киіп көруге болады.{% else %}Всё, что выбираешь, сразу сохраняется. Платное сначала можно бесплатно примерить.{% endif %}</p>
+    </div>
+    <div class="es-sets">
+        <section class="es-c"><h5>{% if kk %}Ыңғайлылық{% else %}Удобство{% endif %}</h5>
+            <div class="es-r"><span>{% if kk %}Әріп өлшемі{% else %}Размер букв{% endif %}</span><span id="es-size"></span></div>
+            <label class="es-r"><span>{% if kk %}Ұзын жолды тасымалдау{% else %}Переносить длинные строки{% endif %}</span><span id="es-wrap"></span></label>
+            <label class="es-r"><span>{% if kk %}Ағымдағы жолды белгілеу{% else %}Подсвечивать строку, где курсор{% endif %}</span><span id="es-line"></span></label></section>
+        {% for g in groups %}<section class="es-c"><h5>{{ g.title }}</h5><div class="es-g g-{{ g.kind }}">
+            {% for i in g.items %}<button type="button" class="es-i" data-kind="{{ g.kind }}" data-key="{{ i.key }}" data-price="{{ i.price }}" data-title="{{ i.title }}"{% if i.owned %} data-own="1"{% endif %} aria-pressed="false">
+                {% if g.kind == 'theme' %}<span class="ed-code" data-ed-theme="{{ i.key }}"><span class="k">if</span> x &gt; <span class="n">5</span>:<br>&nbsp; <span class="f">print</span>(<span class="s">"hi"</span>)</span>
+                {% elif g.kind == 'font' %}<span class="es-f" data-ed-font="{{ i.key }}">x = 5 Аб</span>
+                {% elif g.kind == 'cursor' %}<span class="es-cur" data-ed-cursor="{{ i.key }}"><span class="cm-s-monokai">code<i class="CodeMirror-cursor"></i></span></span>
+                {% else %}<span class="es-fx">{% if i.key == 'none' %}<i class="bi bi-slash-circle"></i>{% elif i.key == 'stars' %}<i class="bi bi-stars" style="color:#e0a100"></i>{% else %}<i class="bi bi-fire" style="color:#f0612e"></i>{% endif %}</span>{% endif %}
+                <b>{{ i.title }}</b><small></small></button>{% endfor %}
+        </div></section>{% endfor %}
+    </div>
+</div>
+<style>
+.es-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}.es-bal{margin-left:auto;font-size:18px}
+.es{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:start}.es-demo{position:sticky;top:76px}html.in-win .es-demo{top:12px}
+.es-c{background:var(--card,#fff);border-radius:20px;padding:18px 20px;margin-bottom:16px}.es-c h5{font-weight:750;margin-bottom:10px}
+.es-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;cursor:pointer}.es-r input{width:24px;height:24px;accent-color:#008b42}
+.es-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.es-i{border:0;border-radius:16px;padding:8px 8px 10px;text-align:left;background:var(--soft,#eef2fa);color:inherit;display:flex;flex-direction:column;gap:2px;min-width:0}.es-i[aria-pressed=true]{box-shadow:0 0 0 3px #008b42}.es-i.try{box-shadow:0 0 0 3px #ffb02e}.es-i b,.es-i small{padding:0 6px}.es-i small{font-size:14px;opacity:.85;display:flex;align-items:center;gap:4px;min-height:20px}.es-i small img{width:16px;height:16px}
+.es-i>span{display:grid;align-content:center;height:72px;border-radius:11px;margin-bottom:6px;overflow:hidden}.ed-code{background:var(--ed-bg);font:600 13px/1.55 'SFMono-Regular',Consolas,Menlo,monospace;padding:0 10px;white-space:nowrap;display:block!important;padding-top:15px}
+.ed-code[data-ed-theme=cosmos],.ed-code[data-ed-theme=snow]{background-size:82px auto,auto,auto,auto}.es-f,.es-cur,.es-fx{background:#0d1330;color:#f8f8f2;justify-content:center;font-size:17px}.es-f{font-variant-ligatures:none;font-family:var(--ed-font,'SFMono-Regular',Consolas,Menlo,monospace)}.es-f[data-ed-font=pixel]{font-size:12px}.es-fx{font-size:30px}.es-cur{font-family:monospace;--ed-cur:#f8f8f0}.es-cur>span{position:relative;white-space:nowrap}.es-cur .CodeMirror-cursor{position:static!important;display:inline-block;height:1.2em;vertical-align:-3px;margin-left:2px;border-left:2px solid #f8f8f0}
+.es-buy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px 16px;border-radius:16px;background:#ffb02e33;font-weight:600}.es-buy[hidden]{display:none}.es-buy span{flex:1 1 180px}
+@media(max-width:991.98px){.es{grid-template-columns:minmax(0,1fr);gap:14px}.es-demo{z-index:5;top:62px;margin:0 -4px;padding:4px;border-radius:18px;background:var(--panel,#f4f7fd)}.es-demo .CodeMirror{height:178px!important}.es-g{grid-template-columns:repeat(2,minmax(0,1fr))}.es-bal{margin-left:0}.es-buy:not([hidden])+.es-ok{display:none}}
+</style>
+{% include 'code_editor.html' %}
+<script>
+(function () {
+    var E = window.edLook; if (!E) return;
+    var kk = {{ kk|yesno:'true,false' }}, bal = {{ balance }}, trying = null, coin = '<img src="{% static 'icons/coin-64.png' %}" alt="">';
+    var $ = function (i) { return document.getElementById(i); }, items = [].slice.call(document.querySelectorAll('.es-i'));
+    $('es-size').append(E.sizer()); $('es-wrap').append(E.check('wrap')); $('es-line').append(E.check('line'));
+    function cm() { return (window.codeEditors || {}).demo; }
+    function full(b) { return b.dataset.kind + ':' + b.dataset.key; }
+    function draw() {
+        items.forEach(function (b) {
+            var on = E.look[b.dataset.kind] === b.dataset.key, s = b.querySelector('small');
+            b.setAttribute('aria-pressed', on); b.classList.toggle('try', b === trying);
+            if (on) s.textContent = kk ? 'Қойылған' : 'Стоит сейчас';
+            else if (b.dataset.own) s.textContent = +b.dataset.price ? (kk ? 'Сенікі' : 'Твоё') : (kk ? 'Тегін' : 'Бесплатно');
+            else s.innerHTML = coin + b.dataset.price;
+        });
+        var x = $('es-buy'); x.hidden = !trying; if ($('es-bal')) $('es-bal').textContent = bal;
+        if (!trying) return;
+        var p = +trying.dataset.price, no = p - bal;
+        $('es-buy-t').textContent = (kk ? 'Киіп көру: ' : 'Примерка: ') + trying.dataset.title + (no > 0 ? (kk ? '. Тағы ' + no + ' тиын керек' : '. Нужно ещё монет: ' + no) : '');
+        $('es-yes').hidden = no > 0; $('es-yes').textContent = kk ? p + ' тиынға сатып алу' : 'Купить за ' + p;
+    }
+    function show(b) {
+        if (b.dataset.kind === 'fx' && b.dataset.key !== 'none' && cm()) { [0, 180, 360].forEach(function (t) { setTimeout(function () { E.burst(cm(), b.dataset.key); }, t); }); }
+    }
+    items.forEach(function (b) {
+        b.onclick = function () {
+            var p = {}; p[b.dataset.kind] = b.dataset.key; E.fx = null;
+            if (b.dataset.own) { trying = null; E.set(p); }
+            else { trying = b; E.paint(Object.assign({}, E.look, p)); if (b.dataset.kind === 'fx') E.fx = b.dataset.key; }
+            draw(); show(b);
+        };
+    });
+    $('es-no').onclick = function () { trying = null; E.fx = null; E.back(); draw(); };
+    $('es-yes').onclick = function () {
+        var b = trying, y = this, m = $('es-msg'); if (!b) return; y.disabled = true;
+        E.post({buy: full(b)}).then(function (d) {
+            y.disabled = false; bal = d.balance;
+            items.forEach(function (x) { if (d.owned.indexOf(full(x)) >= 0) x.dataset.own = 1; });
+            if (d.ok) { trying = null; E.fx = null; E.took(d.look); m.textContent = kk ? '«' + b.dataset.title + '» енді сенікі!' : '«' + b.dataset.title + '» теперь твоё, уже стоит в редакторе.'; document.querySelectorAll('.os-top .coin-num').forEach(function (c) { c.textContent = bal; }); }
+            else m.textContent = kk ? 'Тиын жетпейді.' : 'Не хватает монет.';
+            draw();
+        }).catch(function () { y.disabled = false; m.textContent = kk ? 'Байланыс жоқ, қайталап көр.' : 'Нет связи, попробуй ещё раз.'; });
+    };
+    draw();
+})();
+</script>
+{% endblock %}
