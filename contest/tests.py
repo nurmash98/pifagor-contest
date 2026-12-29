@@ -3106,20 +3106,27 @@ class NewBannersTests(TestCase):
         for k in new:
             self.assertEqual(banners.CATALOG[k]['kind'], 'paid')
             self.assertIn(f'b-{k} sm', page)
-            self.assertIn(f'.b-{k}', page)                       # стиль баннера подключён
+        self.assertIn('banners/scenes', page)                     # стили баннеров подключены
         self.client.post(reverse('shop_buy'), {'banner': 'python'})
         st.refresh_from_db()
         self.assertIn('python', st.owned_banners)
         self.assertEqual(balance(st), 100)
 
-    def test_row_banners_have_icon_and_no_grid_breaking_pseudo(self):
+    def test_every_banner_has_style_and_files(self):
+        """У каждого баннера каталога есть стиль: сцена в scenes.css (и все её картинки на месте) или правило в theme_head."""
+        import os
+        import re
+        from django.conf import settings
         from django.template.loader import render_to_string
-        css = render_to_string('theme_head.html')
-        self.assertIn('.has-b:is(', css)                          # значки ::before в строках выключены
-        for k in ('chess', 'python', 'diamond', 'pixel', 'sakura', 'ice', 'storm'):
-            self.assertIn(f'.b-{k}', css.split('.has-b:is(')[1].split(')::before')[0])
-        from .templatetags.badge_tags import banner_icon
-        self.assertIn('♞', banner_icon('chess'))
+        from . import banners
+        root = os.path.join(settings.BASE_DIR, 'contest', 'static', 'banners')
+        with open(os.path.join(root, 'scenes.css'), encoding='utf-8') as f:
+            scenes = f.read()
+        head = render_to_string('theme_head.html')
+        for k in banners.CATALOG:
+            self.assertRegex(scenes + head, r'\.b-%s(?![\w-])' % k)
+        for name in set(re.findall(r'url\("?([\w.-]+)"?\)', scenes)):
+            self.assertTrue(os.path.exists(os.path.join(root, name)), name)
 
 
 class CodeHintsTests(RetakeTestBase):
