@@ -849,6 +849,8 @@ class SiteSettings(models.Model):
     # Новый дизайн «рабочий стол»: кому показывать (contest/home.py)
     DESIGN_MODES = [('off', 'Никому (старый дизайн)'), ('admin', 'Только админу'), ('staff', 'Учителям и админу'), ('all', 'Всем')]
     new_design = models.CharField(max_length=10, choices=DESIGN_MODES, default='off', verbose_name="Новый дизайн")
+    # Гость: сайт без входа, только просмотр (contest/guest.py)
+    guest_open = models.BooleanField(default=True, verbose_name="Гостям открыт просмотр")
     walls_sale = models.BooleanField(default=False, verbose_name="Обои продаются за монеты")
 
     def duel_class_list(self):

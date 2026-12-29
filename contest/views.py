@@ -19,6 +19,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .names import sort_students
+from .guest import guest_ok, me
 from .models import LoginEvent, Task, Submission, Attempt, Student, Course, Teacher, Topic, Subtopic, Tag, ClassBonus, normalize_school_class
 from .forms import StudentRegistrationForm
 from .autotest import run_autotests, MAX_TEST_CASES
@@ -239,7 +240,7 @@ def _restore_filters(request, key):
     параметров (после сохранения ученика, по кнопке «Назад», из меню) — возвращаем последние
     выбранные фильтры. Ссылка «Все» передаёт ?all=1, чтобы явно сбросить фильтр."""
     skey = f'filters:{key}'
-    if request.method != 'GET':
+    if request.method != 'GET' or not request.user.is_authenticated:      # гостям сессию не заводим
         return None
     if request.GET:
         params = request.GET.copy()
@@ -289,7 +290,7 @@ def set_content_lang(request, lang):
     return redirect(back_url or 'all_tasks')
 
 
-@login_required
+@guest_ok
 def all_tasks_view(request):
     """Главная страница: каталог всех задач в виде таблицы.
     Ученику показываем его статус по каждой задаче; преподавателю — тот же каталог
@@ -297,12 +298,12 @@ def all_tasks_view(request):
     restored = _restore_filters(request, 'all_tasks')
     if restored:
         return restored
-    student = Student.objects.filter(user=request.user).first()
+    student = me(request)
     lang = _get_content_lang(request)
 
     level_filter = request.GET.get('level', '')
     tasks = Task.objects.prefetch_related('tags').filter(hidden=False)   # олимпиадные — только на олимпиаде
-    if student is None:                     # учитель видит и банк СОР/СОЧ (ученикам он закрыт)
+    if request.user.is_staff:               # учитель видит и банк СОР/СОЧ (ученикам он закрыт)
         tasks = Task.objects.prefetch_related('tags').filter(Q(hidden=False) | Q(exam_only=True))
     if level_filter in ['A', 'B', 'C']:
         tasks = tasks.filter(level=level_filter)
@@ -360,7 +361,7 @@ def all_tasks_view(request):
         base = reverse('all_tasks')
         return f'{base}?{urlencode(params)}' if params else f'{base}?all=1'
 
-    all_tags = list(Tag.visible() if student is not None else Tag.for_exams())
+    all_tags = list(Tag.for_exams() if request.user.is_staff else Tag.visible())
     context = {
         'tasks': tasks,
         'current_level': level_filter,
@@ -407,14 +408,14 @@ def _first_failed(results, task):
     return None
 
 
-@login_required
+@guest_ok
 def task_detail(request, task_id):
     """Детальная страница задачи и ручная отправка на проверку преподавателю.
     Преподаватель тоже может открыть любую задачу — но только для просмотра,
     без формы отправки решения (у него нет своих посылок)."""
     from .aihint_views import state as aihint_state
     task = get_object_or_404(Task, id=task_id)
-    student = Student.objects.filter(user=request.user).first()
+    student = me(request)
     if task.hidden and student is not None:
         from . import advent
         if advent.day_of(task) is not None:
@@ -424,6 +425,8 @@ def task_detail(request, task_id):
         else:
             messages.info(request, 'Эта задача доступна только на олимпиаде.')
             return redirect('all_tasks')
+    if task.hidden and not request.user.is_authenticated:      # гость: банк СОР, олимпиады и адвент закрыты
+        raise Http404
     back_url = _safe_back_url(request)
     lang = _get_content_lang(request)
     _apply_task_language([task], lang)
@@ -676,7 +679,7 @@ def profile_banner(request):
     return redirect('shop' if request.POST.get('next') == 'shop' else 'profile')
 
 
-@login_required
+@guest_ok
 def shop(request):
     """Магазин: баннеры под именем (3 бесплатных, подарок, 7 за монеты), аватары, история монет."""
     from django.templatetags.static import static
@@ -685,7 +688,7 @@ def shop(request):
     from . import banners as banner_module
     from . import coins as coin_module
     from .models import CoinTransaction
-    student = Student.objects.filter(user=request.user).first()
+    student = me(request)
     lang = _get_content_lang(request)
     if student is not None:
         banner_module.sync(student)
@@ -1501,6 +1504,8 @@ def _course_open_for(user, course):
         return True
     if not course.is_visible:
         return False
+    if not user.is_authenticated:                  # гость — только курсы, открытые всем классам
+        return not course.visible_class_list()
     student = Student.objects.filter(user=user).first()
     return student is not None and course.visible_to_class(student.school_class)
 
@@ -1526,14 +1531,14 @@ def _read_visible_classes(request):
     return [c for c in request.POST.getlist('visible_classes') if normalize_school_class(c) in allowed]
 
 
-@login_required
+@guest_ok
 def courses_view(request):
     """Каталог курсов, видимых ученикам (и открытый учителям/админу для проверки)."""
     courses = Course.objects.select_related('created_by').prefetch_related('topics__tasks')
     if not request.user.is_staff:
         courses = [c for c in courses.filter(is_visible=True) if _course_open_for(request.user, c)]
     from . import coins as coin_module
-    student = Student.objects.filter(user=request.user).first()
+    student = me(request)
     return render(request, 'courses.html', {'courses': courses, 'gift_student': student is not None,
                                             'gift_ready': coin_module.gift_ready(student),
                                             'gift_amount': coin_module.DAILY_GIFT})
@@ -1553,7 +1558,7 @@ def daily_gift(request):
     return JsonResponse({'ok': got, 'amount': coin_module.DAILY_GIFT if got else 0, 'balance': bal})
 
 
-@login_required
+@guest_ok
 def course_detail(request, course_id):
     """Темы и задачи внутри одного курса — со статусом решения для ученика."""
     course = get_object_or_404(Course.objects.select_related('created_by'), id=course_id)
@@ -1579,7 +1584,7 @@ def course_detail(request, course_id):
             _apply_task_language(sub.tasks.all(), lang)
 
     if not request.user.is_staff:
-        student = Student.objects.filter(user=request.user).first()
+        student = me(request)
         if student:
             user_submissions = {
                 sub.task_id: sub for sub in Submission.objects.filter(student=student)
@@ -1829,7 +1834,7 @@ def _apply_theory_upload(request, topic):
     return None
 
 
-@login_required
+@guest_ok
 @xframe_options_sameorigin
 def topic_theory(request, topic_id):
     """HTML-теория темы. Показывается в песочнице (CSP sandbox, без allow-same-origin):
@@ -1884,7 +1889,7 @@ def _subtopic_owned_or_none(request, subtopic):
     return _get_owned_course_or_none(request, subtopic.topic.course_id)
 
 
-@login_required
+@guest_ok
 @xframe_options_sameorigin
 def subtopic_theory(request, subtopic_id):
     """HTML-теория подтемы — так же в песочнице, как и теория темы."""
@@ -2435,7 +2440,7 @@ def student_avatar_remove(request, student_id):
     return redirect(request.META.get('HTTP_REFERER') or 'student_list')
 
 
-@login_required
+@guest_ok
 def topic_video(request, topic_id):
     """Отдельная страница с видеоуроком темы — открывается по клику с страницы курса,
     чтобы само видео не занимало много места в списке задач."""

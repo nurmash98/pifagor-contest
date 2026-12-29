@@ -1,1 +1,1 @@
-<span class="ws-author">👤 {{ st.full_name }}{% if st.school_class %} <span class="text-muted">{{ st.school_class }}</span>{% endif %}</span>
+{% if is_guest %}<span class="ws-author">👤 {% if content_lang == 'kk' %}оқушы{% else %}ученик{% endif %}{% if st.school_class %} <span class="text-muted">{{ st.school_class }}</span>{% endif %}</span>{% else %}<span class="ws-author">👤 {{ st.full_name }}{% if st.school_class %} <span class="text-muted">{{ st.school_class }}</span>{% endif %}</span>{% endif %}

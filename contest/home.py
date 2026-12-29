@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import walls
+from .guest import guest_ok, me
 from .models import Attempt, Exam, SiteSettings, Student, Submission, Tag, Task
 
 # Страницы, где экран занят игрой: нижняя панель там мешает
@@ -20,8 +21,11 @@ NO_DOCK = {'room_play', 'room_enter', 'office_play', 'island_play', 'island_cont
 
 
 def enabled(user):
-    if user is None or not user.is_authenticated:
+    if user is None:
         return False
+    if not user.is_authenticated:                  # гость видит новый дизайн, когда он включён всем
+        s = SiteSettings.get()
+        return s.guest_open and s.new_design == 'all'
     mode = SiteSettings.get().new_design
     return mode == 'all' or (mode == 'staff' and user.is_staff) or (mode in ('admin', 'staff') and user.is_superuser)
 
@@ -57,6 +61,9 @@ APPS = {
 }
 
 
+GUEST_OPEN = {'tasks', 'courses', 'workshop', 'shop'}       # остальное гостю — после входа (значок замка)
+
+
 def app(key, lang='ru', dot=0):
     a = APPS[key]
     return {'id': key, 'title': a[1] if lang == 'kk' else a[0], 'icon': a[2], 'c1': a[3], 'c2': a[4], 'name': a[5],
@@ -73,6 +80,9 @@ def menus(user, lang, news_dot=0):
         main = ['cabinet', 'students', 'exams', 'activity', 'tasks', 'courses', 'rating', 'tgames']
         more = ['suspicious', 'olymp', 'news', 'workshop', 'startups', 'mcp', 'recap', 'hall', 'sql', 'gamegen']
         dock, phone = ['cabinet', 'students', 'exams', 'activity', 'tasks', 'courses', 'rating', 'tgames'], ['cabinet', 'students', 'exams', 'tasks']
+    elif not user.is_authenticated:
+        main = ['tasks', 'courses', 'workshop', 'shop', 'exams', 'rating', 'games', 'startups']
+        more, dock, phone = ['sql', 'gamegen'], ['tasks', 'courses', 'workshop', 'shop'], ['tasks', 'courses', 'workshop', 'shop']
     else:
         main = ['tasks', 'courses', 'exams', 'rating', 'games', 'startups', 'shop', 'news']
         more = ['workshop', 'olymp', 'hall', 'profile', 'advent', 'recap', 'sql', 'gamegen']
@@ -80,8 +90,13 @@ def menus(user, lang, news_dot=0):
     from .context_processors import new_year
     if not new_year(None)['new_year']:
         more = [k for k in more if k not in ('advent', 'recap')]
-    f = lambda keys: [app(k, lang, news_dot if k == 'news' else 0) for k in keys]
-    return f(main), f(more), f(dock), f(phone)
+    guest = not user.is_authenticated
+    f = lambda keys: [dict(app(k, lang, news_dot if k == 'news' else 0), lock=guest and k not in GUEST_OPEN and bool(APPS[k][5])) for k in keys]
+    main, more, dock, phone = f(main), f(more), f(dock), f(phone)
+    for a in phone:                                  # на узкой панели телефона — короткое название
+        if a['id'] == 'workshop':
+            a['title'] = 'Ойындар' if lang == 'kk' else 'Игры'
+    return main, more, dock, phone
 
 
 def _next_task(student):
@@ -164,7 +179,7 @@ def _events(user, student, lang):
     return sorted(out, key=lambda e: (e['d'], e['time']))
 
 
-@login_required
+@guest_ok
 def root(request):
     """Адрес «/»: в новом дизайне — главный экран, в старом — каталог задач, как раньше."""
     from .views import _get_content_lang, all_tasks_view
@@ -174,10 +189,10 @@ def root(request):
     from .badges import CATALOG
     from .context_processors import news
     lang = _get_content_lang(request)
-    student = None if request.user.is_staff else Student.objects.filter(user=request.user).first()
+    student = None if request.user.is_staff else me(request)
     main, more, _dock, _phone = menus(request.user, lang, 1 if news(request).get('news_unseen') else 0)
     ctx = {'apps': main, 'more': more, 'student': student}
-    data = {'lang': lang, 'today': timezone.localdate().isoformat(), 'events': _events(request.user, student, lang), 'fire': [], 'cheers': []}
+    data = {'lang': lang, 'today': timezone.localdate().isoformat(), 'events': _events(request.user, student, lang) if request.user.is_authenticated else [], 'fire': [], 'cheers': []}
     if student is not None:
         solved = Submission.objects.filter(student=student, is_graded=True, score=10).count()
         ranks = [b for b in CATALOG if b['kind'] == 'tasks']
@@ -235,7 +250,8 @@ def design_settings(request):
         if request.POST.get('new_design') in dict(SiteSettings.DESIGN_MODES):
             s.new_design = request.POST['new_design']
         s.walls_sale = request.POST.get('walls_sale') == '1'
-        s.save(update_fields=['new_design', 'walls_sale'])
+        s.guest_open = request.POST.get('guest_open') == '1'
+        s.save(update_fields=['new_design', 'walls_sale', 'guest_open'])
         messages.success(request, 'Сохранено.')
         return redirect('design_settings')
     return render(request, 'design_settings.html', {'s': s, 'modes': SiteSettings.DESIGN_MODES,

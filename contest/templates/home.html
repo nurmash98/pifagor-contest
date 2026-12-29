@@ -23,6 +23,8 @@
         </a>{% endif %}
     </div>
     <div class="hm-c">
+        {% if is_guest %}<div class="cheer" style="cursor:default"><small>Pifagor Информатика</small><span style="display:block">{% if content_lang == 'kk' %}Қош келдің! Есептер мен курстарды қарап шық{% else %}Добро пожаловать! Посмотри задачи и курсы{% endif %}</span></div>
+        <a class="go" href="{% url 'all_tasks' %}"><i class="bi bi-play-circle-fill"></i><span><small>{% if content_lang == 'kk' %}Кірусіз{% else %}Без входа{% endif %}</small><b>{% if content_lang == 'kk' %}Есептерді ашу{% else %}Открыть задачи{% endif %}</b></span></a>{% endif %}
         {% if student %}<button type="button" class="cheer" title="{% if content_lang == 'kk' %}Басқа сөз{% else %}Другие слова{% endif %}"><small>{{ name }},</small><span></span></button>
         {% if next_task %}<a class="go" href="{% url 'task_detail' next_task.id %}"><i class="bi bi-play-circle-fill"></i><span><small>{% if next_task.started %}{% if content_lang == 'kk' %}Жалғастыру{% else %}Продолжить{% endif %}{% else %}{% if content_lang == 'kk' %}Келесі есеп{% else %}Следующая задача{% endif %}{% endif %}</small><b>{{ next_task.title }}</b></span></a>{% endif %}
         {% endif %}

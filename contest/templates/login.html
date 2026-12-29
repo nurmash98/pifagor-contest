@@ -70,6 +70,7 @@
                         </div>
                         <button type="submit" id="login-btn" class="btn btn-pifagor-green w-100 py-2 rounded-3 mb-3">{% t "Войти" %}</button>
                     </form>
+                    {% if is_guest %}<a href="/" class="btn btn-outline-secondary w-100 py-2 rounded-3 mb-2">👀 {% if content_lang == 'kk' %}Қонақ ретінде қарау{% else %}Посмотреть как гость{% endif %}</a>{% endif %}
                     <!-- Кнопка блокируется сразу после первого нажатия, пока сервер отвечает —
                          повторные клики больше не отправляют десятки одинаковых запросов. -->
                     <script>

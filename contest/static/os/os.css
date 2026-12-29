@@ -27,6 +27,7 @@ html.in-frame .os-wall{display:none}
 .os-ws{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 12px 10px}
 .os-th{display:block;aspect-ratio:16/10;border-radius:12px;background:center bottom/cover no-repeat var(--w-light);border:0;width:100%;padding:0}
 [data-bs-theme=dark] .os-th{background-image:var(--w-dark)}.os-th.on{box-shadow:0 0 0 2px var(--gl2),0 0 0 5px #f5b82e}
+html.os .os-top .go-in{background:#008b42;color:#fff;font-weight:700;border-radius:20px;height:40px;padding:0 20px;display:inline-flex;align-items:center;margin-left:4px}.os-lock{position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:50%;background:#14143c;color:#fff;display:grid;place-items:center;font-size:12px;box-shadow:0 0 0 2px #fff}
 /* раздел: панель поверх обоев */
 html.os main.container{max-width:1280px;width:calc(100% - 32px);margin:18px auto!important;padding:24px 26px 28px;background:var(--panel);border-radius:26px;box-shadow:0 0 0 1px var(--ln),0 24px 60px -30px var(--sh)}
 html.os.has-dock body{padding-bottom:104px}

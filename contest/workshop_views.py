@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
+from .guest import guest_ok
 from .models import CoinTransaction, Student, StudentNotice, WorkshopGame, WorkshopLike, WorkshopPlay
 from .teams import GAME_GRADES, MAX_MEMBERS, eligible, in_grades, read_members
 from . import workshop_kinds as wk
@@ -127,7 +128,7 @@ def _view_of(game):
     return game
 
 
-@login_required
+@guest_ok
 def workshop_list(request):
     st = _student(request)
     sort = request.GET.get('sort', 'top')
@@ -280,7 +281,7 @@ def workshop_edit(request, game_id=None):
     return render(request, 'workshop_edit.html', ctx(_view_of(game)))
 
 
-@login_required
+@guest_ok
 def workshop_game(request, game_id):
     game = get_object_or_404(_with_stats(WorkshopGame.objects.select_related('author')), id=game_id)
     if not _can_view(request, game):
@@ -311,7 +312,7 @@ def workshop_game(request, game_id):
         'show_new': show_new, 'upd_pending': game.status == 'published' and game.upd_status == 'pending'})
 
 
-@login_required
+@guest_ok
 @xframe_options_sameorigin
 def workshop_frame(request, game_id):
     game = get_object_or_404(WorkshopGame.objects.defer('blob', 'upd_blob'), id=game_id)

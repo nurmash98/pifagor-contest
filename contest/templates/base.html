@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% if is_guest %}<meta name="robots" content="noindex">{% endif %}
     <title>{% block title %}Pifagor Contest{% endblock %}</title>
     <script>
         // страница открыта внутри коворкинга (задача в рамке) — прячем шапку, полосы и подвал
@@ -231,6 +232,12 @@
 
                     <!-- ЕСЛИ ПОЛЬЗОВАТЕЛЬ НЕ АВТОРИЗОВАН -->
                     {% else %}
+                        {% if is_guest %}
+                        <li class="nav-item"><a class="nav-link fw-semibold text-pifagor-blue" href="{% url 'all_tasks' %}">{% t "Все задачи" %}</a></li>
+                        <li class="nav-item"><a class="nav-link fw-semibold text-pifagor-blue" href="{% url 'courses' %}">{% t "Курсы" %}</a></li>
+                        <li class="nav-item"><a class="nav-link fw-semibold text-pifagor-blue" href="{% url 'workshop' %}">🎮 {% t "Игры" %}</a></li>
+                        <li class="nav-item me-2"><a class="nav-link fw-semibold text-pifagor-blue" href="{% url 'shop' %}">{% t "Магазин" %}</a></li>
+                        {% endif %}
                         <li class="nav-item">
                             <a class="btn btn-outline-primary btn-sm rounded-pill px-3 me-2" href="{% url 'login' %}">{% t "Войти" %}</a>
                         </li>
@@ -244,6 +251,8 @@
         </div>
     </nav>{% endif %}
     {% if new_year %}{% include 'new_year_decor.html' %}{% endif %}
+    {% if is_guest %}<div class="guest-bar">👀 <span>{% if content_lang == 'kk' %}Қонақ: тек қарау<span class="gl">. Шешім жіберу және монета жинау үшін кір</span>{% else %}Гость: только просмотр<span class="gl">. Чтобы отправлять решения и собирать монеты, войди</span>{% endif %}</span> <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">{% t "Войти" %}</a></div>
+    <style>.guest-bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;background:#1a1a4b;color:#fff;font-weight:600;font-size:15px;text-align:center}.guest-bar a{background:#ffd34d;color:#1a1a4b;border-radius:16px;padding:4px 16px;text-decoration:none;font-weight:750}@media(max-width:767.98px){.guest-bar .gl{display:none}}html.in-frame .guest-bar{display:none}</style>{% endif %}
 
     <!-- Основной контент -->
     {% if room_open %}

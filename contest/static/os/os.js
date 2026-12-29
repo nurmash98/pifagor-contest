@@ -21,7 +21,7 @@
     var D = JSON.parse(el.textContent), kk = D.lang === 'kk', $ = function (s) { return document.querySelector(s); };
     // Слова поддержки
     var ch = $('.cheer');
-    if (ch) {
+    if (ch && D.cheers.length) {
         var span = ch.querySelector('span'), n = -1;
         var next = function () { var i; do { i = Math.random() * D.cheers.length | 0; } while (i === n && D.cheers.length > 1); n = i; var t = D.cheers[i]; span.textContent = t.charAt(0).toLowerCase() + t.slice(1); };
         next(); ch.addEventListener('click', next);

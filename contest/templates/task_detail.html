@@ -94,7 +94,14 @@
 
     <!-- Правая колонка: Форма отправки решения -->
     <div class="col-lg-6">
-        {% if readonly %}
+        {% if is_guest %}
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column">
+                <h5 class="fw-bold mb-2" style="color: #1a1a4b;">{% if content_lang == 'kk' %}Байқап көр{% else %}Попробуй написать код{% endif %}</h5>
+                <p class="text-muted small mb-3">{% if content_lang == 'kk' %}Кодты іске қосуға болады, бірақ шешімді жіберу үшін кіру керек. Код сақталмайды.{% else %}Код можно запустить прямо здесь. Чтобы отправить решение на проверку, нужно войти. Код гостя не сохраняется.{% endif %}</p>
+                <textarea class="form-control font-monospace code-editor" data-height="340" data-stdin="{{ task.display_input_example }}" data-expect="{{ task.display_output_example }}" autocapitalize="off" spellcheck="false" aria-label="Python"></textarea>
+                <a class="btn btn-pifagor-green px-4 py-2 rounded-3 mt-3 align-self-end" href="{% url 'login' %}?next={{ request.path|urlencode }}">{% if content_lang == 'kk' %}Кіріп, шешімді жіберу{% else %}Войти и отправить решение{% endif %} →</a>
+            </div>
+        {% elif readonly %}
             <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 d-flex flex-column">
                 <h5 class="fw-bold mb-2" style="color: #1a1a4b;">{% t "Решить как преподаватель" %}</h5>
                 <p class="text-muted small mb-3">{% t "Код проверяется на тестах задачи. Результат нигде не сохраняется: он не попадает в лидерборд, значки и список отправок." %}</p>
