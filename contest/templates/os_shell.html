@@ -23,7 +23,7 @@
             </button>
             <div class="dropdown-menu dropdown-menu-end os-menu">
                 {% if request.user.is_staff %}<a class="os-mi" href="{% url 'teacher_profile' %}"><i class="bi bi-person-fill"></i><span>{% t "Мой профиль" %}</span></a>
-                {% else %}<div class="px-2 pb-2 pt-1 text-center">{% student_name user.student True %} {% rank_chip my_solved 'menu' 'sm' %}</div>
+                {% else %}<a href="{% url 'profile' %}" class="d-block text-decoration-none">{% include 'os_me_head.html' with st=user.student solved=my_solved size=64 uid='menu' big=0 %}</a>
                 <a class="os-mi" href="{% url 'profile' %}"><i class="bi bi-person-fill"></i><span>{% t "Профиль" %}</span></a>
                 <a class="os-mi" href="{% url 'shop' %}"><i class="bi bi-palette-fill"></i><span>{% if content_lang == 'kk' %}Тұсқағаз, аватар, баннер{% else %}Обои, аватар, баннер{% endif %}</span></a>{% endif %}
                 <a class="os-mi" href="{% if content_lang == 'kk' %}{% url 'set_content_lang' 'ru' %}{% else %}{% url 'set_content_lang' 'kk' %}{% endif %}?back={{ request.get_full_path|urlencode }}"><i class="bi bi-translate"></i><span>{% if content_lang == 'kk' %}Русский тілге ауысу{% else %}Қазақша{% endif %}</span></a>

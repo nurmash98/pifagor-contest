@@ -161,6 +161,7 @@
     }
     function sync(d) {                              // монеты, огонёк, аватар и обои на рабочем столе — как в только что открытой странице
         ['.os-top .coin-num', '.os-top .fire-chip', '.os-me'].forEach(function (q) { var a = document.querySelector(q), b = d.querySelector(q); if (a && b && a.innerHTML !== b.innerHTML) { a.innerHTML = b.innerHTML; if (q === '.os-top .fire-chip') a.className = b.className; } });
+        var m = document.querySelector('.os-menu .os-hd'), v = d.querySelector('.os-menu .os-hd'); if (m && v && m.outerHTML !== v.outerHTML) m.replaceWith(document.importNode(v, true));   // баннер в меню
         var n = (d.documentElement.className.match(/(^| )(w\d+)( |$)/) || [])[2];
         if (n && !H.classList.contains(n)) { H.className = H.className.replace(/(^| )w\d+( |$)/, '$1' + n + '$2'); H.classList.toggle('w-dark', d.documentElement.classList.contains('w-dark')); }
     }

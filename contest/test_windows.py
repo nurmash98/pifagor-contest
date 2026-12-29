@@ -52,3 +52,16 @@ class WindowTests(TestCase):
         t = (Path(__file__).parent / 'templates' / 'exam_frame_mark.html').read_text()
         self.assertIn('oswin-', t)
         self.assertIn('window.top.location.replace', t)
+
+    def test_banner_in_menu_and_profile(self):
+        for banner, cls in (('galaxy', 'os-hd nb b-galaxy'), ('custom', 'os-hd nb b-custom fx-'), ('', 'os-hd plain')):
+            self.st.name_banner = banner
+            self.st.custom_banner = {'c1': '#112233', 'c2': '#445566', 'fx': 'shine', 'icon': '🚀'} if banner == 'custom' else {}
+            self.st.save()
+            self.assertContains(self.client.get('/'), cls, count=1)
+            self.assertContains(self.client.get(reverse('profile')), cls, count=2)
+
+    def test_shop_price_only_once(self):
+        r = self.client.get(reverse('shop'))
+        self.assertNotContains(r, 'Купить ·')
+        self.assertTrue(r.context['avatars'][0]['owned'])            # обычный аватар не продаётся

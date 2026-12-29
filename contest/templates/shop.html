@@ -37,25 +37,25 @@
         {% elif w.owned %}<button name="wall" value="{{ w.key }}" class="btn btn-sm btn-outline-success rounded-pill px-3">{% if content_lang == 'kk' %}Қою{% else %}Поставить{% endif %}</button>
         {% elif w.free_now %}<button name="wall" value="{{ w.key }}" class="btn btn-sm btn-pifagor-green rounded-pill px-3">{% if content_lang == 'kk' %}Тегін алу{% else %}Взять бесплатно{% endif %}</button><s class="text-muted"><img class="coin-ico" src="{% static 'icons/coin-64.png' %}" alt="">{{ w.price }}</s>
         {% elif w.short %}<span class="text-muted small"><img class="coin-ico" src="{% static 'icons/coin-64.png' %}" alt="">{{ w.price }} · {% if content_lang == 'kk' %}тағы {{ w.short }} керек{% else %}нужно ещё {{ w.short }}{% endif %}</span>
-        {% else %}<button name="wall" value="{{ w.key }}" class="btn btn-sm btn-pifagor-green rounded-pill px-3"><img class="coin-ico" src="{% static 'icons/coin-64.png' %}" alt=""> {{ w.price }}</button>{% endif %}</div>
+        {% else %}<button name="wall" value="{{ w.key }}" class="btn btn-sm btn-pifagor-green rounded-pill px-3">{% if content_lang == 'kk' %}Сатып алу{% else %}Купить{% endif %}</button><b><img class="coin-ico" src="{% static 'icons/coin-64.png' %}" alt=""> {{ w.price }}</b>{% endif %}</div>
     </form></div>{% endfor %}
 </div>
 {% endif %}
 </section><section data-shop="banners"><h5 class="fw-bold mb-3 text-pifagor-blue shop-h">🏷 {% t "Баннер под именем" %}</h5>
 <div class="row g-3 mb-4">
     {% for b in banners %}
-    <div class="col-sm-6 col-lg-4 col-xl-3">
-        <div class="card border-0 shadow-sm rounded-4 p-3 h-100 text-center shop-card {% if b.on %}on{% endif %}">
-            <div class="small fw-bold mb-2 text-uppercase" style="letter-spacing:.04em;">
+    <div class="{% if os_ui %}col-md-6 col-xl-4{% else %}col-sm-6 col-lg-4 col-xl-3{% endif %}">
+        <div class="card border-0 shadow-sm rounded-4 p-3 h-100 text-center shop-card sb {% if b.on %}on{% endif %}">
+            <div class="small fw-bold mb-2 text-uppercase sb-p" style="letter-spacing:.04em;">
                 {% if b.kind == 'free' %}<span class="text-success">{% if kk == 'kk' %}тегін{% else %}бесплатно{% endif %}</span>
                 {% elif b.kind == 'gift' %}<span style="color:#00a6c8;">🎁 {% if kk == 'kk' %}сыйлық{% else %}подарок{% endif %}</span>
                 {% elif b.kind == 'advent' %}<span style="color:#c2185b;">🎄 {% if kk == 'kk' %}адвент{% else %}адвент{% endif %}</span>
                 {% elif b.kind == 'award' %}<span style="color:#b8860b;">🏅 {% if kk == 'kk' %}марапат{% else %}награда{% endif %}</span>
                 {% else %}<span class="text-warning-emphasis"><img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""> {{ b.price }}</span>{% endif %}
             </div>
-            <div class="mb-2">{% if b.key == 'custom' %}<span class="nb b-custom fx-{{ b.custom.fx }} sm" style="{{ b.custom_style }}{% if not b.owned %};--cb1:#ff5f6d;--cb2:#4f8df0{% endif %}">{% if b.custom.icon %}<span class="cb-icon">{{ b.custom.icon }}</span>{% endif %}{% if student %}{{ student.full_name }}{% else %}Pifagor Contest{% endif %}</span>{% else %}<span class="nb b-{{ b.key }} sm">{% if student %}{{ student.full_name }}{% else %}Pifagor Contest{% endif %}</span>{% endif %}</div>
-            <div class="fw-semibold small mb-2">{{ b.title }}</div>
-            <div class="mt-auto">
+            <div class="mb-2 sb-b">{% if b.key == 'custom' %}<span class="nb b-custom fx-{{ b.custom.fx }} sm" style="{{ b.custom_style }}{% if not b.owned %};--cb1:#ff5f6d;--cb2:#4f8df0{% endif %}">{% if b.custom.icon %}<span class="cb-icon">{{ b.custom.icon }}</span>{% endif %}{% if student %}{{ student.full_name }}{% else %}Pifagor Contest{% endif %}</span>{% else %}<span class="nb b-{{ b.key }} sm">{% if student %}{{ student.full_name }}{% else %}Pifagor Contest{% endif %}</span>{% endif %}</div>
+            <div class="fw-semibold small mb-2 sb-t">{{ b.title }}</div>
+            <div class="mt-auto sb-a">
             {% if not student %}
             {% elif b.key == 'custom' and b.owned %}
                 {% if b.on %}<span class="badge bg-success rounded-pill px-3 py-2 me-1">✓</span>{% endif %}
@@ -76,7 +76,7 @@
                 <div class="shop-short">{% if kk == 'kk' %}жетпейді{% else %}не хватает{% endif %} {{ b.short }}</div>
             {% else %}
                 <form method="post" action="{% url 'shop_buy' %}">{% csrf_token %}<input type="hidden" name="banner" value="{{ b.key }}">
-                    <button class="btn btn-sm btn-warning fw-bold rounded-pill px-3">{% if kk == 'kk' %}Сатып алу{% else %}Купить{% endif %} · {{ b.price }}</button></form>
+                    <button class="btn btn-sm btn-warning fw-bold rounded-pill px-3">{% if kk == 'kk' %}Сатып алу{% else %}Купить{% endif %}</button></form>
             {% endif %}
             </div>
         </div>
@@ -99,8 +99,9 @@
                 <div class="fw-bold"><img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""> {{ own_avatar.price }}</div>
                 <div class="shop-short">{% if kk == 'kk' %}жетпейді{% else %}не хватает{% endif %} {{ own_avatar.short }}</div>
             {% else %}
+                <div class="fw-bold mb-1"><img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""> {{ own_avatar.price }}</div>
                 <form method="post" action="{% url 'shop_buy' %}">{% csrf_token %}<input type="hidden" name="avatar" value="own">
-                    <button class="btn btn-sm btn-warning fw-bold rounded-pill px-3">{% if kk == 'kk' %}Сатып алу{% else %}Купить{% endif %} · {{ own_avatar.price }} <img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""></button></form>
+                    <button class="btn btn-sm btn-warning fw-bold rounded-pill px-3">{% if kk == 'kk' %}Сатып алу{% else %}Купить{% endif %}</button></form>
             {% endif %}
             </div>
         </div>
@@ -123,8 +124,9 @@
                 <div class="fw-bold"><img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""> {{ a.price }}</div>
                 <div class="shop-short">{% if kk == 'kk' %}жетпейді{% else %}не хватает{% endif %} {{ a.short }}</div>
             {% elif not a.owned %}
+                <div class="fw-bold mb-1"><img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""> {{ a.price }}</div>
                 <form method="post" action="{% url 'shop_buy' %}">{% csrf_token %}<input type="hidden" name="avatar" value="{{ a.key }}">
-                    <button class="btn btn-sm btn-warning fw-bold rounded-pill px-3">{% if kk == 'kk' %}Сатып алу{% else %}Купить{% endif %} · {{ a.price }} <img class="coin-img sm" src="{% static 'icons/coin-64.png' %}" alt=""></button></form>
+                    <button class="btn btn-sm btn-warning fw-bold rounded-pill px-3">{% if kk == 'kk' %}Сатып алу{% else %}Купить{% endif %}</button></form>
             {% else %}
                 <form method="post" action="{% url 'profile_avatar' %}">{% csrf_token %}<input type="hidden" name="avatar" value="{{ a.key }}"><input type="hidden" name="next" value="shop">
                     <button class="btn btn-sm btn-outline-secondary rounded-pill px-3">{% if kk == 'kk' %}Таңдау{% else %}Выбрать{% endif %}</button></form>
@@ -178,6 +180,11 @@
 })();
 </script>{% endif %}
 <style>
+    html.os .sb { display: grid !important; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 2px 12px; text-align: left !important; padding: 12px 12px 14px !important; }
+    html.os .sb-b { grid-column: 1/-1; grid-row: 1; margin-bottom: 10px !important; } html.os .sb-t { grid-row: 2; margin: 0 4px !important; font-size: 17px; font-weight: 750 !important; }
+    html.os .sb-p { grid-row: 3; margin: 0 4px !important; font-size: 15px; letter-spacing: 0 !important; text-transform: none !important; } html.os .sb-a { grid-column: 2; grid-row: 2/4; margin: 0 !important; text-align: right; }
+    html.os .sb-b .nb { --k: 1; display: flex !important; align-items: center; width: 100%; max-width: none; height: 96px; padding: 0 20px !important; border-radius: 16px !important; font-size: 20px !important; }
+    html.os .shop-ava { width: 112px; height: 112px; }
     html.os .shop-h { display: none; } html.os .shop-short { color: var(--ink2); font-size: .85rem; }
     .shop-card.on { outline: 2px solid #34c27a; }
     .shop-short { font-size: .72rem; color: #9ca3af; margin-top: 2px; }

@@ -760,7 +760,7 @@ def shop(request):
                         'short': max(b.get('price', 0) - bal, 0), 'challenge': b.get('challenge', ''),
                         'progress': min(banner_module.progress(student, b['tag']), b['need']) if b.get('challenge') else 0,
                         'need': b.get('need', 0)})
-    avatar_list = [{'key': '', 'img': '', 'kind': 'free', 'title': 'Әдепкі' if lang == 'kk' else 'По умолчанию',
+    avatar_list = [{'key': '', 'img': '', 'kind': 'free', 'owned': True, 'title': 'Әдепкі' if lang == 'kk' else 'По умолчанию',
                     'on': bool(student and not student.avatar)}]
     my_avatars = avatar_module.owned(student) if student else set()
     for a in avatar_module.catalog():

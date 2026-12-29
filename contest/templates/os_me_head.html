@@ -1,0 +1,3 @@
+{% load badge_tags %}{# Шапка с выбранным баннером: меню профиля и страница профиля. st, solved, size, uid #}
+<div class="os-hd{% if st.name_banner == 'custom' %} nb b-custom fx-{{ st.custom_banner.fx|default:'shine' }}{% elif st.name_banner %} nb b-{{ st.name_banner }}{% else %} plain{% endif %}{% if big %} big{% endif %}"{% if st.name_banner == 'custom' %} style="{{ st.custom_banner_style }}"{% endif %}>{% student_avatar solved size True uid st.avatar %}
+<span class="os-hd-t"><b>{% if st.name_banner == 'custom' and st.custom_banner.icon %}{{ st.custom_banner.icon }} {% endif %}{{ st.full_name }}</b><small>{{ st.school_class }} {% if not big %}{% rank_chip solved uid 'sm' %}{% endif %}</small></span></div>

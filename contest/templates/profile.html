@@ -4,12 +4,11 @@
 {% block title %}{% t "Мой профиль" %} - Pifagor Contest{% endblock %}
 
 {% block content %}
-{% if os_ui %}<section class="pf-hero{% if student.name_banner and student.name_banner != 'custom' %} nb b-{{ student.name_banner }}{% endif %}">{% student_avatar solved_count 112 True 'h' student.avatar %}
-    <div><b>{{ student.full_name }}</b><span>{{ student.school_class }}</span></div></section>
+{% if os_ui %}{% include 'os_me_head.html' with st=student solved=solved_count size=112 uid='h' big=1 %}
 <dl class="pf-kv"><div><dt>{% t "Решено" %}</dt><dd>{{ solved_count }}</dd></div><div><dt>{% t "Общий балл" %}</dt><dd>{{ total_score }}</dd></div><div><dt>{% if content_lang == 'kk' %}Монеталар{% else %}Монеты{% endif %}</dt><dd>{{ coin_balance|default:0 }}</dd></div></dl>
-<style>.pf-hero{display:flex!important;align-items:center;gap:20px;min-height:170px;padding:20px 26px!important;border-radius:24px!important;margin-bottom:14px;white-space:normal!important;width:100%;font-size:1rem}.pf-hero:not(.nb){background:linear-gradient(120deg,#1459ba,#2b2b72);color:#fff}.pf-hero>div:last-child{position:relative;z-index:2;background:#0009;color:#fff;border-radius:18px;padding:10px 18px;text-shadow:none}.pf-hero b{display:block;font-size:26px;line-height:1.15;font-weight:800}.pf-hero span{font-weight:650}
+<style>
 .pf-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 18px}.pf-kv div{background:var(--card);border-radius:18px;padding:12px 18px}.pf-kv dt{font-weight:550;color:var(--ink2);font-size:14px}.pf-kv dd{margin:0;font-weight:800;font-size:24px}
-html.os .pf-old{display:none!important}html.os .sticky-top{position:static}@media(max-width:575.98px){.pf-hero{padding:16px!important;gap:14px;min-height:140px}.pf-hero b{font-size:20px}.pf-kv div{padding:10px 12px}.pf-kv dd{font-size:20px}}</style>{% endif %}
+html.os .pf-old{display:none!important}html.os .sticky-top{position:static}@media(max-width:575.98px){.pf-kv div{padding:10px 12px}.pf-kv dd{font-size:20px}}</style>{% endif %}
 <div class="row{% if not os_ui %} gx-lg-5 mt-3{% endif %}">
 
     <!-- Левая колонка: Информация об ученике и статистика -->
