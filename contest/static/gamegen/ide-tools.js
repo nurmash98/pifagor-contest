@@ -87,7 +87,8 @@
   });
   let saved = null;
   try { saved = localStorage.getItem("gg-grid"); } catch (e) { /* хранилище закрыто */ }
-  setGrid(saved !== "0");
+  const lesson = JSON.parse(document.getElementById("gg-data").textContent).mode === "task";   // в готовых играх сетка мешает играть
+  setGrid(lesson ? saved !== "0" : saved === "1");
   if (!E) return;   // запасной редактор без CodeMirror: остаются сетка и x/y
 
   const { cm, t } = E;

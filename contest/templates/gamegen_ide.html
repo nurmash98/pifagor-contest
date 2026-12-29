@@ -66,6 +66,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/display/placeholder.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
 <script src="{% static 'gamegen/ide-tools.js' %}" defer></script><script src="{% static 'gamegen/ide.js' %}"></script>
 <script>
+// pygame меняет заголовок вкладки — возвращаем название страницы
+(function () { var t = document.title, el = document.querySelector('title'); new MutationObserver(function () { if (document.title !== t) document.title = t; }).observe(el, {childList: true}); })();
 // Телефон и планшет: стрелки и пробел на экране
 (function () {
     var c = document.getElementById('canvas'), code = {ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ' ': 32};

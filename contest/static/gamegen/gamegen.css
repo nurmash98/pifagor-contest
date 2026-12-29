@@ -40,3 +40,4 @@ html:not(.in-win) .ide-grid{height:max(520px,calc(100vh - 230px))}
 @media(max-width:1180px){.ide-grid.has-guide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.guide{display:none}body.guide-drawer .guide{display:flex;position:fixed;z-index:1101;left:0;top:0;bottom:0;width:min(380px,88vw);border-radius:0 18px 18px 0;background:var(--surf,var(--bs-body-bg))}}
 @media(max-width:860px){html .gg .ide-grid,html .gg .ide-grid.has-guide,html .gg .ide-grid.has-guide.guide-closed{display:flex;flex-direction:column;height:auto!important}.panel-editor{height:46vh;min-height:300px}.panel-game .screen{max-height:none}.console{min-height:130px}.console pre{min-height:80px}}
 .gg .toolbar{gap:6px}.gg .toolbar .btn-sm{padding:7px 12px!important}
+html:has(.gg-ide) #ny-snowfall,html:has(.gg-ide) #ny-snow-toggle{display:none!important}
