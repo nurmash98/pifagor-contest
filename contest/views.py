@@ -1642,7 +1642,7 @@ def course_detail(request, course_id):
     ).prefetch_related(
         Prefetch('subtopics', queryset=Subtopic.objects.defer('theory_html').prefetch_related(
             Prefetch('tasks', queryset=_tasks_by_level_and_solved(Task.objects.filter(hidden=False).prefetch_related('tags')))))
-    ).defer('theory_html')
+    ).prefetch_related('videos').defer('theory_html')
     lang = _get_content_lang(request)
     for topic in topics:
         _apply_task_language(topic.tasks.all(), lang)

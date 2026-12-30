@@ -1475,3 +1475,45 @@ class Follow(models.Model):
         verbose_name = 'Подписка'
         verbose_name_plural = 'Подписки'
         constraints = [models.UniqueConstraint(fields=['follower', 'target'], name='unique_follow')]
+
+
+class VideoLesson(models.Model):
+    """Видеоурок темы курса (contest/video_views.py). bundled — файл лежит в static/video/, иначе загружен учителем в VIDEO_DIR."""
+    title = models.CharField(max_length=200, verbose_name="Название")
+    filename = models.CharField(max_length=120, unique=True)
+    bundled = models.BooleanField(default=False)
+    duration = models.PositiveIntegerField(default=0, verbose_name="Длина, секунд")
+    chapters = models.JSONField(default=list, blank=True)      # [{'t': секунда, 'title': '…', 'task': id или None}]
+    topics = models.ManyToManyField(Topic, blank=True, related_name='videos', verbose_name="Темы курсов")
+    owner = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='video_lessons')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = "Видеоурок"
+        verbose_name_plural = "Видеоуроки"
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def url(self):
+        from django.templatetags.static import static
+        from django.urls import reverse
+        return static(f'video/{self.filename}') if self.bundled else reverse('video_file', args=[self.id])
+
+    @property
+    def poster(self):
+        from django.templatetags.static import static
+        return static(f'video/{self.filename[:-4]}.jpg') if self.bundled else ''
+
+    @property
+    def length(self):
+        return f'{self.duration // 60}:{self.duration % 60:02d}' if self.duration else ''
+
+
+class VideoApiKey(models.Model):
+    """Ключ учителя для API видеоуроков (/api/videos/). Хранится только отпечаток."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='video_api_key')
+    digest = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now=True)

@@ -54,6 +54,7 @@ APPS = {
     'students': ('Ученики', 'Оқушылар', 'people-fill', '#4aa3ff', '#1459ba', 'student_list'),
     'activity': ('Активность', 'Белсенділік', 'graph-up-arrow', '#38c9d6', '#0b7f95', 'student_activity'),
     'suspicious': ('Подозрительные', 'Күдікті шешімдер', 'shield-exclamation', '#ff7a8a', '#c2204a', 'suspicious_students'),
+    'videos': ('Видеоуроки', 'Бейнесабақтар', 'play-btn-fill', '#ff8a5c', '#d4380d', 'videos'),
     'mcp': ('ИИ-помощник', 'ЖИ көмекшісі', 'robot', '#a98bff', '#6236d6', 'mcp_settings'),
     'stats': ('Аналитика', 'Аналитика', 'bar-chart-fill', '#5c7cff', '#2a35b8', 'admin_dashboard'),
     'shopadm': ('Товары магазина', 'Дүкен тауарлары', 'bag-fill', '#ff9f45', '#dd5f00', 'shop_admin'),
@@ -87,11 +88,11 @@ def menus(user, lang, news_dot=0):
     """(главные, «Ещё», нижняя панель, панель телефона) — по роли."""
     if user.is_superuser:
         main = ['stats', 'cabinet', 'students', 'exams', 'suspicious', 'tasks', 'courses', 'shopadm', 'design']
-        more = ['activity', 'costs', 'rating', 'tgames', 'olymp', 'news', 'workshop', 'startups', 'mcp', 'recap', 'hall', 'sql', 'gamegen']
+        more = ['activity', 'costs', 'rating', 'tgames', 'olymp', 'news', 'workshop', 'startups', 'videos', 'mcp', 'recap', 'hall', 'sql', 'gamegen']
         dock, phone = ['stats', 'cabinet', 'students', 'exams', 'suspicious', 'tasks', 'courses', 'rating'], ['cabinet', 'students', 'exams', 'tasks']
     elif user.is_staff:
         main = ['cabinet', 'students', 'exams', 'activity', 'tasks', 'courses', 'rating', 'tgames']
-        more = ['suspicious', 'olymp', 'news', 'workshop', 'startups', 'mcp', 'recap', 'hall', 'sql', 'gamegen']
+        more = ['suspicious', 'olymp', 'news', 'workshop', 'startups', 'videos', 'mcp', 'recap', 'hall', 'sql', 'gamegen']
         dock, phone = ['cabinet', 'students', 'exams', 'activity', 'tasks', 'courses', 'rating', 'tgames'], ['cabinet', 'students', 'exams', 'tasks']
     elif not user.is_authenticated:
         main = ['tasks', 'courses', 'gamegen', 'workshop', 'startups', 'shop', 'exams', 'rating', 'games']

@@ -1,0 +1,3 @@
+<div class="vl"><p class="fw-semibold mb-2">{{ v.title }}{% if v.length %} <span class="text-muted">{{ v.length }}</span>{% endif %}</p>
+<div class="vl-g"><video controls preload="none" playsinline controlslist="nodownload" src="{{ v.url }}"{% if v.poster %} poster="{{ v.poster }}"{% endif %}></video>
+{% if v.chapters %}<ol>{% for c in v.chapters %}<li><button type="button" data-t="{{ c.t }}"><span data-s="{{ c.t }}"></span>{{ c.title }}</button>{% if c.task %}<a href="{% url 'task_detail' c.task %}" title="{% if content_lang == 'kk' %}Есепті ашу{% else %}Открыть задачу{% endif %}">{% if content_lang == 'kk' %}Шешу{% else %}Решить{% endif %} →</a>{% endif %}</li>{% endfor %}</ol>{% endif %}</div></div>

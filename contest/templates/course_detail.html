@@ -30,8 +30,9 @@
 
     <!-- Видеоурок -->
     <details class="topic-part border-top px-3 py-2" data-part="video">
-        <summary class="fw-semibold py-1" style="cursor: pointer; color: #1a1a4b;">🎬 {% t "Видеоурок" %}</summary>
+        <summary class="fw-semibold py-1" style="cursor: pointer; color: #1a1a4b;">🎬 {% t "Видеоурок" %}{% for v in topic.videos.all %}{% if v.length %} <span class="text-muted fw-normal">· {{ v.length }}</span>{% endif %}{% endfor %}</summary>
         <div class="pb-2">
+            {% for v in topic.videos.all %}{% include "video_player.html" %}{% endfor %}
             {% if topic.theory_video_url %}
                 {% if topic.youtube_embed_url %}
                 <div class="ratio ratio-16x9 mt-2 rounded-3 overflow-hidden shadow-sm">
@@ -41,7 +42,7 @@
                 </div>
                 {% endif %}
                 <a href="{{ topic.theory_video_url }}" target="_blank" rel="noopener noreferrer" class="d-inline-block mt-2 small">{% t "Открыть на YouTube ↗" %}</a>
-            {% else %}
+            {% elif not topic.videos.all %}
                 <p class="text-muted small mb-0 mt-1">{% t "Видеоурок пока не добавлен." %}</p>
             {% endif %}
         </div>
@@ -103,6 +104,7 @@
 </div>
 {% endfor %}
 
+<style>.vl{padding:8px 0 12px}.vl-g{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(230px,1fr);gap:16px;align-items:start}.vl video{width:100%;aspect-ratio:16/9;border-radius:16px;background:#0d1330}.vl ol{list-style:none;margin:0;padding:0}.vl li{display:flex;align-items:center;gap:6px}.vl li button{flex:1;min-width:0;display:flex;gap:12px;text-align:left;border:0;background:none;color:inherit;padding:9px 12px;border-radius:12px;line-height:1.3}.vl li button:hover{background:#1459ba1f}.vl li button.on{background:#1459ba;color:#fff}.vl li button span{font-variant-numeric:tabular-nums;opacity:.75;flex:none}.vl li a{flex:none;font-weight:650;padding:8px;text-decoration:none}@media(max-width:991.98px){.vl-g{grid-template-columns:minmax(0,1fr)}}</style>
 <script>
 // Видео загружается только когда ученик раскрывает блок (страница не тормозит
 // из-за десятков плееров). При сворачивании видеоурока плеер выгружается — звук не играет в фоне.
@@ -116,6 +118,15 @@ document.querySelectorAll('details.topic-part').forEach(function (part) {
             frame.removeAttribute('src');
         }
     });
+});
+// Видеоуроки сайта: главы, пауза при сворачивании, играет только одно видео
+document.querySelectorAll('.vl').forEach(function (b) {
+    var v = b.querySelector('video'), bs = [].slice.call(b.querySelectorAll('[data-t]'));
+    b.querySelectorAll('[data-s]').forEach(function (s) { var n = +s.dataset.s; s.textContent = Math.floor(n / 60) + ':' + ('0' + n % 60).slice(-2); });
+    bs.forEach(function (x) { x.onclick = function () { var go = function () { v.currentTime = +x.dataset.t; }; if (v.readyState) go(); else v.addEventListener('loadedmetadata', go, {once: true}); v.play(); }; });
+    v.addEventListener('timeupdate', function () { var on = null; bs.forEach(function (x) { if (+x.dataset.t <= v.currentTime + .3) on = x; }); bs.forEach(function (x) { x.classList.toggle('on', x === on); }); });
+    v.addEventListener('play', function () { document.querySelectorAll('.vl video').forEach(function (o) { if (o !== v) o.pause(); }); });
+    b.closest('details').addEventListener('toggle', function () { if (!this.open) v.pause(); });
 });
 </script>
 {% endblock %}

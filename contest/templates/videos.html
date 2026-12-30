@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Видеоуроки - Pifagor Contest{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-3 text-pifagor-blue">Видеоуроки</h3>
+<div class="vd">
+{% for v in videos %}<section class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+    <video controls preload="none" playsinline src="{{ v.url }}"{% if v.poster %} poster="{{ v.poster }}"{% endif %}></video>
+    <h5 class="fw-bold mt-3 mb-1">{{ v.title }}</h5>
+    <p class="text-muted small mb-2">{% if v.length %}{{ v.length }} · {% endif %}{% if v.bundled %}готовый урок сайта{% else %}загружен {{ v.created_at|date:"d.m.Y" }}{% endif %}</p>
+    <p class="small mb-2">{% for t in v.topics.all %}<span class="badge bg-success">{{ t.course.name }}: {{ t.name }}</span> {% empty %}<span class="badge bg-warning text-dark">не стоит ни в одной теме</span>{% endfor %}</p>
+    <details><summary class="fw-semibold">В какой теме показывать</summary>
+        <form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="topics"><input type="hidden" name="id" value="{{ v.id }}">
+        <div class="vd-t">{% for t in topics %}<label><input type="checkbox" name="topic" value="{{ t.id }}"{% if t.id in v.topic_ids %} checked{% endif %}> {{ t.course.name }}: {{ t.name }}</label>{% empty %}<p class="text-muted mb-0">У вас пока нет тем. Сначала создайте курс.</p>{% endfor %}</div>
+        <button class="btn btn-pifagor-green btn-sm rounded-pill px-3 mt-2">Сохранить</button></form></details>
+    {% if not v.bundled %}<form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ v.id }}"><button class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="return confirm('Удалить видеоурок?')">Удалить</button></form>{% endif %}
+</section>{% endfor %}
+</div>
+<section class="card border-0 shadow-sm rounded-4 p-4 bg-white mt-4" style="max-width:760px">
+    <h5 class="fw-bold">Добавить своё видео</h5>
+    <form method="post" enctype="multipart/form-data" id="vd-add">{% csrf_token %}<input type="hidden" name="action" value="add"><input type="hidden" name="duration">
+        <input name="title" class="form-control mb-2" placeholder="Название, например: Вложенные циклы" maxlength="200" required aria-label="Название">
+        <input type="file" name="file" accept="video/mp4" class="form-control mb-2" required aria-label="Файл с видео">
+        <select name="topic" class="form-select mb-3" aria-label="Тема"><option value="">Тему выберу потом</option>{% for t in topics %}<option value="{{ t.id }}">{{ t.course.name }}: {{ t.name }}</option>{% endfor %}</select>
+        <button class="btn btn-pifagor-green rounded-pill px-4">Загрузить</button> <span class="text-muted small ms-2">MP4, до {{ max_mb }} МБ</span></form>
+</section>
+<details class="card border-0 shadow-sm rounded-4 p-4 bg-white mt-3" style="max-width:760px"{% if new_key %} open{% endif %}><summary class="fw-bold">API: загрузка видео из программы</summary>
+    <p class="mt-3 mb-2">Адрес: <code>{{ api_url }}</code></p>
+    <p class="mb-2"><b>GET</b> показывает темы и видео. <b>POST</b> добавляет видео: <code>file</code>, <code>title</code>, <code>topic</code> (номер темы), <code>chapters</code>, <code>duration</code>. <b>DELETE</b> <code>{{ api_url }}номер/</code> удаляет.</p>
+    <p class="mb-3">Ключ передаётся в заголовке <code>Authorization: Bearer ключ</code>. Он даёт доступ только к видео и темам ваших курсов.</p>
+    {% if new_key %}<div class="alert alert-success"><b>Ваш ключ, показывается один раз:</b><br><code style="overflow-wrap:anywhere">{{ new_key }}</code><br><span class="small">Скопируйте и никому не отправляйте.</span></div>{% elif has_key %}<p class="text-muted">Ключ уже создан. Новый ключ заменит старый.</p>{% endif %}
+    <form method="post" class="d-flex gap-2">{% csrf_token %}<button name="action" value="key" class="btn btn-outline-primary btn-sm rounded-pill px-3">{% if has_key %}Новый ключ{% else %}Создать ключ{% endif %}</button>{% if has_key %}<button name="action" value="key_off" class="btn btn-outline-danger btn-sm rounded-pill px-3">Отключить</button>{% endif %}</form>
+</details>
+<style>.vd{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}.vd video{width:100%;aspect-ratio:16/9;border-radius:14px;background:#0d1330}.vd summary{cursor:pointer;min-height:36px}.vd-t{max-height:220px;overflow:auto;display:grid;gap:2px}.vd-t label{display:flex;gap:10px;align-items:center;min-height:36px}@media(max-width:400px){.vd{grid-template-columns:minmax(0,1fr)}}</style>
+<script>
+document.querySelector('#vd-add [type=file]').addEventListener('change', function () {
+    var f = this.files[0], v = document.createElement('video'), o = document.querySelector('#vd-add [name=duration]'); o.value = ''; if (!f) return;
+    v.preload = 'metadata'; v.onloadedmetadata = function () { if (isFinite(v.duration)) o.value = Math.round(v.duration); URL.revokeObjectURL(v.src); }; v.src = URL.createObjectURL(f);
+});
+document.getElementById('vd-add').addEventListener('submit', function () { var b = this.querySelector('button'); b.disabled = true; b.textContent = 'Загружаем…'; });
+</script>
+{% endblock %}

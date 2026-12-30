@@ -289,6 +289,8 @@ SESSION_SAVE_EVERY_REQUEST = True
 # СОР/СОЧ открываются внутри полноэкранной страницы-оболочки (iframe того же сайта)
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 # Мастерская игр: код игры до 5 МБ может прийти и полем формы (вставленный код), и файлом — запас на оба
+# Видео, загруженные учителями (contest/video_views.py): рядом с кэшем, вне папки с кодом
+VIDEO_DIR = os.environ.get('DJANGO_VIDEO_DIR', '').strip() or (os.path.join(os.path.dirname(_CACHE_DIR.rstrip('/')), 'videos') if _CACHE_DIR else str(BASE_DIR / 'videos'))
 DATA_UPLOAD_MAX_MEMORY_SIZE = 12 * 1024 * 1024
 
 # Сессии читаются из кеша (а в базу — только при записи): меньше запросов к Neon на каждой странице и при опросах игр.

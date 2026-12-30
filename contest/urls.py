@@ -1,6 +1,6 @@
 from django.urls import path
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from . import editor_views, people_views, workshop_kinds, mcp_server
+from . import editor_views, video_views, people_views, workshop_kinds, mcp_server
 from . import room_views, office_views, views, news_views, aihint_views, workshop_views, teacher_profile_views, startup_views
 from . import exam_views, exam_report, exam_prep, scratch_views
 from . import exam_guard
@@ -214,6 +214,10 @@ urlpatterns = [
     path('mcp/<str:key>/', mcp_server.mcp_endpoint, name='mcp_endpoint'),
     path('mcp/<str:key>', mcp_server.mcp_endpoint),
     path('.well-known/<path:rest>', mcp_server.well_known),
+    path('teacher/videos/', video_views.videos_page, name='videos'),
+    path('videos/<int:vid>/', video_views.video_file, name='video_file'),
+    path('api/videos/', video_views.api, name='video_api'),
+    path('api/videos/<int:vid>/', video_views.api),
     path('teacher/mcp/', mcp_server.mcp_settings, name='mcp_settings'),
     # Game Generator — игры на pygame в браузере
     path('game-generator/', gamegen_views.home, name='gamegen'),
