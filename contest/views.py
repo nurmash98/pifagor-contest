@@ -565,6 +565,7 @@ def task_detail(request, task_id):
         'input_kind': _input_kind(task),
         'open_help': _open_input_help(first_failed),
         'attempts': submission.attempts.all(),
+        'has_comment': submission.attempts.exclude(teacher_comment='').exclude(teacher_comment=None).exists(),
         'cooldown_minutes': _minutes_left(cooldown) if cooldown else None,
         'cooldown_seconds': int(cooldown.total_seconds()) + 1 if cooldown else 0,
         'back_url': back_url or reverse('all_tasks'),

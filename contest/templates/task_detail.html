@@ -46,45 +46,32 @@
         </div>
 
         {% if attempts %}
-        <!-- История попыток: оценка и комментарий учителя за каждую; итог = лучшая -->
-        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4 tk-a">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <h6 class="fw-bold mb-0" style="color: #1a1a4b;">📝 {% t "Мои попытки" %} ({{ attempts|length }})</h6>
-                {% if submission.is_graded %}
-                    <span class="badge bg-success px-3 py-2">{% t "Итоговая оценка:" %} {{ submission.score }}/10</span>
-                {% endif %}
-            </div>
-            {% if submission.is_graded %}
-                <p class="text-muted small mb-3">{% t "Итоговая оценка — лучшая из всех проверенных попыток." %}</p>
-            {% endif %}
-            <ul class="list-unstyled mb-0">
+        <!-- История попыток: раскрывающийся список; внутри каждая попытка тоже раскрывается. Итог = лучшая -->
+        <details class="card border-0 shadow-sm rounded-4 bg-white mb-4 tk-a">
+            <summary><i class="bi bi-chevron-down"></i><b>{% t "Мои попытки" %} ({{ attempts|length }})</b>
+                {% if has_comment %}<i class="bi bi-chat-left-text-fill cm" title="{% t 'Комментарий преподавателя:' %}"></i>{% endif %}
+                {% if submission.is_graded %}<span class="badge bg-success" title="{% t "Итоговая оценка:" %} {{ submission.score }}/10">{{ submission.score }}/10</span>{% else %}<span class="badge bg-warning text-dark">{% t "На проверке" %}</span>{% endif %}</summary>
+            <div class="tk-al">
+                {% if submission.is_graded %}<p class="text-muted small mb-2">{% t "Итоговая оценка — лучшая из всех проверенных попыток." %}</p>{% endif %}
                 {% for a in attempts %}
-                <li class="border rounded-3 p-3 {% if not forloop.last %}mb-2{% endif %}">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <strong>{% t "Попытка" %} #{{ a.number }}</strong>
-                        {% if a.is_graded %}
-                            <span class="badge {% if a.score >= 8 %}bg-success{% elif a.score >= 5 %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ a.score }}/10</span>
-                        {% else %}
-                            <span class="badge bg-warning text-dark">{% t "На проверке" %}</span>
-                        {% endif %}
-                    </div>
-                    <div class="text-muted small">{{ a.submitted_at|date:"d.m.Y H:i" }}</div>
-                    {% if a.auto_graded %}
-                        <div class="mt-1 small">🧪 {% t "Автопроверка: пройдено тестов" %} {{ a.tests_passed }}/{{ a.tests_total }}</div>
-                    {% endif %}
-                    {% if a.teacher_comment %}
-                        <div class="mt-2 small">
-                            <span class="fw-semibold">{% t "Комментарий преподавателя:" %}</span> {{ a.teacher_comment }}
-                        </div>
-                    {% endif %}
-                    <details class="mt-2">
-                        <summary class="small text-muted">{% t "Показать код" %}</summary>
-                        <pre class="bg-dark text-light p-2 rounded-3 mt-2 mb-0 small" style="overflow-x: auto;"><code>{{ a.code }}</code></pre>
-                    </details>
-                </li>
+                <details>
+                    <summary><i class="bi bi-chevron-down"></i><b>#{{ a.number }}</b><span class="dt">{{ a.submitted_at|date:"d.m.Y H:i" }}</span>{% if a.teacher_comment %}<i class="bi bi-chat-left-text-fill cm" title="{% t 'Комментарий преподавателя:' %}"></i>{% endif %}
+                        {% if a.is_graded %}<span class="badge {% if a.score >= 8 %}bg-success{% elif a.score >= 5 %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ a.score }}/10</span>{% else %}<span class="badge bg-warning text-dark">{% t "На проверке" %}</span>{% endif %}</summary>
+                    {% if a.auto_graded %}<div class="small">🧪 {% t "Автопроверка: пройдено тестов" %} {{ a.tests_passed }}/{{ a.tests_total }}</div>{% endif %}
+                    {% if a.teacher_comment %}<div class="mt-2 small"><span class="fw-semibold">{% t "Комментарий преподавателя:" %}</span> {{ a.teacher_comment }}</div>{% endif %}
+                    <pre class="bg-dark text-light p-2 rounded-3 mt-2 mb-0 small" style="overflow-x: auto;"><code>{{ a.code }}</code></pre>
+                </details>
                 {% endfor %}
-            </ul>
-        </div>
+            </div>
+        </details>
+        <style>
+        html .tk .tk-l .card.tk-a,html .tk .card.card.tk-a{padding:0!important}.tk-al pre{background:#0d1330!important}.tk-al pre,.tk-al pre code{color:#f8f8f2!important}
+        .tk-a summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;min-height:48px;border-radius:14px}.tk-a summary::-webkit-details-marker{display:none}
+        .tk-a>summary{padding:12px 20px;min-height:60px;font-size:17px;flex-wrap:wrap}.tk-a summary>.badge{margin-left:auto}.tk-a>summary>.badge{padding:8px 13px}
+        .tk-a summary .bi-chevron-down{transition:transform .18s;font-size:15px}.tk-a details[open]>summary .bi-chevron-down,.tk-a[open]>summary .bi-chevron-down{transform:rotate(180deg)}.tk-a .cm{color:#1459ba}[data-bs-theme=dark] .tk-a .cm{color:#8fc0ff}
+        .tk-al{padding:0 20px 16px}.tk-al details{border-top:1px solid #8a96bd40}.tk-al details[open]{padding-bottom:14px}.tk-al .dt{font-size:14.5px;opacity:.8}
+        @media(max-width:575.98px){.tk-a>summary{padding:10px 16px}.tk-al{padding:0 16px 12px}}@media(prefers-reduced-motion:reduce){.tk-a summary .bi-chevron-down{transition:none}}
+        </style>
         {% endif %}
 
 
