@@ -26,6 +26,8 @@ class GameGenTests(TestCase):
         return self.post(reverse('gamegen_submit', args=[slug, pos]), {'code': s['solution'] if code is None else code, 'results': res}).json()
 
     def test_pages_open(self):
+        self.assertContains(self.client.get(reverse('gamegen')), 'lesson-1-pygame.html')
+        self.assertEqual(self.client.get(reverse('gamegen_plan', args=['lesson-1-pygame'])).status_code, 404)      # план — только учителю
         self.assertContains(self.client.get(reverse('gamegen')), 'Нарисуй круг')
         for slug in gamegen.lessons():
             self.assertEqual(self.client.get(reverse('gamegen_lesson', args=[slug, 1])).status_code, 200, slug)
@@ -97,3 +99,14 @@ class GameGenTests(TestCase):
         from .middleware import EXAM_LOCKED_VIEWS
         for n in ('gamegen', 'gamegen_lesson', 'gamegen_game', 'gamegen_my', 'gamegen_save', 'gamegen_submit', 'gamegen_help', 'gamegen_new'):
             self.assertIn(n, EXAM_LOCKED_VIEWS)
+
+    def test_lesson_plan_for_teacher(self):
+        from pathlib import Path
+        from django.contrib.auth.models import User
+        from . import gamegen_views
+        self.client.force_login(User.objects.create_user('planteacher', password='p', is_staff=True))
+        r = self.client.get(reverse('gamegen_plan', args=['lesson-1-pygame']))
+        self.assertContains(r, 'Начало урока')
+        static = Path(__file__).parent / 'static'
+        for f in [x['url'] for s in r.context['p']['stages'] for x in s['photos']] + [f'gamegen/pres/{n}' for n, _ in gamegen_views.PRES]:
+            self.assertTrue((static / f).exists(), f)

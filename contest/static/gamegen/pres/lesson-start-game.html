@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ru" class="lang-ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Первые игры · start-game</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f1626;overflow:hidden;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1b1f2b}
+.lang-ru .kk,.lang-kk .ru{display:none!important}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;
+  background:linear-gradient(#8fd3ff 0%,#cdeeff 55%,#eef8ff 100%)}
+#stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:linear-gradient(#5dbb3f 0 8px,#8b5a2b 8px 100%)}
+.slide{position:absolute;inset:0;padding:44px 64px 90px;display:none;flex-direction:column;gap:20px}
+.slide.active{display:flex;animation:in .35s ease}
+.slide.dark{background:linear-gradient(#0b1030,#1d2a6b)}
+.slide.dark h1,.slide.dark h2,.slide.dark .lead{color:#fff}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+h1{font-size:64px;line-height:1.05;margin:0;font-weight:900}
+h2{font-size:42px;margin:0;font-weight:900;display:flex;align-items:center;gap:16px}
+h3{margin:0;font-size:24px}
+p{margin:0}
+.lead{font-size:25px;line-height:1.4;color:#33405a}
+.badge{display:inline-flex;gap:8px;padding:6px 14px;font-weight:800;font-size:18px;text-transform:uppercase;letter-spacing:1px;
+  background:#ffc94d;border:3px solid #1b1f2b;border-radius:6px;box-shadow:0 4px 0 #1b1f2b;align-self:flex-start}
+.num{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;font-size:24px;font-weight:900;color:#fff;
+  border:3px solid #1b1f2b;border-radius:6px;box-shadow:0 4px 0 #1b1f2b;background:#3d7cf0}
+.c1{background:#3d7cf0}.c2{background:#4caf50}.c3{background:#ffb703;color:#1b1f2b}.c4{background:#ff4d6d}.c5{background:#9b5cf0}.c6{background:#00acc1}
+.panel{background:#fff;border:3px solid #1b1f2b;border-radius:8px;box-shadow:0 6px 0 #1b1f2b;padding:18px 22px}
+.row{display:flex;gap:24px}.col{display:flex;flex-direction:column;gap:14px}.grow{flex:1;min-width:0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{display:flex;flex-direction:column;gap:8px}
+.card p{font-size:18px;color:#4f5b73}
+pre.code{margin:0;font:600 19px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:#fbfcfe;
+  border:3px solid #1b1f2b;border-radius:8px;box-shadow:0 6px 0 #1b1f2b;padding:14px 18px;white-space:pre;overflow:hidden}
+pre.code.s{font-size:16px}
+.kw{color:#c2185b;font-weight:800}.fn{color:#1565c0}.nm{color:#e65100}.st{color:#2e7d32}.cm{color:#8a94a6;font-style:italic}
+.hl{background:#fff3b0;border-radius:4px;box-shadow:0 0 0 3px #fff3b0}
+.win{align-self:flex-start;background:#1b1f2b;border:3px solid #1b1f2b;border-radius:8px;box-shadow:0 6px 0 #1b1f2b;overflow:hidden;flex:none}
+.win .bar{height:28px;background:#2b3245;color:#c9d2e3;font:600 13px/28px ui-monospace,monospace;padding:0 10px}
+.win .bar i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5f56;margin-right:5px}
+.win .bar i+i{background:#ffbd2e}.win .bar i+i+i{background:#27c93f}
+.win canvas{display:block;width:100%;background:#000}
+.tip{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border:3px solid #1b1f2b;border-radius:8px;font-size:19px;background:#e8f7ec}
+.tip.warn{background:#fff1f1}.tip.info{background:#eaf2ff}
+.tip .ico{flex:none;width:28px;height:28px;border-radius:50%;background:#1b1f2b;color:#fff;font-weight:900;display:grid;place-items:center}
+.btn{font:800 18px Inter,system-ui,sans-serif;padding:8px 16px;border:3px solid #1b1f2b;border-radius:8px;background:#ffc94d;box-shadow:0 4px 0 #1b1f2b;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1b1f2b}
+.ctl{display:flex;gap:12px;align-items:center;font-weight:700;font-size:18px;flex-wrap:wrap}
+input[type=range]{width:220px;accent-color:#3d7cf0}
+.key{display:inline-block;min-width:30px;padding:2px 8px;border:2px solid #1b1f2b;border-bottom-width:5px;border-radius:6px;background:#fff;font-weight:800;text-align:center}
+.quiz .opt{display:block;width:100%;text-align:left;margin-top:8px;font:700 19px Inter,system-ui,sans-serif;padding:10px 14px;border:3px solid #1b1f2b;border-radius:8px;background:#fff;cursor:pointer}
+.quiz .opt.ok{background:#c8f7d0}.quiz .opt.no{background:#ffd0d6}
+.quiz .why{font-size:17px;color:#33405a;min-height:24px;margin-top:6px}
+/* нижняя панель */
+#nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;z-index:5}
+#nav button{font:800 16px Inter,system-ui,sans-serif;padding:8px 14px;border:3px solid #1b1f2b;border-radius:8px;background:#fff;box-shadow:0 4px 0 #1b1f2b;cursor:pointer}
+#nav #count{color:#fff;font:700 16px ui-monospace,monospace;min-width:70px;text-align:center}
+#langsw{display:flex;border:3px solid #1b1f2b;border-radius:8px;overflow:hidden;box-shadow:0 4px 0 #1b1f2b}
+#langsw button{border:0!important;box-shadow:none!important;border-radius:0!important;background:#fff}
+#langsw button.on{background:#3d7cf0;color:#fff}
+#bar{position:fixed;left:0;top:0;height:5px;background:#ffc94d;z-index:5;transition:width .3s}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage">
+
+<!-- 1. Титул -->
+<section class="slide dark">
+  <div class="row grow" style="align-items:center;gap:44px">
+    <div class="col grow" style="gap:24px">
+      <span class="badge"><span class="ru">Модуль start-game</span><span class="kk">start-game модулі</span></span>
+      <h1><span class="ru">Первые игры<br>на pygame</span><span class="kk">pygame-дегі<br>алғашқы ойындар</span></h1>
+      <p class="lead"><span class="ru">6 маленьких игр: смайлик, НЛО, мяч, ракета, звезда и яблоко. Каждая — новая механика.</span><span class="kk">6 шағын ойын: смайлик, НЛО, доп, зымыран, жұлдыз және алма. Әрқайсысы — жаңа механика.</span></p>
+      <p style="color:#9fb3d9;font-size:18px"><span class="ru">Листай: кнопки внизу, ← → или пробел. RU/KZ — переключатель внизу.</span><span class="kk">Парақтау: төмендегі батырмалар, ← → немесе бос орын. RU/KZ — төмендегі ауыстырғыш.</span></p>
+    </div>
+    <div class="win" style="width:500px"><div class="bar"><i></i><i></i><i></i>&nbsp;start-game</div><canvas width="800" height="600" data-demo="title"></canvas></div>
+  </div>
+</section>
+
+<!-- 2. План -->
+<section class="slide">
+  <h2><span class="ru">Сегодня делаем 6 игр</span><span class="kk">Бүгін 6 ойын жасаймыз</span></h2>
+  <div class="grid3">
+    <div class="panel card"><span class="num c3">1</span><h3><span class="ru">Смайлик</span><span class="kk">Смайлик</span></h3><p><span class="ru">Рисуем кругами и дугой · A · 10 монет</span><span class="kk">Шеңбер мен доғамен саламыз · A · 10 тиын</span></p></div>
+    <div class="panel card"><span class="num c5">2</span><h3><span class="ru">Летающая тарелка</span><span class="kk">Ұшқыш тәрелке</span></h3><p><span class="ru">Переменная и движение · A · 10</span><span class="kk">Айнымалы және қозғалыс · A · 10</span></p></div>
+    <div class="panel card"><span class="num c4">3</span><h3><span class="ru">Прыгающий мяч</span><span class="kk">Секіретін доп</span></h3><p><span class="ru">Отскок от стен · A · 15</span><span class="kk">Қабырғадан серпілу · A · 15</span></p></div>
+    <div class="panel card"><span class="num c1">4</span><h3><span class="ru">Ракета на стрелках</span><span class="kk">Бағыттамалы зымыран</span></h3><p><span class="ru">Управление клавишами · A · 15</span><span class="kk">Пернелермен басқару · A · 15</span></p></div>
+    <div class="panel card"><span class="num c2">5</span><h3><span class="ru">Поймай звезду кликом</span><span class="kk">Жұлдызды басып ұста</span></h3><p><span class="ru">Мышь и random · A · 15</span><span class="kk">Тінтуір және random · A · 15</span></p></div>
+    <div class="panel card"><span class="num c6">6</span><h3><span class="ru">Поймай яблоко</span><span class="kk">Алманы ұста</span></h3><p><span class="ru">Всё вместе: первая настоящая игра · B · 25</span><span class="kk">Бәрі бірге: алғашқы нағыз ойын · B · 25</span></p></div>
+  </div>
+  <div class="tip info"><span class="ico">i</span><span><span class="ru">Все задачи — в Game Generator по тегу <b>#start-game</b>. За 6 задач можно получить <b>90 монет</b>.</span><span class="kk">Барлық есептер — Game Generator-да <b>#start-game</b> тегі бойынша. 6 есеп үшін <b>90 тиын</b> алуға болады.</span></span></div>
+</section>
+
+<!-- 3. Каркас игры -->
+<section class="slide">
+  <h2><span class="ru">Каркас любой игры</span><span class="kk">Кез келген ойынның қаңқасы</span></h2>
+  <div class="row grow">
+    <pre class="code s grow"><span class="kw">import</span> pygame
+pygame.<span class="fn">init</span>()
+screen = pygame.display.<span class="fn">set_mode</span>((<span class="nm">800</span>, <span class="nm">600</span>))
+clock = pygame.time.<span class="fn">Clock</span>()
+<span class="cm"><span class="ru"># ① здесь переменные игры (до цикла)</span><span class="kk"># ① мұнда ойын айнымалылары (циклге дейін)</span></span>
+running = <span class="kw">True</span>
+<span class="kw">while</span> running:
+    <span class="kw">for</span> event <span class="kw">in</span> pygame.event.<span class="fn">get</span>():
+        <span class="kw">if</span> event.type == pygame.QUIT:
+            running = <span class="kw">False</span>
+    <span class="cm"><span class="ru"># ② здесь двигаем и проверяем</span><span class="kk"># ② мұнда жылжытамыз және тексереміз</span></span>
+    <span class="cm"><span class="ru"># ③ здесь рисуем</span><span class="kk"># ③ мұнда саламыз</span></span>
+    pygame.display.<span class="fn">flip</span>()
+    clock.<span class="fn">tick</span>(<span class="nm">60</span>)
+pygame.<span class="fn">quit</span>()</pre>
+    <div class="col" style="width:470px">
+      <div class="panel"><h3><span class="num c1" style="width:34px;height:34px;font-size:18px">①</span> <span class="ru">До цикла</span><span class="kk">Циклге дейін</span></h3><p style="font-size:19px;margin-top:6px"><span class="ru">Где игрок, какой счёт — один раз.</span><span class="kk">Ойыншы қайда, ұпай қанша — бір рет.</span></p></div>
+      <div class="panel"><h3><span class="num c2" style="width:34px;height:34px;font-size:18px">②</span> <span class="ru">Логика</span><span class="kk">Логика</span></h3><p style="font-size:19px;margin-top:6px"><span class="ru">Каждый кадр: двигаем, проверяем столкновения.</span><span class="kk">Әр кадр: жылжытамыз, соқтығысты тексереміз.</span></p></div>
+      <div class="panel"><h3><span class="num c4" style="width:34px;height:34px;font-size:18px">③</span> <span class="ru">Рисование</span><span class="kk">Сурет салу</span></h3><p style="font-size:19px;margin-top:6px"><span class="ru">Фон → фигуры → <b>flip()</b>. 60 раз в секунду.</span><span class="kk">Фон → фигуралар → <b>flip()</b>. Секундына 60 рет.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Смайлик -->
+<section class="slide">
+  <h2><span class="num c3">1</span><span class="ru">Смайлик: рисуем фигурами</span><span class="kk">Смайлик: фигуралармен саламыз</span></h2>
+  <div class="row grow">
+    <div class="col grow">
+      <pre class="code s">screen.<span class="fn">fill</span>((<span class="nm">135</span>, <span class="nm">206</span>, <span class="nm">235</span>))            <span class="cm"><span class="ru"># небо</span><span class="kk"># аспан</span></span>
+pygame.draw.<span class="fn">circle</span>(screen, (<span class="nm">255</span>, <span class="nm">220</span>, <span class="nm">0</span>), (<span class="nm">400</span>, <span class="nm">300</span>), <span class="nm">150</span>)
+pygame.draw.<span class="fn">circle</span>(screen, (<span class="nm">0</span>, <span class="nm">0</span>, <span class="nm">0</span>), (<span class="nm">340</span>, <span class="nm">250</span>), <span class="nm">20</span>)
+pygame.draw.<span class="fn">circle</span>(screen, (<span class="nm">0</span>, <span class="nm">0</span>, <span class="nm">0</span>), (<span class="nm">460</span>, <span class="nm">250</span>), <span class="nm">20</span>)
+pygame.draw.<span class="fn">arc</span>(screen, (<span class="nm">0</span>, <span class="nm">0</span>, <span class="nm">0</span>),
+                (<span class="nm">300</span>, <span class="nm">250</span>, <span class="nm">200</span>, <span class="nm">120</span>), <span class="nm">3.14</span>, <span class="nm">6.28</span>, <span class="nm">8</span>)</pre>
+      <div class="tip"><span class="ico">!</span><span><span class="ru"><b>circle(экран, цвет, центр, радиус)</b>. Порядок важен: глаза рисуем <b>после</b> лица — иначе лицо их закрасит.</span><span class="kk"><b>circle(экран, түс, орталық, радиус)</b>. Рет маңызды: көзді беттен <b>кейін</b> саламыз — әйтпесе бет оларды бояп тастайды.</span></span></div>
+      <div class="ctl"><span class="ru">Цвет лица:</span><span class="kk">Бет түсі:</span>
+        <button class="btn" data-face="#ffdc00">🟡</button><button class="btn" data-face="#7dff6b">🟢</button><button class="btn" data-face="#ff8fc8">🩷</button>
+        <label><input type="checkbox" id="smile-sad"> <span class="ru">грустный</span><span class="kk">мұңды</span></label></div>
+    </div>
+    <div class="win" style="width:440px"><div class="bar"><i></i><i></i><i></i>&nbsp;smiley.py</div><canvas width="800" height="600" data-demo="smiley"></canvas></div>
+  </div>
+</section>
+
+<!-- 5. НЛО -->
+<section class="slide">
+  <h2><span class="num c5">2</span><span class="ru">Летающая тарелка: x += скорость</span><span class="kk">Ұшқыш тәрелке: x += жылдамдық</span></h2>
+  <div class="row grow">
+    <div class="col grow">
+      <pre class="code s">x = <span class="nm">0</span>                    <span class="cm"><span class="ru"># до цикла!</span><span class="kk"># циклге дейін!</span></span>
+<span class="kw">while</span> running:
+    ...
+    <span class="hl">x += <span class="nm" id="ufo-speed-code">5</span></span>               <span class="cm"><span class="ru"># каждый кадр</span><span class="kk"># әр кадр</span></span>
+    <span class="kw">if</span> x &gt; <span class="nm">800</span>:          <span class="cm"><span class="ru"># улетела?</span><span class="kk"># ұшып кетті ме?</span></span>
+        x = -<span class="nm">120</span>        <span class="cm"><span class="ru"># вернуть слева</span><span class="kk"># сол жақтан қайтару</span></span>
+    screen.<span class="fn">fill</span>((<span class="nm">10</span>, <span class="nm">10</span>, <span class="nm">40</span>))
+    pygame.draw.<span class="fn">ellipse</span>(screen, (<span class="nm">180</span>, <span class="nm">180</span>, <span class="nm">190</span>), (x, <span class="nm">280</span>, <span class="nm">120</span>, <span class="nm">40</span>))</pre>
+      <div class="ctl"><span class="ru">Скорость:</span><span class="kk">Жылдамдық:</span> <input type="range" id="ufo-speed" min="-10" max="20" value="5"> <b id="ufo-speed-val">5</b>
+        <label><input type="checkbox" id="ufo-wrap" checked> <span class="ru">есть if (возврат)</span><span class="kk">if бар (қайтару)</span></label></div>
+      <div class="tip warn"><span class="ico">?</span><span><span class="ru">Выключи <b>if</b> — тарелка улетит навсегда. А если <b>x = 0</b> поставить внутри цикла — она не сдвинется вообще. Почему?</span><span class="kk"><b>if</b>-ті өшір — тәрелке мүлдем ұшып кетеді. Ал <b>x = 0</b>-ді цикл ішіне қойсақ — мүлдем қозғалмайды. Неге?</span></span></div>
+    </div>
+    <div class="win" style="width:440px"><div class="bar"><i></i><i></i><i></i>&nbsp;ufo.py · x = <span id="ufo-x">0</span></div><canvas width="800" height="600" data-demo="ufo"></canvas></div>
+  </div>
+</section>
+
+<!-- 6. Мяч -->
+<section class="slide">
+  <h2><span class="num c4">3</span><span class="ru">Прыгающий мяч: dx = -dx</span><span class="kk">Секіретін доп: dx = -dx</span></h2>
+  <div class="row grow">
+    <div class="col grow">
+      <pre class="code s">x, y = <span class="nm">400</span>, <span class="nm">300</span>
+dx, dy = <span class="nm">5</span>, <span class="nm">4</span>           <span class="cm"><span class="ru"># скорость по x и по y</span><span class="kk"># x және y бойынша жылдамдық</span></span>
+<span class="kw">while</span> running:
+    ...
+    x += dx
+    y += dy
+    <span class="kw">if</span> x &lt; <span class="nm">20</span> <span class="kw">or</span> x &gt; <span class="nm">780</span>:
+        <span class="hl">dx = -dx</span>          <span class="cm"><span class="ru"># 5 → -5: разворот!</span><span class="kk"># 5 → -5: бұрылыс!</span></span>
+    <span class="kw">if</span> y &lt; <span class="nm">20</span> <span class="kw">or</span> y &gt; <span class="nm">580</span>:
+        <span class="hl">dy = -dy</span></pre>
+      <div class="ctl"><button class="btn" id="ball-add">+ <span class="ru">мяч</span><span class="kk">доп</span></button>
+        <label><input type="checkbox" id="ball-trail"> <span class="ru">след</span><span class="kk">із</span></label>
+        <span>dx, dy = <b id="ball-v">5, 4</b></span></div>
+      <div class="tip"><span class="ico">✓</span><span><span class="ru">Знак скорости = направление. Плюс — вправо/вниз, минус — влево/вверх.</span><span class="kk">Жылдамдық таңбасы = бағыт. Плюс — оңға/төмен, минус — солға/жоғары.</span></span></div>
+    </div>
+    <div class="win" style="width:440px"><div class="bar"><i></i><i></i><i></i>&nbsp;bounce.py</div><canvas width="800" height="600" data-demo="ball"></canvas></div>
+  </div>
+</section>
+
+<!-- 7. Ракета -->
+<section class="slide" data-play="1">
+  <h2><span class="num c1">4</span><span class="ru">Ракета: зажатые клавиши</span><span class="kk">Зымыран: басулы пернелер</span></h2>
+  <div class="row grow">
+    <div class="col grow">
+      <pre class="code s">keys = pygame.key.<span class="fn">get_pressed</span>()
+<span class="kw">if</span> keys[pygame.K_LEFT]:
+    x -= <span class="nm">6</span>
+<span class="kw">if</span> keys[pygame.K_RIGHT]:
+    x += <span class="nm">6</span>
+<span class="kw">if</span> keys[pygame.K_UP]:
+    y -= <span class="nm">6</span>                  <span class="cm"><span class="ru"># вверх = y меньше!</span><span class="kk"># жоғары = y азаяды!</span></span>
+<span class="kw">if</span> keys[pygame.K_DOWN]:
+    y += <span class="nm">6</span>
+x = <span class="fn">max</span>(<span class="nm">30</span>, <span class="fn">min</span>(<span class="nm">770</span>, x))   <span class="cm"><span class="ru"># не за экран</span><span class="kk"># экраннан шықпа</span></span></pre>
+      <div class="tip info"><span class="ico">▶</span><span><span class="ru">Попробуй сам: <span class="key">←</span> <span class="key">↑</span> <span class="key">→</span> <span class="key">↓</span> или <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span>. Листать здесь — кнопками внизу.</span><span class="kk">Өзің көр: <span class="key">←</span> <span class="key">↑</span> <span class="key">→</span> <span class="key">↓</span> немесе <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span>. Мұнда парақтау — төмендегі батырмалармен.</span></span></div>
+      <div class="ctl"><label><input type="checkbox" id="rocket-clamp" checked> <span class="ru">max/min — держать на экране</span><span class="kk">max/min — экранда ұстау</span></label></div>
+    </div>
+    <div class="win" style="width:440px"><div class="bar"><i></i><i></i><i></i>&nbsp;rocket.py · x=<span id="rk-x">400</span> y=<span id="rk-y">450</span></div><canvas width="800" height="600" data-demo="rocket"></canvas></div>
+  </div>
+</section>
+
+<!-- 8. Звезда -->
+<section class="slide">
+  <h2><span class="num c2">5</span><span class="ru">Звезда: клик мышью и random</span><span class="kk">Жұлдыз: тінтуір басу және random</span></h2>
+  <div class="row grow">
+    <div class="col grow">
+      <pre class="code s"><span class="kw">import</span> random
+star = pygame.<span class="fn">Rect</span>(<span class="nm">380</span>, <span class="nm">280</span>, <span class="nm">50</span>, <span class="nm">50</span>)
+score = <span class="nm">0</span>
+...
+<span class="kw">if</span> event.type == pygame.MOUSEBUTTONDOWN \
+        <span class="kw">and</span> star.<span class="fn">collidepoint</span>(event.pos):
+    score += <span class="nm">1</span>
+    star.x = random.<span class="fn">randint</span>(<span class="nm">0</span>, <span class="nm">750</span>)
+    star.y = random.<span class="fn">randint</span>(<span class="nm">60</span>, <span class="nm">550</span>)</pre>
+      <div class="tip"><span class="ico">✓</span><span><span class="ru"><b>collidepoint</b> — «точка клика внутри прямоугольника?». <b>randint(0, 750)</b> — случайное число от 0 до 750.</span><span class="kk"><b>collidepoint</b> — «басу нүктесі тіктөртбұрыштың ішінде ме?». <b>randint(0, 750)</b> — 0-ден 750-ге дейінгі кездейсоқ сан.</span></span></div>
+      <div class="ctl"><span class="ru">Кликай по звезде в окне! Мимо — очка нет.</span><span class="kk">Терезедегі жұлдызға бас! Тимесе — ұпай жоқ.</span> <button class="btn" id="star-reset">↺</button></div>
+    </div>
+    <div class="win" style="width:440px"><div class="bar"><i></i><i></i><i></i>&nbsp;star.py · score = <span id="st-score">0</span></div><canvas width="800" height="600" data-demo="star" style="cursor:crosshair"></canvas></div>
+  </div>
+</section>
+
+<!-- 9. Яблоко -->
+<section class="slide" data-play="1">
+  <h2><span class="num c6">6</span><span class="ru">Поймай яблоко: всё вместе</span><span class="kk">Алманы ұста: бәрі бірге</span></h2>
+  <div class="row grow">
+    <div class="col grow">
+      <pre class="code s">apple.y += <span class="nm">5</span>                       <span class="cm"><span class="ru"># падение</span><span class="kk"># құлау</span></span>
+<span class="kw">if</span> apple.<span class="fn">colliderect</span>(basket):        <span class="cm"><span class="ru"># поймал?</span><span class="kk"># ұстады ма?</span></span>
+    score += <span class="nm">1</span>
+    apple.x = random.<span class="fn">randint</span>(<span class="nm">0</span>, <span class="nm">770</span>)
+    apple.y = <span class="nm">0</span>
+<span class="kw">if</span> apple.y &gt; <span class="nm">600</span>:                    <span class="cm"><span class="ru"># упало</span><span class="kk"># құлады</span></span>
+    apple.x = random.<span class="fn">randint</span>(<span class="nm">0</span>, <span class="nm">770</span>)
+    apple.y = <span class="nm">0</span></pre>
+      <div class="row" style="gap:12px">
+        <div class="panel" style="flex:1;padding:10px 14px;font-size:17px"><b><span class="ru">падение</span><span class="kk">құлау</span></b><br>← <span class="ru">НЛО</span><span class="kk">НЛО</span></div>
+        <div class="panel" style="flex:1;padding:10px 14px;font-size:17px"><b><span class="ru">стрелки</span><span class="kk">бағыттамалар</span></b><br>← <span class="ru">ракета</span><span class="kk">зымыран</span></div>
+        <div class="panel" style="flex:1;padding:10px 14px;font-size:17px"><b>random</b><br>← <span class="ru">звезда</span><span class="kk">жұлдыз</span></div>
+      </div>
+      <div class="ctl"><span class="ru">Играй: <span class="key">←</span> <span class="key">→</span> · Скорость яблока:</span><span class="kk">Ойна: <span class="key">←</span> <span class="key">→</span> · Алма жылдамдығы:</span> <input type="range" id="apple-speed" min="2" max="14" value="5"> <b id="apple-speed-val">5</b></div>
+    </div>
+    <div class="win" style="width:440px"><div class="bar"><i></i><i></i><i></i>&nbsp;apple.py · <span class="ru">очки</span><span class="kk">ұпай</span>: <span id="ap-score">0</span></div><canvas width="800" height="600" data-demo="apple"></canvas></div>
+  </div>
+</section>
+
+<!-- 10. Ошибки -->
+<section class="slide">
+  <h2><span class="ru">Частые ошибки</span><span class="kk">Жиі кездесетін қателер</span></h2>
+  <div class="grid3" style="grid-template-columns:repeat(2,1fr)">
+    <div class="panel card"><h3>🧊 <span class="ru">Ничего не двигается</span><span class="kk">Ештеңе қозғалмайды</span></h3><p><span class="ru"><b>x = 0</b> стоит внутри цикла — каждый кадр x снова 0. Переменные — <b>до</b> while.</span><span class="kk"><b>x = 0</b> цикл ішінде тұр — әр кадрда x қайтадан 0. Айнымалылар — while-ға <b>дейін</b>.</span></p></div>
+    <div class="panel card"><h3>⬛ <span class="ru">Чёрный экран</span><span class="kk">Қара экран</span></h3><p><span class="ru">Забыли <b>pygame.display.flip()</b> в конце цикла — нарисованное не показывается.</span><span class="kk">Цикл соңында <b>pygame.display.flip()</b> ұмытылды — салынған көрсетілмейді.</span></p></div>
+    <div class="panel card"><h3>🖌️ <span class="ru">Следы за объектом</span><span class="kk">Нысан артында із</span></h3><p><span class="ru">Нет <b>screen.fill(...)</b> в начале кадра — старые кадры не стираются.</span><span class="kk">Кадр басында <b>screen.fill(...)</b> жоқ — ескі кадрлар өшірілмейді.</span></p></div>
+    <div class="panel card"><h3>↹ <span class="ru">IndentationError</span><span class="kk">IndentationError</span></h3><p><span class="ru">Всё, что внутри цикла, — с отступом 4 пробела (Tab). <b>pygame.quit()</b> — без отступа.</span><span class="kk">Цикл ішіндегінің бәрі — 4 бос орын шегініспен (Tab). <b>pygame.quit()</b> — шегініссіз.</span></p></div>
+  </div>
+</section>
+
+<!-- 11. Квиз -->
+<section class="slide">
+  <h2><span class="ru">Проверь себя</span><span class="kk">Өзіңді тексер</span> <span class="badge" id="quiz-score" style="font-size:16px">0 / 6</span></h2>
+  <div class="grid3" id="quiz" style="grid-template-columns:repeat(3,1fr);gap:16px"></div>
+</section>
+
+<!-- 12. Челленджи -->
+<section class="slide">
+  <h2><span class="ru">Прокачай свои игры</span><span class="kk">Ойындарыңды күшейт</span></h2>
+  <div class="grid3">
+    <div class="panel card"><span class="num c3">★</span><h3><span class="ru">Смайлик</span><span class="kk">Смайлик</span></h3><p><span class="ru">Добавь румяные щёки и волосы-треугольники.</span><span class="kk">Қызыл ұрт пен үшбұрыш шаш қос.</span></p></div>
+    <div class="panel card"><span class="num c5">★</span><h3><span class="ru">НЛО</span><span class="kk">НЛО</span></h3><p><span class="ru">Пусть тарелка летит ещё и по y — волной.</span><span class="kk">Тәрелке y бойынша да толқынмен ұшсын.</span></p></div>
+    <div class="panel card"><span class="num c4">★</span><h3><span class="ru">Мяч</span><span class="kk">Доп</span></h3><p><span class="ru">При ударе о стену меняй цвет мяча.</span><span class="kk">Қабырғаға соғылғанда доптың түсін өзгерт.</span></p></div>
+    <div class="panel card"><span class="num c1">★</span><h3><span class="ru">Ракета</span><span class="kk">Зымыран</span></h3><p><span class="ru">Нарисуй огонь, только когда нажата ↑.</span><span class="kk">↑ басылғанда ғана от сал.</span></p></div>
+    <div class="panel card"><span class="num c2">★</span><h3><span class="ru">Звезда</span><span class="kk">Жұлдыз</span></h3><p><span class="ru">Каждый клик звезда становится меньше.</span><span class="kk">Әр басқанда жұлдыз кішірейсін.</span></p></div>
+    <div class="panel card"><span class="num c6">★</span><h3><span class="ru">Яблоко</span><span class="kk">Алма</span></h3><p><span class="ru">Упало 3 яблока — «Игра окончена».</span><span class="kk">3 алма құласа — «Ойын бітті».</span></p></div>
+  </div>
+  <div class="tip info"><span class="ico">i</span><span><span class="ru">Лучшие улучшения публикуй в <b>Плеймаркет</b> — одноклассники поставят лайки.</span><span class="kk">Ең жақсы жақсартуларды <b>Плеймаркетке</b> жарияла — сыныптастарың лайк басады.</span></span></div>
+</section>
+
+<!-- 13. Финал -->
+<section class="slide dark">
+  <div class="col grow" style="justify-content:center;align-items:center;text-align:center;gap:26px">
+    <span class="badge"><span class="ru">Твоя очередь</span><span class="kk">Сенің кезегің</span></span>
+    <h1><span class="ru">Открывай Game Generator<br>и собирай 90 монет!</span><span class="kk">Game Generator-ды аш<br>және 90 тиын жина!</span></h1>
+    <p class="lead" style="max-width:900px"><span class="ru">Задачи → фильтр <b>#start-game</b> → иди по плану слева. Застрял — «Показать полный код» или кнопка подсказки.</span><span class="kk">Есептер → <b>#start-game</b> сүзгісі → сол жақтағы жоспар бойынша жүр. Тұрып қалсаң — «Толық кодты көрсету» немесе кеңес батырмасы.</span></p>
+    <div class="win" style="width:420px"><div class="bar"><i></i><i></i><i></i>&nbsp;game over? no — game on!</div><canvas width="800" height="600" data-demo="title"></canvas></div>
+  </div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prev">←</button>
+  <span id="count">1 / 13</span>
+  <button id="next">→</button>
+  <div id="langsw"><button data-lang="ru" class="on">RU</button><button data-lang="kk">KZ</button></div>
+  <button id="fs" title="Fullscreen">⛶</button>
+</div>
+
+<script>
+/* ---------------- язык: переключатель без перезагрузки ---------------- */
+let LANG = "ru";
+try { if (/kk/.test(location.hash) || localStorage.getItem("gg-pres-lang") === "kk") LANG = "kk"; } catch (e) {}
+const T = (ru, kk) => (LANG === "kk" ? kk : ru);
+function setLang(l) {
+  LANG = l;
+  const h = document.documentElement;
+  h.classList.remove("lang-ru", "lang-kk"); h.classList.add("lang-" + l); h.lang = l;
+  document.title = T("Первые игры · start-game", "Алғашқы ойындар · start-game");
+  document.querySelectorAll("#langsw button").forEach(b => b.classList.toggle("on", b.dataset.lang === l));
+  try { localStorage.setItem("gg-pres-lang", l); } catch (e) {}
+  buildQuiz();
+}
+document.querySelectorAll("#langsw button").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+
+/* ---------------- слайды и масштаб ---------------- */
+const stage = document.getElementById("stage");
+const slides = [...document.querySelectorAll(".slide")];
+let cur = 0;
+function fit() {
+  const k = Math.min(innerWidth / 1280, (innerHeight - 70) / 720);
+  stage.style.transform = `scale(${k}) translate(-50%, -50%)`;
+  stage.style.marginTop = "-30px";
+}
+function show(i) {
+  cur = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, k) => s.classList.toggle("active", k === cur));
+  document.getElementById("count").textContent = (cur + 1) + " / " + slides.length;
+  document.getElementById("bar").style.width = ((cur + 1) / slides.length * 100) + "%";
+  try { history.replaceState(null, "", "#" + (cur + 1) + (LANG === "kk" ? "-kk" : "")); } catch (e) {}
+}
+addEventListener("resize", fit); fit();
+document.getElementById("prev").onclick = () => show(cur - 1);
+document.getElementById("next").onclick = () => show(cur + 1);
+document.getElementById("fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
+const held = {};
+addEventListener("keydown", e => {
+  const play = slides[cur].dataset.play;
+  const k = e.key;
+  if (play && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "a", "d", "w", "s", "A", "D", "W", "S", "ф", "в", "ц", "ы"].includes(k)) {
+    held[k.toLowerCase()] = true; e.preventDefault(); return;
+  }
+  if (k === "ArrowRight" || k === " " || k === "PageDown") { e.preventDefault(); show(cur + 1); }
+  if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); show(cur - 1); }
+  if (k === "Home") show(0);
+  if (k === "End") show(slides.length - 1);
+});
+addEventListener("keyup", e => { held[e.key.toLowerCase()] = false; });
+const isDown = (...names) => names.some(n => held[n]);
+
+/* ---------------- живые примеры (повторяют код pygame на JS) ---------------- */
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const state = {
+  face: "#ffdc00", sad: false,
+  ufo: { x: 0, speed: 5, wrap: true },
+  balls: [{ x: 400, y: 300, dx: 5, dy: 4, c: "#ff6450" }], trail: false,
+  rocket: { x: 400, y: 450, clamp: true },
+  star: { x: 380, y: 280, score: 0 },
+  apple: { x: rnd(0, 770), y: 0, bx: 350, score: 0, speed: 5 },
+  stars: Array.from({ length: 60 }, () => [rnd(0, 800), rnd(0, 600), rnd(1, 3)])
+};
+function smiley(g, cx, cy, r, color, sad) {
+  g.fillStyle = color; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+  g.fillStyle = "#000";
+  [[-60, -50], [60, -50]].forEach(([dx, dy]) => { g.beginPath(); g.arc(cx + dx * r / 150, cy + dy * r / 150, 20 * r / 150, 0, 7); g.fill(); });
+  g.strokeStyle = "#000"; g.lineWidth = 8 * r / 150; g.beginPath();
+  if (sad) g.ellipse(cx, cy + 95 * r / 150, 100 * r / 150, 55 * r / 150, 0, Math.PI, 2 * Math.PI);
+  else g.ellipse(cx, cy + 10 * r / 150, 100 * r / 150, 60 * r / 150, 0, 0, Math.PI);
+  g.stroke();
+}
+function night(g, dark) {
+  g.fillStyle = dark || "#0a0a28"; g.fillRect(0, 0, 800, 600);
+  g.fillStyle = "#fff"; state.stars.forEach(([x, y, s]) => g.fillRect(x, y, s, s));
+}
+let t = 0;
+const DEMOS = {
+  title(g) {
+    night(g, "#101845");
+    smiley(g, 170, 170, 70, "#ffdc00", false);
+    const ux = (t * 4) % 960 - 120; g.fillStyle = "#b4b4be"; g.beginPath(); g.ellipse(ux + 60, 330, 60, 20, 0, 0, 7); g.fill();
+    g.fillStyle = "#78dcff"; g.beginPath(); g.arc(ux + 60, 318, 24, Math.PI, 0); g.fill();
+    const by = 480 - Math.abs(Math.sin(t / 18)) * 200; g.fillStyle = "#ff6450"; g.beginPath(); g.arc(620, by, 26, 0, 7); g.fill();
+    g.fillStyle = "#e6e6f0"; g.beginPath(); g.moveTo(400, 420 - (t % 60)); g.lineTo(375, 490 - (t % 60)); g.lineTo(425, 490 - (t % 60)); g.fill();
+    g.fillStyle = "#ffd700"; g.fillRect(660, 120, 50, 50);
+    g.fillStyle = "#dc1e28"; g.beginPath(); g.arc(240, (t * 3) % 600, 18, 0, 7); g.fill();
+    g.fillStyle = "#8c501e"; g.fillRect(190, 560, 100, 26);
+  },
+  smiley(g) { g.fillStyle = "#87ceeb"; g.fillRect(0, 0, 800, 600); smiley(g, 400, 300, 150, state.face, state.sad); },
+  ufo(g) {
+    const u = state.ufo; u.x += u.speed;
+    if (u.wrap) { if (u.x > 800) u.x = -120; if (u.x < -120) u.x = 800; }
+    night(g); g.fillStyle = "#b4b4be"; g.beginPath(); g.ellipse(u.x + 60, 300, 60, 20, 0, 0, 7); g.fill();
+    g.fillStyle = "#78dcff"; g.beginPath(); g.arc(u.x + 60, 285, 25, Math.PI, 0); g.fill();
+    if (!u.wrap && (u.x > 820 || u.x < -140)) { g.fillStyle = "#ffdc00"; g.font = "bold 40px sans-serif"; g.fillText(T("Тарелка улетела навсегда!", "Тәрелке мүлдем ұшып кетті!"), 160, 560); }
+    document.getElementById("ufo-x").textContent = Math.round(u.x);
+  },
+  ball(g) {
+    if (!state.trail) { g.fillStyle = "#1e1e32"; g.fillRect(0, 0, 800, 600); }
+    state.balls.forEach(b => {
+      b.x += b.dx; b.y += b.dy;
+      if (b.x < 20 || b.x > 780) b.dx = -b.dx;
+      if (b.y < 20 || b.y > 580) b.dy = -b.dy;
+      g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, 20, 0, 7); g.fill();
+    });
+    const b = state.balls[0]; document.getElementById("ball-v").textContent = b.dx + ", " + b.dy;
+  },
+  rocket(g) {
+    const r = state.rocket;
+    if (isDown("arrowleft", "a", "ф")) r.x -= 6;
+    if (isDown("arrowright", "d", "в")) r.x += 6;
+    if (isDown("arrowup", "w", "ц")) r.y -= 6;
+    if (isDown("arrowdown", "s", "ы")) r.y += 6;
+    if (r.clamp) { r.x = Math.max(30, Math.min(770, r.x)); r.y = Math.max(40, Math.min(560, r.y)); }
+    else if (r.x < -60 || r.x > 860 || r.y < -60 || r.y > 660) { r.x = 400; r.y = 450; }
+    night(g, "#05051e");
+    g.fillStyle = "#e6e6f0"; g.beginPath(); g.moveTo(r.x, r.y - 40); g.lineTo(r.x - 25, r.y + 30); g.lineTo(r.x + 25, r.y + 30); g.fill();
+    g.fillStyle = isDown("arrowup", "w", "ц") ? "#ffdc00" : "#ff9600"; g.beginPath(); g.arc(r.x, r.y + 38, isDown("arrowup", "w", "ц") ? 15 : 10, 0, 7); g.fill();
+    document.getElementById("rk-x").textContent = Math.round(r.x); document.getElementById("rk-y").textContent = Math.round(r.y);
+  },
+  star(g) {
+    const s = state.star; g.fillStyle = "#281446"; g.fillRect(0, 0, 800, 600);
+    g.fillStyle = "#ffd700"; g.beginPath(); g.roundRect ? g.roundRect(s.x, s.y, 50, 50, 12) : g.rect(s.x, s.y, 50, 50); g.fill();
+    g.fillStyle = "#fff"; g.font = "bold 48px sans-serif"; g.fillText(T("Очки: ", "Ұпай: ") + s.score, 20, 60);
+  },
+  apple(g) {
+    const a = state.apple;
+    if (isDown("arrowleft", "a", "ф") && a.bx > 0) a.bx -= 8;
+    if (isDown("arrowright", "d", "в") && a.bx < 700) a.bx += 8;
+    a.y += a.speed;
+    if (a.x < a.bx + 100 && a.x + 30 > a.bx && a.y + 30 > 540 && a.y < 570) { a.score++; a.x = rnd(0, 770); a.y = 0; }
+    if (a.y > 600) { a.x = rnd(0, 770); a.y = 0; }
+    g.fillStyle = "#96dcff"; g.fillRect(0, 0, 800, 600);
+    g.fillStyle = "#dc1e28"; g.beginPath(); g.ellipse(a.x + 15, a.y + 15, 15, 15, 0, 0, 7); g.fill();
+    g.fillStyle = "#8c501e"; g.fillRect(a.bx, 540, 100, 30);
+    g.fillStyle = "#1e1e1e"; g.font = "bold 48px sans-serif"; g.fillText(T("Очки: ", "Ұпай: ") + a.score, 20, 60);
+    document.getElementById("ap-score").textContent = a.score;
+  }
+};
+const canvases = [...document.querySelectorAll("canvas[data-demo]")];
+function loop() {
+  t++;
+  canvases.forEach(c => { if (c.closest(".slide").classList.contains("active")) DEMOS[c.dataset.demo](c.getContext("2d")); });
+  requestAnimationFrame(loop);
+}
+
+/* управление примерами */
+document.querySelectorAll("[data-face]").forEach(b => b.onclick = () => state.face = b.dataset.face);
+document.getElementById("smile-sad").onchange = e => state.sad = e.target.checked;
+document.getElementById("ufo-speed").oninput = e => {
+  state.ufo.speed = +e.target.value;
+  document.getElementById("ufo-speed-val").textContent = e.target.value;
+  document.getElementById("ufo-speed-code").textContent = e.target.value;
+};
+document.getElementById("ufo-wrap").onchange = e => { state.ufo.wrap = e.target.checked; if (e.target.checked) state.ufo.x = 0; };
+document.getElementById("ball-add").onclick = () => state.balls.push({ x: rnd(100, 700), y: rnd(100, 500), dx: rnd(3, 8) * (Math.random() < .5 ? -1 : 1), dy: rnd(3, 8), c: `hsl(${rnd(0, 360)},90%,60%)` });
+document.getElementById("ball-trail").onchange = e => state.trail = e.target.checked;
+document.getElementById("rocket-clamp").onchange = e => state.rocket.clamp = e.target.checked;
+document.getElementById("apple-speed").oninput = e => { state.apple.speed = +e.target.value; document.getElementById("apple-speed-val").textContent = e.target.value; };
+const starCanvas = document.querySelector('canvas[data-demo="star"]');
+starCanvas.addEventListener("mousedown", e => {
+  const r = starCanvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) * 800 / r.width, y = (e.clientY - r.top) * 600 / r.height, s = state.star;
+  if (x >= s.x && x <= s.x + 50 && y >= s.y && y <= s.y + 50) {   // star.collidepoint(event.pos)
+    s.score++; s.x = rnd(0, 750); s.y = rnd(60, 550);
+    document.getElementById("st-score").textContent = s.score;
+  }
+});
+document.getElementById("star-reset").onclick = () => { state.star = { x: 380, y: 280, score: 0 }; document.getElementById("st-score").textContent = 0; };
+
+/* ---------------- квиз ---------------- */
+let quizScore = 0;
+function buildQuiz() {
+  const Q = [
+    { q: T("Где писать x = 0?", "x = 0 қайда жазылады?"), o: [T("внутри while", "while ішінде"), T("до while", "while-ға дейін")], a: 1, w: T("Иначе x каждый кадр снова 0.", "Әйтпесе x әр кадрда қайтадан 0.") },
+    { q: T("dx = 5. Что сделает dx = -dx?", "dx = 5. dx = -dx не істейді?"), o: [T("остановит мяч", "допты тоқтатады"), T("развернёт мяч", "допты бұрады"), T("ускорит", "жылдамдатады")], a: 1, w: T("5 станет -5 — движение в обратную сторону.", "5 мәні -5 болады — кері бағытта қозғалыс.") },
+    { q: T("Ракета летит вверх, когда…", "Зымыран жоғары ұшады, егер…"), o: ["y += 6", "y -= 6"], a: 1, w: T("В pygame y растёт вниз.", "pygame-де y төмен қарай өседі.") },
+    { q: T("Что проверяет collidepoint?", "collidepoint нені тексереді?"), o: [T("точка внутри прямоугольника", "нүкте тіктөртбұрыштың ішінде"), T("два прямоугольника касаются", "екі тіктөртбұрыш түйіседі")], a: 0, w: T("Для двух прямоугольников — colliderect.", "Екі тіктөртбұрыш үшін — colliderect.") },
+    { q: T("Без flip() мы увидим…", "flip()-сіз біз көреміз…"), o: [T("всё как обычно", "бәрі әдеттегідей"), T("чёрное окно", "қара терезе")], a: 1, w: T("flip() показывает нарисованный кадр.", "flip() салынған кадрды көрсетеді.") },
+    { q: "random.randint(1, 3) →", o: [T("только 1 или 3", "тек 1 немесе 3"), T("1, 2 или 3", "1, 2 немесе 3")], a: 1, w: T("Обе границы включены.", "Екі шекара да кіреді.") }
+  ];
+  quizScore = 0;
+  const box = document.getElementById("quiz"); box.innerHTML = "";
+  document.getElementById("quiz-score").textContent = "0 / " + Q.length;
+  Q.forEach(item => {
+    const d = document.createElement("div"); d.className = "panel quiz";
+    d.innerHTML = `<h3 style="font-size:21px">${item.q}</h3>`;
+    const why = document.createElement("div"); why.className = "why";
+    item.o.forEach((txt, i) => {
+      const b = document.createElement("button"); b.className = "opt"; b.textContent = txt;
+      b.onclick = () => {
+        if (d.dataset.done) return; d.dataset.done = 1;
+        b.classList.add(i === item.a ? "ok" : "no");
+        d.querySelectorAll(".opt")[item.a].classList.add("ok");
+        if (i === item.a) quizScore++;
+        why.textContent = item.w;
+        document.getElementById("quiz-score").textContent = quizScore + " / " + Q.length;
+      };
+      d.appendChild(b);
+    });
+    d.appendChild(why); box.appendChild(d);
+  });
+}
+
+setLang(LANG);
+const start = parseInt((location.hash.match(/\d+/) || [1])[0], 10) - 1;
+show(isNaN(start) ? 0 : start);
+loop();
+</script>
+</body>
+</html>

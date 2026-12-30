@@ -37,7 +37,7 @@
     var box = document.createElement('div'); box.className = 'wins'; document.body.appendChild(box);
     var dock = document.querySelector('.os-dock'), hot = document.createElement('button');
     hot.type = 'button'; hot.className = 'os-hot'; hot.setAttribute('aria-label', kk ? 'Панельді көрсету' : 'Показать панель'); document.body.appendChild(hot);
-    var wins = [], z = 1, ghost = document.createElement('div'); ghost.className = 'w-ghost'; ghost.hidden = true; box.appendChild(ghost);
+    var MAX = 2, ask = null, wins = [], z = 1, ghost = document.createElement('div'); ghost.className = 'w-ghost'; ghost.hidden = true; box.appendChild(ghost);
     function top0() { return document.querySelector('.os-top').offsetHeight; }
     function vis() { return wins.filter(function (w) { return !w.min; }); }
     function front() { return vis().sort(function (a, b) { return b.z - a.z; })[0]; }
@@ -105,11 +105,29 @@
             if (p !== k && path(w.url) !== p) go(w, u);
             focus(w); return;
         }
-        if (wins.length >= 8) { var old = wins.filter(function (x) { return !x.dirty; }).sort(function (a, b) { return a.z - b.z; })[0]; if (old) close(old); }
+        if (wins.length >= MAX) { choose(u, k); return; }
         var t = top0(), off = (wins.length % 5) * 28, tall = innerHeight - t >= 780, ww = Math.min(1720, innerWidth - 72), hh = innerHeight - t - 14 - (tall ? 100 : 12) - (tall ? 0 : Math.min(off, 60));
         w = make({u: u, k: k, r: {x: Math.max(12, Math.round((innerWidth - ww) / 2) - 40) + off, y: t + 14 + (tall ? off / 2 : Math.min(off, 60)), w: ww, h: hh}});
         focus(w);
     }
+    // Открыто уже MAX окон: новое откроется, когда ученик закроет одно из них
+    function unask() { if (ask) { ask.remove(); ask = null; } }
+    function choose(u, k) {
+        unask(); var n = {key: k}; known(n);
+        ask = document.createElement('div'); ask.className = 'w-ask';
+        var b = document.createElement('div'), h = document.createElement('b'), t = document.createElement('p'), no = document.createElement('button');
+        b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); h.textContent = kk ? MAX + ' терезе ашық тұр' : 'Уже открыто ' + MAX + ' окна';
+        t.textContent = n.title ? (kk ? '«' + n.title + '» ашу үшін біреуін жап:' : 'Чтобы открыть «' + n.title + '», закрой одно из них:') : (kk ? 'Жаңасын ашу үшін біреуін жап:' : 'Чтобы открыть новое, закрой одно из них:');
+        b.append(h, t);
+        wins.forEach(function (w) {
+            var x = document.createElement('button'), s = document.createElement('span'), c = document.createElement('em'); x.type = 'button'; x.className = 'w-pick'; s.textContent = w.title; c.textContent = T.close;
+            x.append(tile(w), s, c); x.onclick = function () { unask(); close(w); if (wins.length < MAX) open(u); }; b.appendChild(x);
+        });
+        no.type = 'button'; no.className = 'w-no'; no.textContent = kk ? 'Ашпау' : 'Не открывать'; no.onclick = unask; b.appendChild(no);
+        ask.appendChild(b); ask.addEventListener('click', function (e) { if (e.target === ask) unask(); });
+        document.body.appendChild(ask); b.querySelector('.w-pick').focus();
+    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') unask(); });
     function btn(c, ic, label, fn) {
         var b = document.createElement('button'); b.type = 'button'; b.className = c; b.title = label; b.setAttribute('aria-label', label);
         b.innerHTML = '<i class="bi bi-' + ic + '"></i>'; b.addEventListener('click', fn); return b;
@@ -208,6 +226,6 @@
     big.addEventListener('change', function () { box.hidden = !big.matches; }); box.hidden = !big.matches;
     // После обновления страницы окна возвращаются на место
     var s = load();
-    if (big.matches) { s.w.forEach(function (o) { try { var w = make(o); if (!w.min) go(w, w.url); } catch (e) {} }); if (s.open) open(s.open); }
+    if (big.matches) { s.w.slice(-MAX).forEach(function (o) { try { var w = make(o); if (!w.min) go(w, w.url); } catch (e) {} }); if (s.open) open(s.open); }
     paint();
 })();

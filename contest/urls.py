@@ -224,6 +224,7 @@ urlpatterns = [
     path('game-generator/my/new/', gamegen_views.my_new, name='gamegen_new'),
     path('game-generator/my/<int:wid>/', gamegen_views.my_game, name='gamegen_my'),
     path('game-generator/work/<int:wid>/', gamegen_views.pupil_work, name='gamegen_work'),
+    path('game-generator/plan/<slug:slug>/', gamegen_views.lesson_plan, name='gamegen_plan'),
     path('game-generator/save/', gamegen_views.save, name='gamegen_save'),
     path('game-generator/runtime/<str:name>', gamegen_views.runtime, name='gamegen_runtime'),
     path('startups/', startup_views.startup_list, name='startups'),

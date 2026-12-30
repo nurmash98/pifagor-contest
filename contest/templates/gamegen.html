@@ -11,6 +11,8 @@
 </div>
 <section data-gg="learn">
     <p class="gg-lead">{% if kk == 'kk' %}Python тілінде нағыз ойын жаса: коды сол жақта, ойын оң жақта. Бірінші сабақтан баста.{% else %}Делай настоящие игры на Python: слева код, справа твоя игра. Начни с первого урока.{% endif %}</p>
+    {% if user.is_authenticated %}<h2 class="o-h">{% if kk == 'kk' %}Презентациялар{% else %}Презентации{% endif %}</h2>
+    <div class="gg-pres">{% for u, t in pres %}<a href="{% static u %}" target="_blank" rel="noopener"><i class="bi bi-easel-fill"></i><b>{{ t }}</b></a>{% endfor %}{% for p in plans %}<a href="{% url 'gamegen_plan' p.slug %}" class="t"><i class="bi bi-journal-text"></i><span><b>{% if kk == 'kk' %}Сабақ жоспары {{ p.n }}{% else %}План урока {{ p.n }}{% endif %}</b><small>{% if kk == 'kk' %}тек мұғалімге{% else %}только для учителя{% endif %}</small></span></a>{% endfor %}</div>{% endif %}
     {% for g in groups %}<h2 class="o-h">{{ g.title }}</h2>
     <div class="o-grid">{% for t in g.tasks %}<a class="o-card gg-card{% if t.full %} done{% endif %}" href="{% url 'gamegen_lesson' t.slug t.pos %}">
         {% if t.img %}<img src="{% static 'gamegen/img/'|add:t.img|add:'.webp' %}" alt="" loading="lazy" width="400" height="300">{% endif %}

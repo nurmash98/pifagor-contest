@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 1. Первое окно в pygame</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0f1626;overflow:hidden;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1b1f2b}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;
+  background:linear-gradient(#8fd3ff 0%,#cdeeff 55%,#eef8ff 100%)}
+#stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;
+  background:linear-gradient(#5dbb3f 0 8px,#8b5a2b 8px 100%);
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 30px,rgba(0,0,0,.85) 30px 32px)}
+.cloud{position:absolute;background:#fff;opacity:.75;height:26px;box-shadow:26px -18px 0 #fff,52px 0 0 #fff}
+.slide{position:absolute;inset:0;padding:48px 64px 92px;display:none;flex-direction:column;gap:22px}
+.slide.active{display:flex;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+h1{font-size:60px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.5px}
+h2{font-size:42px;margin:0;font-weight:900;display:flex;align-items:center;gap:16px}
+p{margin:0}
+.lead{font-size:26px;line-height:1.4;color:#33405a}
+.muted{color:#4f5b73}
+b.k{color:#c2185b}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;font-weight:800;font-size:18px;text-transform:uppercase;letter-spacing:1px;
+  background:#ffc94d;border:3px solid #1b1f2b;border-radius:6px;box-shadow:0 4px 0 #1b1f2b;align-self:flex-start}
+.num{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;font-size:24px;font-weight:900;color:#fff;
+  border:3px solid #1b1f2b;border-radius:6px;box-shadow:0 4px 0 #1b1f2b;background:#3d7cf0}
+.c1{background:#3d7cf0}.c2{background:#4caf50}.c3{background:#ffb703;color:#1b1f2b}.c4{background:#ff4d6d}.c5{background:#9b5cf0}.c6{background:#00acc1}
+.panel{background:#fff;border:3px solid #1b1f2b;border-radius:8px;box-shadow:0 6px 0 #1b1f2b;padding:20px 24px}
+.row{display:flex;gap:24px}
+.col{display:flex;flex-direction:column;gap:16px}
+.grow{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.grid4 .card{padding:14px 16px;gap:6px}
+.grid4 .card p{font-size:18px}
+.grid4 .num{width:38px;height:38px;font-size:20px}
+pre.code{margin:0;font:600 22px/1.55 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:#fbfcfe;color:#1b1f2b;
+  border:3px solid #1b1f2b;border-radius:8px;box-shadow:0 6px 0 #1b1f2b;padding:16px 20px;white-space:pre;overflow:hidden}
+pre.code.small{font-size:17px;padding:12px 16px}
+pre.code.xs{font-size:14px;line-height:1.5;padding:12px 14px}
+.code .kw{color:#c2185b}.code .mod{color:#00838f}.code .n{color:#d35400}.code .fn{color:#1565c0}.code .com{color:#8a94a8;font-weight:500}
+.code .hl{background:#fff3b0;display:inline-block;width:100%;margin:0 -20px;padding:0 20px}
+code{font:700 .92em ui-monospace,Menlo,Consolas,monospace;background:#fff;border:2px solid #d5deeb;border-radius:5px;padding:0 6px;color:#c2185b}
+canvas.screen{display:block;background:#000;border:3px solid #1b1f2b;border-radius:6px;box-shadow:0 6px 0 #1b1f2b;image-rendering:auto}
+.win{display:flex;flex-direction:column;border:3px solid #1b1f2b;border-radius:8px;box-shadow:0 6px 0 #1b1f2b;overflow:hidden;background:#1b1f2b}
+.win .bar{display:flex;align-items:center;gap:7px;padding:6px 10px;background:#e6ecf5;border-bottom:3px solid #1b1f2b;font:700 14px ui-monospace,Menlo,monospace;color:#4f5b73}
+.win .bar i{width:12px;height:12px;border-radius:50%;border:2px solid #1b1f2b;background:#ff5f57}
+.win .bar i:nth-child(2){background:#febc2e}.win .bar i:nth-child(3){background:#28c840}
+.win canvas{display:block;width:100%;background:#000}
+.btn{font-weight:800;font-size:20px;font-family:inherit;padding:10px 20px;border:3px solid #1b1f2b;border-radius:8px;box-shadow:0 5px 0 #1b1f2b;background:#fff;cursor:pointer;color:#1b1f2b;
+  display:inline-flex;align-items:center;gap:8px;transition:transform .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #1b1f2b}
+.btn.go{background:#4caf50;color:#fff}.btn.blue{background:#3d7cf0;color:#fff}.btn.gold{background:#ffc94d}
+.tip{display:flex;gap:14px;align-items:flex-start;font-size:22px;line-height:1.4;padding:14px 18px;border:3px solid #1b1f2b;border-radius:8px;background:#fff8dc;box-shadow:0 5px 0 #1b1f2b}
+.tip.bad{background:#ffe3e8}.tip.good{background:#e3f7e4}.tip.info{background:#e1f2ff}
+.tip .ico{font-size:26px;font-weight:900;flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:3px solid #1b1f2b;border-radius:6px;background:#fff}
+.bad .ico{background:#ff4d6d;color:#fff}.good .ico{background:#4caf50;color:#fff}.info .ico{background:#3d7cf0;color:#fff}
+.lbls{display:flex;gap:10px;flex-wrap:wrap}
+.lbl{font-size:20px;line-height:1.35;padding:10px 14px;border:3px solid #1b1f2b;border-radius:8px;background:#fff;box-shadow:0 4px 0 #1b1f2b;flex:1;min-width:0}
+.lbl b{display:block;font:800 19px ui-monospace,Menlo,Consolas,monospace;margin-bottom:4px}
+.under{border-bottom:5px solid;padding-bottom:1px}
+.u1{border-color:#3d7cf0}.u2{border-color:#4caf50}.u3{border-color:#ffb703}.u4{border-color:#ff4d6d}.u5{border-color:#9b5cf0}
+.t1{color:#3d7cf0}.t2{color:#2e8b32}.t3{color:#c78400}.t4{color:#e0234a}.t5{color:#7b3fe0}
+.card{display:flex;flex-direction:column;gap:12px}
+.card h3{margin:0;font-size:24px;font-weight:900;display:flex;align-items:center;gap:12px}
+.card p{font-size:20px;line-height:1.4;color:#33405a}
+input[type=range]{width:100%;accent-color:#3d7cf0;height:26px}
+.slider{display:grid;grid-template-columns:44px 1fr 58px;align-items:center;gap:12px;font:800 22px ui-monospace,Menlo,monospace}
+.slider output{text-align:right}
+.swatch{height:150px;border:3px solid #1b1f2b;border-radius:8px;box-shadow:0 6px 0 #1b1f2b}
+.presets{display:flex;flex-wrap:wrap;gap:10px}
+.presets button{font-weight:700;font-size:17px;font-family:inherit;padding:6px 10px 6px 6px;border:3px solid #1b1f2b;border-radius:6px;background:#fff;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 3px 0 #1b1f2b}
+.presets i{width:22px;height:22px;border:2px solid #1b1f2b;border-radius:4px}
+.coord{position:relative}
+.coord .pt{position:absolute;font:800 16px ui-monospace,Menlo,monospace;background:#fff;border:2px solid #1b1f2b;border-radius:4px;padding:1px 6px;pointer-events:none;white-space:nowrap}
+.readout{font:800 34px ui-monospace,Menlo,monospace}
+.quiz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.q{padding:16px 18px}
+.q h4{margin:0 0 10px;font-size:21px;line-height:1.3}
+.q .opts{display:flex;flex-wrap:wrap;gap:8px}
+.q button{font-weight:700;font-size:16px;font-family:inherit;padding:7px 12px;border:3px solid #1b1f2b;border-radius:6px;background:#f3f6fb;cursor:pointer;box-shadow:0 3px 0 #1b1f2b}
+.q button code{font-size:15px;border:0;background:none;padding:0}
+.q button.ok{background:#4caf50;color:#fff}.q button.ok code{color:#fff}.q button.no{background:#ff4d6d;color:#fff;opacity:.85}.q button.no code{color:#fff}
+.q .why{font-size:16px;margin-top:10px;color:#33405a;min-height:24px}
+textarea.ed{width:100%;flex:1;resize:none;font:600 17px/1.55 ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:12px 14px;border:3px solid #1b1f2b;border-radius:8px;box-shadow:0 6px 0 #1b1f2b;background:#fbfcfe;color:#1b1f2b;outline:none;tab-size:4}
+.console{font:600 17px/1.45 ui-monospace,Menlo,monospace;padding:12px 14px;border:3px solid #1b1f2b;border-radius:8px;background:#fff;min-height:84px;white-space:pre-wrap}
+.console.err{background:#ffe3e8;color:#a3122f}.console.ok{background:#e3f7e4;color:#1e6b22}
+.steps{display:flex;flex-direction:column;gap:12px}
+.steps li{list-style:none;display:flex;gap:14px;align-items:center;font-size:24px;font-weight:700}
+.steps{padding:0;margin:0}
+.chip{display:inline-block;font:800 17px ui-monospace,Menlo,monospace;padding:3px 10px;border:3px solid #1b1f2b;border-radius:6px;background:#fff;box-shadow:0 3px 0 #1b1f2b;margin:0 4px 6px 0}
+#nav{position:absolute;left:0;right:0;bottom:30px;display:flex;align-items:center;justify-content:center;gap:14px;z-index:5}
+#nav .btn{padding:6px 16px;font-size:22px}
+#dots{display:flex;gap:5px}
+#dots button{width:18px;height:18px;border:2px solid #1b1f2b;border-radius:3px;background:#fff;cursor:pointer;padding:0}
+#dots button.on{background:#ffc94d}#dots button.seen{background:#8fd3ff}
+#count{font:800 17px ui-monospace,Menlo,monospace;min-width:70px;text-align:center}
+.foot{position:absolute;right:28px;top:22px;font:700 14px ui-monospace,Menlo,monospace;color:#4f5b73}
+.big-check{font-size:26px;font-weight:800;display:flex;flex-direction:column;gap:14px}
+.flip-stage{display:grid;place-items:center;font:800 18px ui-monospace,monospace}
+.l-kk{display:none}html.lang-kk .l-kk{display:inline}html.lang-kk .l-ru{display:none}
+#lang{display:flex;border:3px solid #1b1f2b;border-radius:8px;overflow:hidden;box-shadow:0 4px 0 #1b1f2b;margin-left:10px}
+#lang button{font-weight:800;font-size:15px;font-family:inherit;padding:6px 12px;border:0;background:#fff;cursor:pointer;color:#1b1f2b}
+#lang button.on{background:#35d0e0}
+</style>
+</head>
+<body>
+<div id="stage">
+<div class="cloud" style="left:150px;top:60px;width:70px"></div>
+<div class="cloud" style="left:880px;top:110px;width:90px"></div>
+<div class="foot">Game Generator · start-1</div>
+
+<!-- 1. Титул -->
+<section class="slide">
+  <div class="row grow" style="align-items:center;gap:48px">
+    <div class="col grow" style="gap:26px">
+      <span class="badge"><span class="l-ru">Урок 1 · модуль start-1</span><span class="l-kk">1-сабақ · start-1 модулі</span></span>
+      <h1><span class="l-ru">Первое окно<br>в pygame</span><span class="l-kk">pygame-дегі<br>алғашқы терезе</span></h1>
+      <p class="lead"><span class="l-ru">Откроем окно игры, выберем цвет и нарисуем первые фигуры. В конце урока у тебя будет своя картинка на Python.</span><span class="l-kk">Ойын терезесін ашамыз, түс таңдаймыз және алғашқы фигураларды саламыз. Сабақ соңында Python-да өз суретің болады.</span></p>
+      <p class="muted" style="font-size:18px"><span class="l-ru">Листай: стрелки ← → или пробел</span><span class="l-kk">Парақтау: ← → бағыттамалары немесе бос орын</span></p>
+    </div>
+    <div class="win" style="width:520px"><div class="bar"><i></i><i></i><i></i>&nbsp;pygame window</div><canvas width="800" height="600" data-src="ex-steppe"></canvas></div>
+  </div>
+</section>
+
+<!-- 2. План урока -->
+<section class="slide" style="gap:16px">
+  <h2><span class="l-ru">Сегодня на уроке</span><span class="l-kk">Бүгін сабақта</span></h2>
+  <div class="grid4">
+    <div class="panel card"><span class="num c1">1</span><h3><span class="l-ru">Подключим pygame</span><span class="l-kk">pygame-ді қосамыз</span></h3><p><span class="l-ru">Библиотека для игр на Python</span><span class="l-kk">Python-дағы ойындарға арналған кітапхана</span></p></div>
+    <div class="panel card"><span class="num c2">2</span><h3><span class="l-ru">Откроем окно</span><span class="l-kk">Терезе ашамыз</span></h3><p><span class="l-ru">Размер 800 × 600 пикселей</span><span class="l-kk">Өлшемі 800 × 600 пиксель</span></p></div>
+    <div class="panel card"><span class="num c3">3</span><h3><span class="l-ru">Цвета и координаты</span><span class="l-kk">Түстер мен координаталар</span></h3><p><span class="l-ru">Как компьютер понимает «где» и «какой цвет»</span><span class="l-kk">Компьютер «қай жерде» және «қандай түс» екенін қалай түсінеді</span></p></div>
+    <div class="panel card"><span class="num c4">4</span><h3><span class="l-ru">Нарисуем фигуры</span><span class="l-kk">Фигуралар саламыз</span></h3><p><span class="l-ru">Прямоугольник, круг, линия</span><span class="l-kk">Тіктөртбұрыш, шеңбер, сызық</span></p></div>
+  </div>
+  <div class="tip info" style="margin-top:8px"><span class="ico">i</span><span><span class="l-ru">В конце урока решаем задачу <b>«Первое окно»</b> в Game Generator: 2 шага, уровень A.</span><span class="l-kk">Сабақ соңында Game Generator-да <b>«Алғашқы терезе»</b> есебін шығарамыз: 2 қадам, A деңгейі.</span></span></div>
+  <div class="panel" style="display:flex;gap:28px;align-items:center;padding:14px 20px">
+    <pre class="code xs" style="box-shadow:none;border-width:2px;flex:none" id="skeleton">import pygame
+pygame.init()
+screen = pygame.display.set_mode((800, 600))
+screen.fill((20, 24, 80))
+pygame.display.flip()</pre>
+    <p class="lead"><span class="l-ru">Вот вся программа первого шага — всего <b>5 строк</b>. Сейчас разберём каждую.</span><span class="l-kk">Бірінші қадамның бүкіл бағдарламасы — небәрі <b>5 жол</b>. Қазір әрқайсысын талдаймыз.</span></p>
+  </div>
+</section>
+
+<!-- 3. Что такое pygame -->
+<section class="slide">
+  <h2><span class="l-ru">Что такое pygame?</span><span class="l-kk">pygame деген не?</span></h2>
+  <div class="row grow">
+    <div class="col grow" style="gap:20px">
+      <p class="lead"><b>pygame</b> <span class="l-ru">— это <b>библиотека</b> (набор готовых инструментов) для Python. С ней можно сделать окно, рисовать, двигать картинки, слушать клавиатуру и мышь.</span><span class="l-kk">— Python-ға арналған <b>кітапхана</b> (дайын құралдар жиынтығы). Онымен терезе жасауға, сурет салуға, суреттерді жылжытуға, пернетақта мен тінтуірді тыңдауға болады.</span></p>
+      <div class="tip"><span class="ico">!</span><span><span class="l-ru">Игра — это <b>мультфильм</b>: компьютер очень быстро рисует картинки одну за другой. Одна картинка — это <b>кадр</b>. Обычно 60 кадров в секунду.</span><span class="l-kk">Ойын — бұл <b>мультфильм</b>: компьютер суреттерді бірінен соң бірін өте жылдам салады. Бір сурет — <b>кадр</b>. Әдетте секундына 60 кадр.</span></span></div>
+      <div class="lbls">
+        <div class="lbl"><b><span class="l-ru">Змейка</span><span class="l-kk">Жылан</span></b><span class="l-ru">квадраты и движение</span><span class="l-kk">шаршылар мен қозғалыс</span></div>
+        <div class="lbl"><b><span class="l-ru">Пинг-понг</span><span class="l-kk">Пинг-понг</span></b><span class="l-ru">круг и столкновения</span><span class="l-kk">шеңбер және соқтығысу</span></div>
+        <div class="lbl"><b><span class="l-ru">Платформер</span><span class="l-kk">Платформер</span></b><span class="l-ru">прыжки и уровни</span><span class="l-kk">секіру мен деңгейлер</span></div>
+      </div>
+    </div>
+    <div class="col" style="width:440px;align-items:center">
+      <div class="win" style="width:440px"><div class="bar"><i></i><i></i><i></i>&nbsp;<span id="fr-lbl"><span class="l-ru">кадр</span><span class="l-kk">кадр</span> 1</span></div><canvas id="frames" width="800" height="600"></canvas></div>
+      <p class="muted" style="font-size:18px;text-align:center"><span class="l-ru">Каждый кадр квадрат чуть правее — и кажется, что он едет</span><span class="l-kk">Әр кадрда шаршы сәл оңға — сондықтан ол жүріп бара жатқандай</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. import + init -->
+<section class="slide">
+  <h2><span class="num c1">1</span><span class="l-ru">Подключаем и запускаем</span><span class="l-kk">Қосамыз және іске қосамыз</span></h2>
+  <pre class="code">import pygame          # <span class="l-ru">подключить библиотеку</span><span class="l-kk">кітапхананы қосу</span>
+pygame.init()          # <span class="l-ru">запустить (включить) pygame</span><span class="l-kk">pygame-ді іске қосу (қосу)</span></pre>
+  <div class="grid2">
+    <div class="panel card"><h3><code>import pygame</code></h3><p><span class="l-ru">Достаём ящик с инструментами для игр. Без этой строки Python не знает слово <b>pygame</b>.</span><span class="l-kk">Ойын құралдары бар жәшікті аламыз. Бұл жолсыз Python <b>pygame</b> сөзін білмейді.</span></p></div>
+    <div class="panel card"><h3><code>pygame.init()</code></h3><p><span class="l-ru">Включаем все инструменты. Скобки <code>()</code> в конце обязательны — это значит «выполни команду».</span><span class="l-kk">Барлық құралдарды қосамыз. Соңындағы <code>()</code> жақшалары міндетті — бұл «команданы орында» дегенді білдіреді.</span></p></div>
+  </div>
+  <div class="tip info"><span class="ico">⇥</span><span><span class="l-ru">В Game Generator набери <code>pg</code> и нажми <b>Tab</b> — обе строки появятся сами.</span><span class="l-kk">Game Generator-да <code>pg</code> деп теріп, <b>Tab</b> бас — екі жол да өздігінен шығады.</span></span></div>
+</section>
+
+<!-- 5. Окно -->
+<section class="slide">
+  <h2><span class="num c2">2</span><span class="l-ru">Открываем окно</span><span class="l-kk">Терезе ашамыз</span></h2>
+  <pre class="code" style="font-size:28px"><span class="under u1">screen</span> = <span class="under u2">pygame.display.set_mode</span>(<span class="under u3">(800, 600)</span>)</pre>
+  <div class="grid3">
+    <div class="panel card"><h3 class="t1">screen</h3><p><span class="l-ru">Имя для окна (переменная). Дальше будем рисовать на <b>screen</b>.</span><span class="l-kk">Терезенің аты (айнымалы). Әрі қарай <b>screen</b>-ге сурет саламыз.</span></p></div>
+    <div class="panel card"><h3 class="t2">set_mode</h3><p><span class="l-ru">Команда «создай окно» из раздела <b>display</b> (экран).</span><span class="l-kk"><b>display</b> (экран) бөліміндегі «терезе жаса» командасы.</span></p></div>
+    <div class="panel card"><h3 class="t3">(800, 600)</h3><p><span class="l-ru">Ширина 800 и высота 600 <b>пикселей</b>. Пиксель — одна крошечная точка экрана.</span><span class="l-kk">Ені 800 және биіктігі 600 <b>пиксель</b>. Пиксель — экрандағы бір кішкентай нүкте.</span></p></div>
+  </div>
+  <div class="grid2">
+    <div class="tip bad"><span class="ico">✗</span><span><code>set_mode(800, 600)</code><br><span class="l-ru">Python увидит <b>два</b> отдельных числа — ошибка</span><span class="l-kk">Python <b>екі</b> бөлек сан көреді — қате</span></span></div>
+    <div class="tip good"><span class="ico">✓</span><span><code>set_mode((800, 600))</code><br><span class="l-ru">Размер — это <b>пара</b> чисел, поэтому <b>двойные скобки</b></span><span class="l-kk">Өлшем — сандар <b>жұбы</b>, сондықтан <b>қос жақша</b></span></span></div>
+  </div>
+</section>
+
+<!-- 6. Координаты -->
+<section class="slide">
+  <h2><span class="l-ru">Координаты: где точка?</span><span class="l-kk">Координаталар: нүкте қайда?</span></h2>
+  <div class="row grow">
+    <div class="coord" style="width:640px">
+      <canvas id="coord" class="screen" width="800" height="600" style="width:640px;height:480px;cursor:crosshair"></canvas>
+      <span class="pt" style="left:8px;top:8px">(0, 0)</span>
+      <span class="pt" style="right:8px;top:8px">(800, 0)</span>
+      <span class="pt" style="left:8px;bottom:12px">(0, 600)</span>
+      <span class="pt" style="right:8px;bottom:12px">(800, 600)</span>
+    </div>
+    <div class="col grow">
+      <div class="panel"><p class="muted" style="font-size:18px"><span class="l-ru">Наведи мышку на окно:</span><span class="l-kk">Тінтуірді терезеге апар:</span></p><div class="readout" id="coord-out">x = ?, y = ?</div></div>
+      <div class="tip"><span class="ico">0</span><span><span class="l-ru">Точка <b>(0, 0)</b> — <b>левый верхний</b> угол</span><span class="l-kk"><b>(0, 0)</b> нүктесі — <b>сол жақ жоғарғы</b> бұрыш</span></span></div>
+      <div class="tip good"><span class="ico">→</span><span><span class="l-ru"><b>x</b> растёт вправо</span><span class="l-kk"><b>x</b> оңға қарай өседі</span></span></div>
+      <div class="tip bad"><span class="ico">↓</span><span><span class="l-ru"><b>y</b> растёт <b>вниз</b> — не как в математике!</span><span class="l-kk"><b>y</b> <b>төмен</b> қарай өседі — математикадағыдай емес!</span></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Цвета -->
+<section class="slide">
+  <h2><span class="l-ru">Цвета RGB</span><span class="l-kk">RGB түстері</span></h2>
+  <p class="lead"><span class="l-ru">Любой цвет — смесь <b class="t4">красного</b> (R), <b class="t2">зелёного</b> (G) и <b class="t1">синего</b> (B). Каждое число от <b>0</b> до <b>255</b>.</span><span class="l-kk">Кез келген түс — <b class="t4">қызыл</b> (R), <b class="t2">жасыл</b> (G) және <b class="t1">көк</b> (B) түстердің қоспасы. Әр сан <b>0</b>-ден <b>255</b>-ке дейін.</span></p>
+  <div class="row grow">
+    <div class="col grow panel" style="gap:18px;justify-content:center">
+      <label class="slider"><span class="t4">R</span><input type="range" min="0" max="255" value="20" id="r"><output id="ro">20</output></label>
+      <label class="slider"><span class="t2">G</span><input type="range" min="0" max="255" value="24" id="g"><output id="go">24</output></label>
+      <label class="slider"><span class="t1">B</span><input type="range" min="0" max="255" value="80" id="b"><output id="bo">80</output></label>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div class="col" style="width:460px">
+      <div class="swatch" id="swatch"></div>
+      <pre class="code small" id="rgb-code">screen.fill((20, 24, 80))</pre>
+      <p class="muted" style="font-size:18px"><span class="l-ru">Цвет — это три числа, поэтому тоже <b>в скобках</b>: <code>(255, 0, 0)</code></span><span class="l-kk">Түс — үш сан, сондықтан ол да <b>жақшада</b>: <code>(255, 0, 0)</code></span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. fill + flip -->
+<section class="slide">
+  <h2><span class="num c3">3</span><span class="l-ru">Заливаем фон и показываем</span><span class="l-kk">Фонды бояймыз және көрсетеміз</span></h2>
+  <div class="row grow">
+    <div class="col grow">
+      <pre class="code small" id="run-code">import pygame
+pygame.init()
+screen = pygame.display.set_mode((800, 600))
+screen.fill((20, 24, 80))     # <span class="l-ru">залить окно цветом</span><span class="l-kk">терезені түспен бояу</span>
+pygame.display.flip()         # <span class="l-ru">показать на экране</span><span class="l-kk">экранға көрсету</span></pre>
+      <div class="tip"><span class="ico">!</span><span><span class="l-ru">pygame рисует <b>за кулисами</b>. Команда <code>flip()</code> поднимает занавес — показывает всё, что нарисовано. Без неё окно останется <b>чёрным</b>.</span><span class="l-kk">pygame <b>сахна артында</b> салады. <code>flip()</code> командасы пердені ашады — салынғанның бәрін көрсетеді. Онсыз терезе <b>қара</b> болып қалады.</span></span></div>
+      <div class="row" style="gap:14px;align-items:center">
+        <button class="btn go" id="run-step">▶ <span class="l-ru">Следующая строка</span><span class="l-kk">Келесі жол</span></button>
+        <button class="btn" id="run-reset">↺ <span class="l-ru">Сначала</span><span class="l-kk">Басынан</span></button>
+        <span id="run-msg" style="font-size:20px;font-weight:700"></span>
+      </div>
+    </div>
+    <div class="col" style="width:440px">
+      <div class="panel" style="padding:12px 16px;font-size:18px;font-weight:700" id="run-state"><span class="l-ru">Нажми «Следующая строка»</span><span class="l-kk">«Келесі жол» бас</span></div>
+      <div class="win" id="run-win" style="visibility:hidden"><div class="bar"><i></i><i></i><i></i>&nbsp;pygame window</div><canvas id="run-cv" width="800" height="600"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Прямоугольник -->
+<section class="slide">
+  <h2><span class="num c4">4</span><span class="l-ru">Рисуем прямоугольник</span><span class="l-kk">Тіктөртбұрыш саламыз</span></h2>
+  <pre class="code" id="rect-code" style="font-size:24px"></pre>
+  <div class="row grow">
+    <div class="col grow">
+      <div class="lbls">
+        <div class="lbl"><b class="t1">screen</b><span class="l-ru">где рисуем</span><span class="l-kk">қайда саламыз</span></div>
+        <div class="lbl"><b class="t4">(R, G, B)</b><span class="l-ru">цвет</span><span class="l-kk">түсі</span></div>
+        <div class="lbl"><b class="t2">(x, y, w, h)</b><span class="l-ru">угол, ширина, высота</span><span class="l-kk">бұрышы, ені, биіктігі</span></div>
+      </div>
+      <div class="panel col" style="gap:8px">
+        <label class="slider"><span>x</span><input type="range" min="0" max="760" value="100" id="rx"><output></output></label>
+        <label class="slider"><span>y</span><input type="range" min="0" max="560" value="100" id="ry"><output></output></label>
+        <label class="slider"><span>w</span><input type="range" min="10" max="500" value="50" id="rw"><output></output></label>
+        <label class="slider"><span>h</span><input type="range" min="10" max="400" value="50" id="rh"><output></output></label>
+      </div>
+    </div>
+    <div class="col" style="width:440px">
+      <div class="win"><div class="bar"><i></i><i></i><i></i>&nbsp;pygame window</div><canvas id="rect-cv" width="800" height="600"></canvas></div>
+      <p class="muted" style="font-size:18px"><span class="l-ru"><b>(x, y)</b> — левый верхний угол фигуры</span><span class="l-kk"><b>(x, y)</b> — фигураның сол жақ жоғарғы бұрышы</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Другие фигуры -->
+<section class="slide">
+  <h2><span class="l-ru">Ещё фигуры</span><span class="l-kk">Тағы фигуралар</span></h2>
+  <div class="grid3 grow">
+    <div class="panel card">
+      <h3><span class="num c3">○</span><span class="l-ru">Круг</span><span class="l-kk">Шеңбер</span></h3>
+      <canvas class="screen" width="800" height="600" data-src="ex-circle" style="width:100%"></canvas>
+      <pre class="code xs" id="ex-circle" data-lines="4">pygame.draw.circle(screen,
+    (255, 200, 0),   # <span class="l-ru">цвет</span><span class="l-kk">түсі</span>
+    (400, 300),      # <span class="l-ru">центр</span><span class="l-kk">ортасы</span>
+    100)             # <span class="l-ru">радиус</span><span class="l-kk">радиусы</span></pre>
+    </div>
+    <div class="panel card">
+      <h3><span class="num c2">/</span><span class="l-ru">Линия</span><span class="l-kk">Сызық</span></h3>
+      <canvas class="screen" width="800" height="600" data-src="ex-line" style="width:100%"></canvas>
+      <pre class="code xs" id="ex-line">pygame.draw.line(screen,
+    (255, 255, 255), # <span class="l-ru">цвет</span><span class="l-kk">түсі</span>
+    (0, 600),        # <span class="l-ru">откуда</span><span class="l-kk">басы</span>
+    (800, 0),        # <span class="l-ru">куда</span><span class="l-kk">соңы</span>
+    8)               # <span class="l-ru">толщина</span><span class="l-kk">жуандығы</span></pre>
+    </div>
+    <div class="panel card">
+      <h3><span class="num c5">△</span><span class="l-ru">Многоугольник</span><span class="l-kk">Көпбұрыш</span></h3>
+      <canvas class="screen" width="800" height="600" data-src="ex-poly" style="width:100%"></canvas>
+      <pre class="code xs" id="ex-poly">pygame.draw.polygon(screen,
+    (155, 92, 240),  # <span class="l-ru">цвет</span><span class="l-kk">түсі</span>
+    [(400, 100), (650, 500),
+     (150, 500)])    # <span class="l-ru">вершины</span><span class="l-kk">төбелері</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- 11. Порядок важен -->
+<section class="slide">
+  <h2><span class="l-ru">Порядок строк важен!</span><span class="l-kk">Жолдардың реті маңызды!</span></h2>
+  <div class="grid2 grow">
+    <div class="col">
+      <div class="tip good"><span class="ico">✓</span><span><span class="l-ru">Сначала фон, потом фигура</span><span class="l-kk">Алдымен фон, содан кейін фигура</span></span></div>
+      <div class="row" style="gap:16px;align-items:flex-start">
+        <pre class="code xs grow" id="order-good" style="font-size:13px">screen.fill((20, 24, 80))
+pygame.draw.rect(screen, (255, 77, 109),
+                 (300, 200, 200, 200))
+pygame.display.flip()</pre>
+        <canvas class="screen" width="800" height="600" data-src="order-good" style="width:180px;flex:none"></canvas>
+      </div>
+    </div>
+    <div class="col">
+      <div class="tip bad"><span class="ico">✗</span><span><span class="l-ru">Фон после фигуры — закрасит её</span><span class="l-kk">Фигурадан кейінгі фон — оны бояп тастайды</span></span></div>
+      <div class="row" style="gap:16px;align-items:flex-start">
+        <pre class="code xs grow" id="order-bad" style="font-size:13px">pygame.draw.rect(screen, (255, 77, 109),
+                 (300, 200, 200, 200))
+screen.fill((20, 24, 80))
+pygame.display.flip()</pre>
+        <canvas class="screen" width="800" height="600" data-src="order-bad" style="width:180px;flex:none"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="font-size:26px;font-weight:800;text-align:center"><span class="l-ru">Правило: <span class="t1">фон</span> → <span class="t4">фигуры</span> → <span class="t2">flip()</span></span><span class="l-kk">Ереже: <span class="t1">фон</span> → <span class="t4">фигуралар</span> → <span class="t2">flip()</span></span></div>
+</section>
+
+<!-- 12. Частые ошибки -->
+<section class="slide">
+  <h2><span class="l-ru">Частые ошибки</span><span class="l-kk">Жиі кездесетін қателер</span></h2>
+  <div class="grid2 grow">
+    <div class="panel card"><h3><span class="num c4">1</span><span class="l-ru">Одинарные скобки у цвета</span><span class="l-kk">Түсте бір жақша</span></h3>
+      <p><span class="t4">✗</span> <code>screen.fill(20, 24, 80)</code><br><span class="t2">✓</span> <code>screen.fill((20, 24, 80))</code></p></div>
+    <div class="panel card"><h3><span class="num c4">2</span><span class="l-ru">Забыли flip()</span><span class="l-kk">flip() ұмытылды</span></h3>
+      <p><span class="l-ru">Окно открылось, но <b>чёрное</b>. Добавь в конце <code>pygame.display.flip()</code></span><span class="l-kk">Терезе ашылды, бірақ <b>қара</b>. Соңына <code>pygame.display.flip()</code> қос</span></p></div>
+    <div class="panel card"><h3><span class="num c4">3</span><span class="l-ru">Большая буква</span><span class="l-kk">Бас әріп</span></h3>
+      <p><span class="l-ru"><code>Pygame</code> и <code>pygame</code> — для Python <b>разные</b> слова. Пиши маленькими.</span><span class="l-kk">Python үшін <code>Pygame</code> мен <code>pygame</code> — <b>әртүрлі</b> сөздер. Кіші әріппен жаз.</span></p></div>
+    <div class="panel card"><h3><span class="num c4">4</span><span class="l-ru">Пропущена запятая</span><span class="l-kk">Үтір қалып кеткен</span></h3>
+      <p><span class="t4">✗</span> <code>(100, 100 50, 50)</code><br><span class="l-ru">Числа разделяются <b>запятыми</b></span><span class="l-kk">Сандар <b>үтірмен</b> бөлінеді</span></p></div>
+  </div>
+  <div class="tip info"><span class="ico">i</span><span><span class="l-ru">Консоль в Game Generator подскажет простыми словами, что не так. Читай её!</span><span class="l-kk">Game Generator консолі не дұрыс емес екенін қарапайым сөзбен айтады. Оны оқы!</span></span></div>
+</section>
+
+<!-- 13. Пример: юрта -->
+<section class="slide">
+  <h2><span class="l-ru">Пример: юрта в степи</span><span class="l-kk">Мысал: даладағы киіз үй</span></h2>
+  <div class="row grow" style="align-items:flex-start">
+    <pre class="code xs grow" id="ex-steppe" style="font-size:14px;line-height:1.45">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((800, 600))
+
+# <span class="l-ru">небо</span><span class="l-kk">аспан</span>
+screen.fill((135, 206, 235))
+# <span class="l-ru">солнце</span><span class="l-kk">күн</span>
+pygame.draw.circle(screen, (255, 200, 0), (660, 110), 60)
+# <span class="l-ru">степь</span><span class="l-kk">дала</span>
+pygame.draw.rect(screen, (106, 190, 48), (0, 420, 800, 180))
+# <span class="l-ru">юрта</span><span class="l-kk">киіз үй</span>
+pygame.draw.rect(screen, (245, 236, 220), (290, 320, 220, 130))
+# <span class="l-ru">крыша</span><span class="l-kk">төбесі</span>
+pygame.draw.polygon(screen, (200, 60, 60), [(270, 330), (400, 230), (530, 330)])
+# <span class="l-ru">дверь</span><span class="l-kk">есік</span>
+pygame.draw.rect(screen, (150, 90, 40), (375, 370, 50, 80))
+# <span class="l-ru">горизонт</span><span class="l-kk">көкжиек</span>
+pygame.draw.line(screen, (60, 130, 30), (0, 420), (800, 420), 4)
+
+pygame.display.flip()</pre>
+    <div class="col" style="width:340px;flex:none">
+      <div class="win"><div class="bar"><i></i><i></i><i></i>&nbsp;pygame window</div><canvas width="800" height="600" data-src="ex-steppe"></canvas></div>
+      <p class="muted" style="font-size:18px"><span class="l-ru">7 фигур — и уже картинка. Фон первым, <code>flip()</code> последним.</span><span class="l-kk">7 фигура — және сурет дайын. Фон бірінші, <code>flip()</code> соңғы.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 14. Попробуй сам -->
+<section class="slide">
+  <h2><span class="l-ru">Попробуй сам</span><span class="l-kk">Өзің байқап көр</span></h2>
+  <div class="row grow" style="min-height:0">
+    <div class="col grow" style="min-height:0">
+      <textarea class="ed" id="ed" spellcheck="false">import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((800, 600))
+screen.fill((20, 24, 80))
+pygame.draw.rect(screen, (255, 77, 109), (100, 100, 50, 50))
+pygame.display.flip()</textarea>
+      <div class="row" style="gap:12px">
+        <button class="btn go" id="ed-run">▶ <span class="l-ru">Запустить</span><span class="l-kk">Іске қосу</span></button>
+        <button class="btn" id="ed-reset">↺ <span class="l-ru">Сбросить</span><span class="l-kk">Қалпына келтіру</span></button>
+      </div>
+    </div>
+    <div class="col" style="width:420px">
+      <div class="win"><div class="bar"><i></i><i></i><i></i>&nbsp;pygame window</div><canvas id="ed-cv" width="800" height="600"></canvas></div>
+      <div class="console" id="ed-out"><span class="l-ru">Измени числа и нажми «Запустить»</span><span class="l-kk">Сандарды өзгертіп, «Іске қосу» бас</span></div>
+      <p class="muted" style="font-size:16px"><span class="l-ru">Мини-песочница для урока: понимает fill, rect, circle, line, polygon, ellipse.</span><span class="l-kk">Сабаққа арналған шағын құмсалғыш: fill, rect, circle, line, polygon, ellipse түсінеді.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 15. Мини-тест -->
+<section class="slide">
+  <h2><span class="l-ru">Мини-тест</span><span class="l-kk">Шағын тест</span></h2>
+  <div class="quiz" id="quiz"></div>
+  <p class="muted" style="font-size:18px" id="quiz-score"></p>
+</section>
+
+<!-- 16. Практика -->
+<section class="slide">
+  <h2><span class="l-ru">Практика: задача «Первое окно»</span><span class="l-kk">Тәжірибе: «Алғашқы терезе» есебі</span></h2>
+  <div class="row grow">
+    <div class="col grow">
+      <div class="panel card"><h3><span class="num c2">1</span><span class="l-ru">Шаг 1. Открой окно</span><span class="l-kk">1-қадам. Терезе аш</span></h3><p><span class="l-ru">Окно 800 × 600, тёмно-синий фон <code>(20, 24, 80)</code></span><span class="l-kk">800 × 600 терезе, қою көк фон <code>(20, 24, 80)</code></span></p></div>
+      <div class="panel card"><h3><span class="num c4">2</span><span class="l-ru">Шаг 2. Нарисуй квадрат</span><span class="l-kk">2-қадам. Шаршы сал</span></h3><p><span class="l-ru">Квадрат 50 × 50 цвета <code>(255, 77, 109)</code> в точке (100, 100) — <b>перед</b> <code>flip()</code></span><span class="l-kk"><code>(255, 77, 109)</code> түсті 50 × 50 шаршы, (100, 100) нүктесінде — <code>flip()</code> <b>алдында</b></span></p></div>
+      <div class="tip info"><span class="ico">⇥</span><span><span class="l-ru">Быстрый ввод: <span class="chip">pg</span><span class="chip">win</span><span class="chip">fill</span><span class="chip">rect</span> + <b>Tab</b></span><span class="l-kk">Жылдам енгізу: <span class="chip">pg</span><span class="chip">win</span><span class="chip">fill</span><span class="chip">rect</span> + <b>Tab</b></span></span></div>
+    </div>
+    <div class="col" style="width:470px">
+      <div class="panel col" style="gap:14px">
+        <h3 style="margin:0;font-size:24px"><span class="l-ru">Как работать</span><span class="l-kk">Қалай жұмыс істейміз</span></h3>
+        <ul class="steps">
+          <li><span class="num c1">1</span><span class="l-ru">Пиши код по плану</span><span class="l-kk">Жоспар бойынша код жаз</span></li>
+          <li><span class="num c2">2</span><span class="l-ru">Запусти и посмотри</span><span class="l-kk">Іске қосып, қара</span></li>
+          <li><span class="num c3">3</span><span class="l-ru">Нажми «Проверить»</span><span class="l-kk">«Тексеру» бас</span></li>
+        </ul>
+      </div>
+      <div class="tip"><span class="ico">?</span><span><span class="l-ru">Застрял? Сначала читай консоль и подсказки. <b>«Показать полный код»</b> — только если совсем не получается.</span><span class="l-kk">Тұрып қалдың ба? Алдымен консоль мен кеңестерді оқы. <b>«Толық кодты көрсету»</b> — тек мүлдем шықпаса ғана.</span></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 17. Итоги -->
+<section class="slide">
+  <h2><span class="l-ru">Итоги урока</span><span class="l-kk">Сабақ қорытындысы</span></h2>
+  <div class="row grow">
+    <div class="col grow">
+      <div class="panel big-check">
+        <span>✓ <code>import pygame</code> + <code>pygame.init()</code> — <span class="l-ru">подключить и включить</span><span class="l-kk">қосу және іске қосу</span></span>
+        <span>✓ <code>set_mode((800, 600))</code> — <span class="l-ru">окно, размер в двойных скобках</span><span class="l-kk">терезе, өлшемі қос жақшада</span></span>
+        <span>✓ <span class="l-ru">(0, 0) — левый верхний угол, y растёт вниз</span><span class="l-kk">(0, 0) — сол жақ жоғарғы бұрыш, y төмен өседі</span></span>
+        <span>✓ <span class="l-ru">цвет = (R, G, B), числа 0–255</span><span class="l-kk">түс = (R, G, B), сандар 0–255</span></span>
+        <span>✓ <span class="l-ru">фон → фигуры → <code>flip()</code></span><span class="l-kk">фон → фигуралар → <code>flip()</code></span></span>
+      </div>
+    </div>
+    <div class="col" style="width:440px">
+      <div class="panel card" style="background:#fff8dc">
+        <h3><span class="num c3">★</span><span class="l-ru">Творческое задание</span><span class="l-kk">Шығармашылық тапсырма</span></h3>
+        <p><span class="l-ru">Нарисуй в песочнице свою картинку: дом, флаг, робота или смайлик. Минимум <b>5 фигур</b> и <b>3 цвета</b>. Опубликуй в Плеймаркет!</span><span class="l-kk">Құмсалғышта өз суретіңді сал: үй, ту, робот немесе смайлик. Кемінде <b>5 фигура</b> және <b>3 түс</b>. Плеймаркетке жарияла!</span></p>
+      </div>
+      <div class="tip info"><span class="ico">→</span><span><span class="l-ru">Следующий урок: <b>игровой цикл</b> — окно, которое живёт и не закрывается.</span><span class="l-kk">Келесі сабақ: <b>ойын циклі</b> — жабылмайтын, тірі терезе.</span></span></div>
+    </div>
+  </div>
+</section>
+
+<div id="nav">
+  <button class="btn" id="prev" aria-label="prev">◀</button>
+  <div id="dots"></div>
+  <span id="count"></span>
+  <button class="btn gold" id="next" aria-label="next">▶</button>
+  <div id="lang"><button data-l="ru">RU</button><button data-l="kk">KZ</button></div>
+</div>
+</div>
+
+<script>
+const LANG = (function(){ let h=""; try{ h=location.hash; }catch(e){} return /kk/.test(h) ? "kk" : "ru"; })();
+const T = (ru, kk) => LANG === "kk" ? kk : ru;
+document.documentElement.lang = LANG;
+document.documentElement.classList.add("lang-" + LANG);
+document.title = T('Урок 1. Первое окно в pygame', '1-сабақ. pygame-дегі алғашқы терезе');
+document.querySelectorAll(".l-" + (LANG === "kk" ? "ru" : "kk")).forEach(e => e.remove());
+
+const L = {
+  frame: T("кадр","кадр"),
+  noWin: T("Окна нет: нужна строка set_mode((800, 600))","Терезе жоқ: set_mode((800, 600)) жолы керек"),
+  noFlip: T("Окно чёрное: в конце нужна pygame.display.flip()","Терезе қара: соңында pygame.display.flip() керек"),
+  ok: T("Готово! Нарисовано фигур: ","Дайын! Салынған фигуралар: "),
+  line: T("Строка","Жол"),
+  errDouble: T("нужны двойные скобки: ((…))","қос жақша керек: ((…))"),
+  errColor: T("цвет — это три числа от 0 до 255 в скобках, например (255, 0, 0)","түс — жақшадағы 0-ден 255-ке дейінгі үш сан, мысалы (255, 0, 0)"),
+  errParse: T("проверь скобки и запятые","жақшалар мен үтірлерді тексер"),
+  errImport: T("сначала напиши import pygame","алдымен import pygame деп жаз"),
+  errInit: T("сначала pygame.init()","алдымен pygame.init()"),
+  errScreen: T("сначала создай окно: screen = pygame.display.set_mode((800, 600))","алдымен терезе жаса: screen = pygame.display.set_mode((800, 600))"),
+  errCase: T("пиши pygame маленькими буквами","pygame-ді кіші әріптермен жаз"),
+  errArgs: T("не хватает чисел — сверься с примером","сандар жетпейді — мысалмен салыстыр"),
+  errUnknown: T("мини-песочница не знает эту строку (в Game Generator можно больше)","шағын құмсалғыш бұл жолды білмейді (Game Generator-да көбірек болады)"),
+  errFill: T("fill вызывают у окна: screen.fill(…)","fill терезеде шақырылады: screen.fill(…)"),
+  st: [T("Подключили pygame. Окна пока нет.","pygame қосылды. Терезе әлі жоқ."),
+       T("pygame включён. Окна пока нет.","pygame қосулы. Терезе әлі жоқ."),
+       T("Окно открылось — пока чёрное.","Терезе ашылды — әзірге қара."),
+       T("Залили фон… за кулисами! На экране всё ещё чёрное.","Фон боялды… сахна артында! Экранда әлі қара."),
+       T("flip() — и мы видим цвет!","flip() — және біз түсті көреміз!")],
+  done: T("Программа закончилась","Бағдарлама аяқталды"),
+  presets: [[T("чёрный","қара"),[0,0,0]],[T("белый","ақ"),[255,255,255]],[T("красный","қызыл"),[255,0,0]],[T("зелёный","жасыл"),[0,255,0]],[T("синий","көк"),[0,0,255]],[T("тёмно-синий","қою көк"),[20,24,80]],[T("небесный","көгілдір"),[0,175,202]],[T("жёлтый","сары"),[255,200,0]]],
+  quiz: [
+    {q:T("Где точка (0, 0)?","(0, 0) нүктесі қайда?"), o:[T("в центре","ортасында"),T("левый верхний угол","сол жақ жоғарғы бұрыш"),T("левый нижний угол","сол жақ төменгі бұрыш")], a:1,
+     w:T("В pygame отсчёт идёт от левого верхнего угла.","pygame-де санау сол жақ жоғарғы бұрыштан басталады.")},
+    {q:T("Какая строка верная?","Қай жол дұрыс?"), o:["<code>screen.fill(20, 24, 80)</code>","<code>screen.fill((20, 24, 80))</code>"], a:1,
+     w:T("Цвет — одна тройка чисел, поэтому двойные скобки.","Түс — бір үштік сан, сондықтан қос жақша.")},
+    {q:T("Что делает pygame.display.flip()?","pygame.display.flip() не істейді?"), o:[T("закрывает окно","терезені жабады"),T("показывает нарисованное","салынғанды көрсетеді"),T("заливает фон","фонды бояйды")], a:1,
+     w:T("Без flip() картинка остаётся «за кулисами».","flip()-сіз сурет «сахна артында» қалады.")},
+    {q:T("Какой цвет (255, 0, 0)?","(255, 0, 0) қандай түс?"), o:[T("красный","қызыл"),T("зелёный","жасыл"),T("синий","көк")], a:0,
+     w:T("R = 255 — максимум красного, G и B = 0.","R = 255 — қызылдың ең көбі, G мен B = 0.")},
+    {q:T("В (100, 200, 50, 30) что значит 200?","(100, 200, 50, 30) ішінде 200 нені білдіреді?"), o:[T("ширину","енін"),T("y — отступ сверху","y — жоғарыдан шегініс"),T("высоту","биіктігін")], a:1,
+     w:T("Порядок: x, y, ширина, высота.","Реті: x, y, ені, биіктігі.")},
+    {q:T("Фон залили ПОСЛЕ квадрата. Что увидим?","Фон шаршыдан КЕЙІН боялды. Не көреміз?"), o:[T("квадрат","шаршы"),T("только фон","тек фон")], a:1,
+     w:T("fill закрашивает всё окно — и квадрат тоже.","fill бүкіл терезені бояйды — шаршыны да.")}
+  ],
+  score: T("Правильно: ","Дұрыс: ")
+};
+
+/* ---------- мини-интерпретатор pygame для примеров ---------- */
+function runMini(code){
+  const res = {size:null, ops:[], shown:null, err:null, errLine:0};
+  let imported=false, inited=false, scr=null;
+  const lines = code.split("\n");
+  const fail = (i,msg)=>{ res.err = L.line+" "+(i+1)+": "+msg; res.errLine=i+1; return res; };
+  // склеиваем строки, пока скобки не закрыты
+  const stmts=[]; let buf="", start=0, depth=0;
+  lines.forEach((raw,i)=>{
+    const s = raw.replace(/#.*$/,"").trim();
+    if(!buf && !s) return;
+    if(!buf) start=i;
+    buf += (buf?" ":"")+s;
+    for(const ch of s){ if("([".includes(ch)) depth++; if(")]".includes(ch)) depth--; }
+    if(depth<=0){ stmts.push([start,buf]); buf=""; depth=0; }
+  });
+  if(buf) stmts.push([start,buf]);
+  const parse = (args,i)=>{
+    let s = "["+args.replace(/\(/g,"[").replace(/\)/g,"]")+"]";
+    if(scr) s = s.replace(new RegExp("\\b"+scr+"\\b","g"),'"@screen"');
+    s = s.replace(/,\s*([\]\)])/g,"$1");
+    try { return JSON.parse(s); } catch(e){ return null; }
+  };
+  const isColor = c => Array.isArray(c) && c.length===3 && c.every(v=>Number.isInteger(v)&&v>=0&&v<=255);
+  const isPt = p => Array.isArray(p) && p.length===2 && p.every(v=>typeof v==="number");
+  for(const [i,st] of stmts){
+    let m;
+    if(/^import\s+pygame$/.test(st)){ imported=true; continue; }
+    if(/\bPygame\b|\bPYGAME\b/.test(st)) return fail(i,L.errCase);
+    if(/^pygame\./.test(st) && !imported) return fail(i,L.errImport);
+    if(/^pygame\.init\(\)$/.test(st)){ inited=true; continue; }
+    if((m=st.match(/^(\w+)\s*=\s*pygame\.display\.set_mode\((.*)\)$/))){
+      if(!inited) return fail(i,L.errInit);
+      const a=parse(m[2],i); if(!a) return fail(i,L.errParse);
+      if(a.length>=2 && typeof a[0]==="number") return fail(i,L.errDouble);
+      if(!isPt(a[0])) return fail(i,L.errParse);
+      scr=m[1]; res.size=a[0]; continue;
+    }
+    if(/^pygame\.display\.(flip|update)\(\)$/.test(st)){ if(!res.size) return fail(i,L.errScreen); res.shown=res.ops.slice(); continue; }
+    if((m=st.match(/^(\w+)\.fill\((.*)\)$/))){
+      if(!scr) return fail(i,L.errScreen);
+      if(m[1]!==scr) return fail(i,L.errFill);
+      const a=parse(m[2],i); if(!a) return fail(i,L.errParse);
+      if(a.length===3) return fail(i,L.errDouble);
+      if(!isColor(a[0])) return fail(i,L.errColor);
+      res.ops.push(["fill",a[0]]); continue;
+    }
+    if((m=st.match(/^pygame\.draw\.(rect|circle|line|polygon|ellipse)\((.*)\)$/))){
+      if(!scr) return fail(i,L.errScreen);
+      const a=parse(m[2],i); if(!a) return fail(i,L.errParse);
+      const [s,c,...r]=a;
+      if(s!=="@screen") return fail(i,L.errScreen);
+      if(c && !Array.isArray(c)) return fail(i,L.errDouble);
+      if(!isColor(c)) return fail(i,L.errColor);
+      const k=m[1];
+      if((k==="rect"||k==="ellipse") && !(Array.isArray(r[0])&&r[0].length===4)) return fail(i, typeof r[0]==="number"?L.errDouble:L.errArgs);
+      if(k==="circle" && !(isPt(r[0])&&typeof r[1]==="number")) return fail(i,L.errArgs);
+      if(k==="line" && !(isPt(r[0])&&isPt(r[1]))) return fail(i,L.errArgs);
+      if(k==="polygon" && !(Array.isArray(r[0])&&r[0].length>=3&&r[0].every(isPt))) return fail(i,L.errArgs);
+      res.ops.push([k,c,...r]); continue;
+    }
+    return fail(i,L.errUnknown);
+  }
+  return res;
+}
+function paint(cv, ops){
+  const x=cv.getContext("2d"); x.save(); x.fillStyle="#000"; x.fillRect(0,0,cv.width,cv.height);
+  const W=cv.width/800, H=cv.height/600; x.scale(W,H);
+  for(const op of ops){
+    const [k,c]=op; const col="rgb("+c.join(",")+")"; x.fillStyle=col; x.strokeStyle=col;
+    if(k==="fill"){ x.fillRect(0,0,800,600); }
+    else if(k==="rect"){ const [r,w]=[op[2],op[3]||0]; w? (x.lineWidth=w, x.strokeRect(r[0]+w/2,r[1]+w/2,r[2]-w,r[3]-w)) : x.fillRect(...r); }
+    else if(k==="ellipse"){ const r=op[2]; x.beginPath(); x.ellipse(r[0]+r[2]/2,r[1]+r[3]/2,r[2]/2,r[3]/2,0,0,7); op[3]?(x.lineWidth=op[3],x.stroke()):x.fill(); }
+    else if(k==="circle"){ x.beginPath(); x.arc(op[2][0],op[2][1],op[3],0,7); op[4]?(x.lineWidth=op[4],x.stroke()):x.fill(); }
+    else if(k==="line"){ x.lineWidth=op[4]||1; x.beginPath(); x.moveTo(...op[2]); x.lineTo(...op[3]); x.stroke(); }
+    else if(k==="polygon"){ x.beginPath(); op[2].forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)); x.closePath(); op[3]?(x.lineWidth=op[3],x.stroke()):x.fill(); }
+  }
+  x.restore();
+}
+function render(cv, code){
+  const r=runMini(code);
+  // фрагмент без import/set_mode — дорисовываем окно сами
+  if(r.err && !/import pygame/.test(code)){ const r2=runMini("import pygame\npygame.init()\nscreen = pygame.display.set_mode((800, 600))\nscreen.fill((20, 24, 80))\n"+code+"\npygame.display.flip()"); paint(cv, r2.shown||[]); return r2; }
+  paint(cv, r.shown||[]); return r;
+}
+
+/* ---------- подсветка кода ---------- */
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function hlLine(line){
+  let code=line, com="";
+  const h=line.indexOf("#"); if(h>=0){ code=line.slice(0,h); com=line.slice(h); }
+  code = esc(code)
+    .replace(/\b(\d+)\b/g,'<span class="n">$1</span>')
+    .replace(/\b(import)\b/g,'<span class="kw">$1</span>')
+    .replace(/\b(pygame)\b/g,'<span class="mod">$1</span>')
+    .replace(/\.(\w+)(?=\()/g,'.<span class="fn">$1</span>');
+  return code + (com?'<span class="com">'+esc(com)+'</span>':"");
+}
+function highlight(pre, mark){
+  pre.dataset.src = pre.dataset.src || pre.textContent;
+  pre.innerHTML = pre.dataset.src.split("\n").map((l,i)=> (mark===i)?'<span class="hl">'+hlLine(l)+'</span>':hlLine(l)).join("\n");
+}
+document.querySelectorAll("pre.code").forEach(p=>{ if(!p.querySelector(".under")) highlight(p); });
+document.querySelectorAll("canvas[data-src]").forEach(cv=>{ const p=document.getElementById(cv.dataset.src); render(cv, p.dataset.src||p.textContent); });
+
+/* ---------- кадры ---------- */
+(function(){
+  const cv=document.getElementById("frames"), lbl=document.getElementById("fr-lbl"); let f=0;
+  setInterval(()=>{ f=(f+1)%12; paint(cv,[["fill",[20,24,80]],["rect",[255,77,109],[80+f*50,260,80,80]]]); lbl.textContent=L.frame+" "+(f+1); },450);
+  paint(cv,[["fill",[20,24,80]],["rect",[255,77,109],[80,260,80,80]]]);
+})();
+
+/* ---------- координаты ---------- */
+(function(){
+  const cv=document.getElementById("coord"), out=document.getElementById("coord-out"), x=cv.getContext("2d");
+  function base(){ x.fillStyle="#141850"; x.fillRect(0,0,800,600); x.strokeStyle="rgba(255,255,255,.12)"; x.lineWidth=2;
+    for(let i=100;i<800;i+=100){x.beginPath();x.moveTo(i,0);x.lineTo(i,600);x.stroke();}
+    for(let j=100;j<600;j+=100){x.beginPath();x.moveTo(0,j);x.lineTo(800,j);x.stroke();}
+    x.fillStyle="#ffc94d"; x.font="bold 26px monospace"; x.fillText("x →",380,40); x.save(); x.translate(34,280); x.fillText("y ↓",0,0); x.restore(); }
+  base();
+  cv.addEventListener("mousemove",e=>{ const r=cv.getBoundingClientRect(); const px=Math.round((e.clientX-r.left)/r.width*800), py=Math.round((e.clientY-r.top)/r.height*600);
+    base(); x.fillStyle="#ff4d6d"; x.beginPath(); x.arc(px,py,12,0,7); x.fill(); x.setLineDash([8,8]); x.strokeStyle="#fff";
+    x.beginPath(); x.moveTo(px,0); x.lineTo(px,py); x.moveTo(0,py); x.lineTo(px,py); x.stroke(); x.setLineDash([]);
+    out.textContent="x = "+px+", y = "+py; });
+})();
+
+/* ---------- RGB ---------- */
+(function(){
+  const ids=["r","g","b"], sw=document.getElementById("swatch"), code=document.getElementById("rgb-code"), pr=document.getElementById("presets");
+  function upd(){ const v=ids.map(i=>+document.getElementById(i).value); ids.forEach((i,k)=>document.getElementById(i+"o").textContent=v[k]);
+    sw.style.background="rgb("+v.join(",")+")"; code.dataset.src="screen.fill(("+v.join(", ")+"))"; highlight(code); }
+  ids.forEach(i=>document.getElementById(i).addEventListener("input",upd));
+  L.presets.forEach(([n,c])=>{ const b=document.createElement("button"); b.innerHTML='<i style="background:rgb('+c+')"></i>'+n;
+    b.onclick=()=>{ ids.forEach((i,k)=>document.getElementById(i).value=c[k]); upd(); }; pr.appendChild(b); });
+  upd();
+})();
+
+/* ---------- пошаговый запуск ---------- */
+(function(){
+  const pre=document.getElementById("run-code"), cv=document.getElementById("run-cv"), win=document.getElementById("run-win"),
+        st=document.getElementById("run-state"), msg=document.getElementById("run-msg"); let n=0;
+  const first=st.textContent;
+  function show(){
+    highlight(pre, n? n-1 : -1);
+    win.style.visibility = n>=3 ? "visible" : "hidden";
+    if(n>=3) paint(cv, n>=5 ? [["fill",[20,24,80]]] : []);
+    st.textContent = n ? L.st[n-1] : first;
+    msg.textContent = n>=5 ? "✓ "+L.done : "";
+  }
+  document.getElementById("run-step").onclick=()=>{ if(n<5){n++;show();} };
+  document.getElementById("run-reset").onclick=()=>{ n=0; show(); };
+  show();
+})();
+
+/* ---------- прямоугольник ---------- */
+(function(){
+  const ids=["rx","ry","rw","rh"], cv=document.getElementById("rect-cv"), pre=document.getElementById("rect-code");
+  function upd(){ const v=ids.map(i=>+document.getElementById(i).value);
+    ids.forEach((i,k)=>document.getElementById(i).nextElementSibling.textContent=v[k]);
+    pre.dataset.src="pygame.draw.rect(screen, (255, 77, 109), ("+v.join(", ")+"))"; highlight(pre);
+    paint(cv,[["fill",[20,24,80]],["rect",[255,77,109],v]]);
+    const x=cv.getContext("2d"); x.fillStyle="#ffc94d"; x.beginPath(); x.arc(v[0],v[1],9,0,7); x.fill();
+    x.font="bold 30px monospace"; x.fillText("("+v[0]+", "+v[1]+")", Math.min(v[0]+12,620), Math.max(v[1]-14,30)); }
+  ids.forEach(i=>document.getElementById(i).addEventListener("input",upd)); upd();
+})();
+
+/* ---------- песочница ---------- */
+(function(){
+  const ed=document.getElementById("ed"), cv=document.getElementById("ed-cv"), out=document.getElementById("ed-out"), start=ed.value;
+  function go(){ const r=runMini(ed.value); paint(cv, r.shown||[]);
+    if(r.err){ out.className="console err"; out.textContent=r.err; }
+    else if(!r.size){ out.className="console err"; out.textContent=L.noWin; }
+    else if(!r.shown){ out.className="console err"; out.textContent=L.noFlip; }
+    else { out.className="console ok"; out.textContent=L.ok+r.shown.filter(o=>o[0]!=="fill").length; } }
+  document.getElementById("ed-run").onclick=go;
+  document.getElementById("ed-reset").onclick=()=>{ ed.value=start; go(); };
+  ed.addEventListener("keydown",e=>{ e.stopPropagation();
+    if(e.key==="Tab"){ e.preventDefault(); const s=ed.selectionStart; ed.value=ed.value.slice(0,s)+"    "+ed.value.slice(ed.selectionEnd); ed.selectionStart=ed.selectionEnd=s+4; }
+    if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); go(); } });
+  paint(cv,[]);
+})();
+
+/* ---------- тест ---------- */
+(function(){
+  const box=document.getElementById("quiz"), sc=document.getElementById("quiz-score"); let right=0, done=0;
+  L.quiz.forEach(q=>{ const d=document.createElement("div"); d.className="panel q";
+    d.innerHTML="<h4>"+q.q+"</h4><div class='opts'></div><div class='why'></div>";
+    q.o.forEach((o,k)=>{ const b=document.createElement("button"); b.innerHTML=o;
+      b.onclick=()=>{ if(d.dataset.done) return; d.dataset.done=1; done++;
+        if(k===q.a){ b.className="ok"; right++; } else { b.className="no"; d.querySelectorAll("button")[q.a].className="ok"; }
+        d.querySelector(".why").textContent=q.w; sc.textContent=L.score+right+" / "+L.quiz.length; };
+      d.querySelector(".opts").appendChild(b); });
+    box.appendChild(d); });
+})();
+
+/* ---------- навигация ---------- */
+(function(){
+  const slides=[...document.querySelectorAll(".slide")], dots=document.getElementById("dots"), count=document.getElementById("count"); let cur=0;
+  slides.forEach((s,i)=>{ const b=document.createElement("button"); b.title=i+1; b.onclick=()=>go(i); dots.appendChild(b); });
+  function go(i){ cur=Math.max(0,Math.min(slides.length-1,i));
+    slides.forEach((s,k)=>s.classList.toggle("active",k===cur));
+    [...dots.children].forEach((d,k)=>{ d.className = k===cur?"on":(k<cur?"seen":""); });
+    count.textContent=(cur+1)+" / "+slides.length;
+    try{ history.replaceState(null,"","#"+(LANG==="kk"?"kk-":"")+(cur+1)); }catch(e){} }
+  document.querySelectorAll("#lang button").forEach(b=>{ b.classList.toggle("on",b.dataset.l===LANG); b.onclick=()=>{ if(b.dataset.l===LANG) return; try{ location.hash=(b.dataset.l==="kk"?"kk-":"")+(cur+1); location.reload(); }catch(e){} }; });
+  document.getElementById("prev").onclick=()=>go(cur-1);
+  document.getElementById("next").onclick=()=>go(cur+1);
+  document.addEventListener("keydown",e=>{
+    if(["ArrowRight","PageDown"," "].includes(e.key)){ e.preventDefault(); go(cur+1); }
+    if(["ArrowLeft","PageUp"].includes(e.key)){ e.preventDefault(); go(cur-1); }
+    if(e.key==="Home") go(0); if(e.key==="End") go(slides.length-1);
+    if(e.key==="f"||e.key==="F"){ try{ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); }catch(err){} }
+  });
+  function fit(){ const st=document.getElementById("stage"); const k=Math.min(innerWidth/1280, innerHeight/720);
+    st.style.transform="translate(-50%,-50%) scale("+k+")"; st.style.transformOrigin="center"; st.style.left="50%"; st.style.top="50%"; }
+  addEventListener("resize",fit); fit();
+  let h=1; try{ h=parseInt(location.hash.replace(/\D/g,""))||1; }catch(e){}
+  go(h-1);
+})();
+</script>
+</body>
+</html>

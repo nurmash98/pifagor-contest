@@ -94,7 +94,7 @@ html.os.os-home body>footer{display:none}
  .cg:not(.cw) li{height:34px}.cg li>*{width:34px;height:32px}.mn{display:none}
 }
 @media (max-width:575.98px){.os-me .nm{display:none}.os-me{padding-right:3px}
- html.os .site-promo .container{flex-wrap:nowrap!important;justify-content:space-between!important;text-align:left!important;font-size:14px;line-height:1.25;padding-top:7px!important;padding-bottom:7px!important}html.os .site-promo .container>span[class]{display:none}html.os .site-promo .btn:not(:first-of-type){display:none}html.os .site-promo .btn{white-space:nowrap}}
+ html.os .site-promo>div{flex-wrap:nowrap!important;justify-content:space-between!important;text-align:left!important;font-size:14px;line-height:1.25;padding-top:7px!important;padding-bottom:7px!important}html.os .site-promo>div>span[class]{display:none}html.os .site-promo .btn:not(:first-of-type){display:none}html.os .site-promo .btn{white-space:nowrap}}
 @media (max-width:991.98px){html.os #ny-snow-toggle{bottom:calc(104px + env(safe-area-inset-bottom))!important}}
 html.os:not(.os-home) .site-promo{display:none!important}
 @media (min-width:992px) and (max-width:1180px){.apps{grid-template-columns:repeat(2,104px)}.os-me small,.os-me b{max-width:120px}}
@@ -138,3 +138,5 @@ html.kb-on body{overflow:hidden}html.kb-on .os-dock,html.kb-on .tk-go{display:no
 .cal-l{display:flex;flex-wrap:wrap;gap:2px 11px;margin:9px 0 0;font-size:12.5px;color:var(--ink2);font-weight:550}.cal-l span{display:inline-flex;align-items:center;gap:6px}.cal-l i{width:10px;height:10px;border-radius:4px;background:#d0293f}.cal-l .g{background:#008b42}
 .cal-m{display:none}
 @media(max-width:991.98px){.cal-m{display:block;width:100%;min-height:40px;margin-top:4px;border:0;border-radius:12px;background:var(--soft);color:inherit;font-weight:650;font-size:14.5px}.cal.wide .mn{display:flex!important}.cal.wide .mn button{width:42px;height:42px}.cal.wide .cal-m i{display:inline-block;transform:rotate(180deg)}.cal.wide .cg:not(.cw) li{height:40px}.cal.wide .ev{max-height:none}}
+/* Полосы объявлений: ширина по тексту, на компьютере — в одну строку */
+@media(min-width:992px){.site-promo .btn,.room-strip .btn{white-space:nowrap}.ny-promo>div{font-size:clamp(13.5px,1.12vw,16px)}.ny-promo .btn{font-size:inherit;padding-left:.8em!important;padding-right:.8em!important}}

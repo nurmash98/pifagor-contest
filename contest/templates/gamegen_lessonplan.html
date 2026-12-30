@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{{ p.topic }} - Pifagor Contest{% endblock %}
+{% block content %}
+<div class="lp">
+<div class="lp-bar in-frame-hide"><a href="{% url 'gamegen' %}" class="btn btn-light rounded-pill px-3"><i class="bi bi-chevron-left"></i> Game Generator</a>
+    <span class="ms-auto"></span>{% for u, t in pres %}<a href="{% static u %}" target="_blank" rel="noopener" class="btn btn-light rounded-pill px-3"><i class="bi bi-easel-fill"></i> {% if kk %}Презентация{% else %}Презентация урока{% endif %}</a>{% endfor %}
+    <button type="button" class="btn btn-pifagor-green rounded-pill px-3" onclick="window.print()"><i class="bi bi-printer-fill"></i> {% if kk %}Басып шығару немесе PDF{% else %}Печать или PDF{% endif %}</button></div>
+<h2>{{ p.topic }}</h2>
+<table class="lp-t"><tr><th>{% if kk %}Бөлім{% else %}Раздел{% endif %}</th><td>{{ p.section }}</td></tr><tr><th>{% if kk %}Сынып{% else %}Класс{% endif %}</th><td contenteditable="true">{{ p.grade }}</td></tr>
+<tr><th>{% if kk %}Оқу мақсаты{% else %}Цель обучения{% endif %}</th><td contenteditable="true" class="ed">{% for x in p.objectives %}{{ x }}{% endfor %}</td></tr>
+<tr><th>{% if kk %}Сабақтың мақсаттары{% else %}Цели урока{% endif %}</th><td><ul>{% for x in p.aims %}<li>{{ x }}</li>{% endfor %}</ul></td></tr></table>
+<p class="lp-n no-print">{% if kk %}Оқу мақсаты мен сыныпты осы жерде басып өзгертуге болады. Өзгеріс сақталмайды, бірден басып шығарыңыз.{% else %}Цель обучения и класс можно изменить прямо здесь: нажмите и напишите. Это не сохраняется, поэтому сразу печатайте.{% endif %}</p>
+{% for s in p.stages %}<section><h3>{{ s.name }} <small>{{ s.time }}</small></h3>
+<div class="lp-c"><div><h4>{% if kk %}Мұғалім{% else %}Учитель{% endif %}</h4><ul>{% for x in s.teacher %}<li>{{ x }}</li>{% endfor %}</ul></div><div><h4>{% if kk %}Оқушылар{% else %}Ученики{% endif %}</h4><ul>{% for x in s.student %}<li>{{ x }}</li>{% endfor %}</ul></div>
+<div><h4>{% if kk %}Бағалау{% else %}Оценивание{% endif %}</h4><p>{{ s.assessment }}</p><h4>{% if kk %}Ресурстар{% else %}Ресурсы{% endif %}</h4><ul>{% for x in s.resources %}<li>{{ x }}</li>{% endfor %}</ul></div></div>
+<div class="lp-p">{% for f in s.photos %}<figure><img src="{% static f.url %}" alt="" loading="lazy" width="1280" height="720"><figcaption>{{ f.caption }}</figcaption></figure>{% endfor %}</div></section>{% endfor %}
+</div>
+<style>
+.lp-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.lp h2{font-weight:800;margin-bottom:14px}.lp h3{font-size:20px;font-weight:750;margin-bottom:12px}.lp h3 small{font-size:15px;font-weight:550;color:var(--ink2);margin-left:6px}.lp h4{font-size:15px;font-weight:700;margin:0 0 6px}.lp ul{padding-left:18px;margin:0 0 10px}
+.lp-t{width:100%;margin-bottom:8px}.lp-t th,.lp-t td{padding:10px 14px;border:1px solid var(--ln,#8a96bd55);vertical-align:top}.lp-t th{width:200px;font-weight:650}.lp-t ul{margin:0}.lp-t .ed{background:#ffb02e2b}.lp-n{color:var(--ink2);font-size:14.5px;margin-bottom:18px}
+.lp section{background:var(--card,#fff);border-radius:20px;padding:18px 20px;margin-bottom:16px}.lp-c{display:grid;grid-template-columns:1.3fr 1.1fr .9fr;gap:20px}.lp-p{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:8px}.lp figure{margin:0;max-width:520px}.lp img{width:100%;height:auto;border-radius:12px}.lp figcaption{font-size:14px;color:var(--ink2);margin-top:6px}
+@media(max-width:767.98px){.lp-c{grid-template-columns:minmax(0,1fr);gap:8px}.lp-t th{width:120px}}
+@media print{.lp h3{break-after:avoid}@page{size:A4;margin:12mm}html,body,body *{background:none!important;color:#000!important;box-shadow:none!important;backdrop-filter:none!important}body>nav,body>footer,.os-dock,.os-wall,.os-top,.os-tb,.site-promo,.room-strip,.ny-garland,#ny-snowfall,#ny-snow-toggle,.lp-bar,.no-print,.coin-gain{display:none!important}.lp section{padding:0;break-inside:auto}.lp figure,.lp-c{break-inside:avoid}.lp-c{grid-template-columns:1.3fr 1.1fr .9fr}.lp-p{grid-template-columns:repeat(3,1fr)}.lp{font-size:11pt}}
+</style>
+{% endblock %}

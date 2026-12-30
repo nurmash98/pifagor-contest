@@ -22,6 +22,16 @@ MAX_GAMES = 30                                          # своих игр у �
 HELP_TRIES = {'hints': 1, 'plan': 2, 'full': 3}         # после скольких проверок открывается помощь
 
 
+# презентации к урокам: (файл в static/gamegen/pres/, (русское название, казахское)); язык переключается и внутри самой презентации
+PRES = [('lesson-1-pygame.html', ('Введение в Pygame: окно, цвета, фигуры', 'Pygame-ге кіріспе: терезе, түстер, фигуралар')),
+        ('lesson-1-first-window.html', ('Первое окно в Pygame', 'Pygame-дегі алғашқы терезе')),
+        ('lesson-start-game.html', ('Первые игры', 'Алғашқы ойындар'))]
+
+
+def _tr(d, key, lang):
+    return (d.get(key + '_kk') if lang == 'kk' else None) or d.get(key) or ''
+
+
 def _lang(request):
     from .views import _get_content_lang
     return _get_content_lang(request)
@@ -70,8 +80,10 @@ def home(request):
     mine = sorted((w for k, w in works.items() if k.startswith('my:')), key=lambda w: w.updated_at, reverse=True)
     ctx = {'groups': groups, 'chapters': chapters, 'mine': mine, 'n_games': len(gamegen.games()),
            'n_done': sum(t['full'] for g in groups for t in g['tasks']), 'n_lessons': len(gamegen.lessons())}
+    ctx['pres'] = [(f'gamegen/pres/{f}', t[lang == 'kk']) for f, t in PRES]
     if request.user.is_staff:
         ctx['pupils'] = _pupils(request.user)
+        ctx['plans'] = [{'slug': p['slug'], 'n': p['lesson'], 'topic': _tr(p, 'topic', lang)} for p in gamegen.data('plans')['plans']]
     return render(request, 'gamegen.html', ctx)
 
 
@@ -207,6 +219,22 @@ def my_game(request, wid):
     lang = _lang(request)
     page = _page(request, lang, 'sandbox', stepId=w.key, code=w.code, startCode=gamegen.start_code(), filename='my_game.py', saveUrl=reverse('gamegen_save') + '?key=' + w.key)
     return _editor(request, lang, page, kind='my', title=w.title, work=w)
+
+
+@login_required
+def lesson_plan(request, slug):
+    """План урока — только учителю. Данные: contest/gamegen/plans.json."""
+    p = next((x for x in gamegen.data('plans')['plans'] if x['slug'] == slug), None)
+    if p is None or not request.user.is_staff:
+        raise Http404
+    lang = _lang(request)
+    out = {k: _tr(p, k, lang) for k in ('topic', 'section', 'grade', 'objectives', 'aims')}
+    out['stages'] = [{**{k: _tr(s, k, lang) for k in ('name', 'time', 'teacher', 'student', 'assessment', 'resources')},
+                      'photos': [{'url': 'gamegen/plan/' + _tr(f, 'src', lang), 'caption': _tr(f, 'caption', lang)} for f in s.get('photos', [])]} for s in p['stages']]
+    for s in out['stages']:                          # в данных автора это то строка, то список
+        s['assessment'] = '. '.join(s['assessment']) if isinstance(s['assessment'], list) else s['assessment']
+    pres = [(f'gamegen/pres/{f}', t[lang == 'kk']) for f, t in PRES if f == p.get('presentation', '') + '.html']
+    return render(request, 'gamegen_lessonplan.html', {'p': out, 'pres': pres, 'kk': lang == 'kk'})
 
 
 @login_required
