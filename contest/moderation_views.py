@@ -33,7 +33,53 @@ def fast_solves(students_qs):
 
 AUTOMATION_MARKERS = ('headless', 'selenium', 'playwright', 'puppeteer', 'phantomjs',
                       'webdriver', 'python-requests', 'curl/', 'httpx', 'aiohttp')
+PASTE_SINCE = (2026, 12, 1)    # вставленный код смотрим с этого дня
+PASTE_MIN_CHARS = 60           # короткий код не судим
+PASTE_SHARE = 0.25             # нажатий меньше четверти длины кода — код вставлен, а не набран
+PASTE_SHOWN = 10               # сколько решений показываем у ученика
+PASTE_MIN_TASKS, PASTE_MIN_PCT = 5, 50   # вставка бывает у всех (~35 %), поэтому в список — с 5 задач и от половины решённых
 NO_ACTIVITY_MIN_ATTEMPTS = 2   # отправок, при которых страницу «никто не трогал»
+
+
+def pasted_solves(students_qs):
+    """{student_id: {'solved': решено с PASTE_SINCE, 'items': [(id попытки, знаков, нажатий)]}} — новые сверху.
+    Смотрим первое решение задачи на 10/10. Нажатия складываем по всем попыткам этой задачи: кто набрал код,
+    ошибся и поправил одну букву, тот не вставлял. Где браузер нажатия не прислал — не судим."""
+    from datetime import datetime
+    from django.utils import timezone
+    since = timezone.make_aware(datetime(*PASTE_SINCE))
+    solved_subs = Attempt.objects.filter(submission__student__in=students_qs, score=10, submitted_at__gte=since).values('submission_id')
+    out, keys, done = {}, {}, set()
+    for a in (Attempt.objects.filter(submission_id__in=solved_subs)
+              .values_list('id', 'submission_id', 'submission__student_id', 'score', 'submitted_at', 'key_count', 'code')
+              .order_by('submitted_at', 'number').iterator()):
+        aid, sub, sid, score, at, k, code = a
+        if sub in done:
+            continue
+        keys[sub] = None if k is None or keys.get(sub, 0) is None else keys.get(sub, 0) + k
+        if score != 10:
+            continue
+        done.add(sub)
+        if at < since:
+            continue                                  # решена раньше декабря, сейчас только повтор
+        row = out.setdefault(sid, {'solved': 0, 'items': []})
+        row['solved'] += 1
+        n = len(''.join((code or '').split()))
+        if keys[sub] is not None and n >= PASTE_MIN_CHARS and keys[sub] < PASTE_SHARE * n:
+            row['items'].insert(0, (aid, n, keys[sub]))
+    return {sid: r for sid, r in out.items() if r['items']}
+
+
+def pasted_cached(students_qs, seconds=600):
+    import hashlib
+    from django.core.cache import cache
+    ids = sorted(students_qs.values_list('id', flat=True))
+    key = 'pasted:' + hashlib.md5(','.join(map(str, ids)).encode()).hexdigest()
+    data = cache.get(key)
+    if data is None:
+        data = pasted_solves(students_qs)
+        cache.set(key, data, seconds)
+    return data
 
 
 def _reasons(students_qs, fast_out=None):
@@ -89,13 +135,24 @@ def suspicious_students(request):
     strong = ('__main__', 'аннотации', 'docstring', 'английском')
     ai = {sid: items for sid, items in ai.items()
           if len(items) >= 2 or any(w in r for it in items for r in it['reasons'] for w in strong)}
+    pasted, show_all = pasted_cached(students), request.GET.get('paste') == 'all'
+    for r in pasted.values():
+        r['pct'] = round(100 * len(r['items']) / r['solved'])
+        r['flag'] = len(r['items']) >= PASTE_MIN_TASKS and r['pct'] >= PASTE_MIN_PCT
+    ids = set(reasons) | set(ai) | {sid for sid, r in pasted.items() if show_all or r['flag']}
+    shown = [aid for sid in ids if sid in pasted for aid, _, _ in pasted[sid]['items'][:PASTE_SHOWN]]
+    atts = Attempt.objects.select_related('submission__task').in_bulk(shown)
     rows = []
-    for st in students.filter(id__in=list(set(reasons) | set(ai))).order_by('school_class', 'full_name'):
-        own = reasons.get(st.id, [])
-        rows.append({'student': st, 'reasons': own, 'ai': ai.get(st.id, []), 'fast': fast.get(st.id, []), 'count': len(own) + (1 if st.id in ai else 0),
+    for st in students.filter(id__in=list(ids)).order_by('school_class', 'full_name'):
+        own, p = reasons.get(st.id, []), pasted.get(st.id)
+        if p:
+            p = {**p, 'n': len(p['items']), 'more': max(0, len(p['items']) - PASTE_SHOWN),
+                 'list': [(atts[aid], n, k) for aid, n, k in p['items'][:PASTE_SHOWN] if aid in atts]}
+        rows.append({'student': st, 'reasons': own, 'ai': ai.get(st.id, []), 'fast': fast.get(st.id, []), 'pasted': p,
+                     'count': len(own) + (1 if st.id in ai else 0) + (1 if p and p['flag'] else 0),
                      'blocked': not st.user.is_active, 'until': st.blocked_until})
-    rows.sort(key=lambda r: -r['count'])
-    return render(request, 'suspicious_students.html', {'rows': rows})
+    rows.sort(key=lambda r: (-r['count'], -(r['pasted'] or {}).get('n', 0)))
+    return render(request, 'suspicious_students.html', {'rows': rows, 'show_all': show_all})
 
 
 def release_expired_blocks():

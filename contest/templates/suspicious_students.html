@@ -16,6 +16,9 @@
     страница задачи, которую никто не трогал (нет нажатий клавиш и движений мыши), вход из автоматизированного
     браузера. Это <strong>только подсказки</strong>: ученик мог вставить код из тетради. 🤖 «Возможен ИИ» — в решениях приёмы не по уровню класса, или привычки, которых раньше у ученика не было (странный для него код). Лучшая проверка — попросить объяснить код устно. Решаете вы. Блокировка «на 72 ч» снимается сама, «навсегда» — только вами.</p>
 
+<p class="small mb-3">📋 <strong>Вставленный код</strong> считается с 1 декабря: нажатий клавиш меньше четверти длины кода. Вставка бывает и честной (писал в другой программе, начал на другом компьютере), поэтому без просьбы показаны только те, кто вставил 5 и больше решений и не меньше половины решённых.
+    {% if show_all %}<a href="{% url 'suspicious_students' %}">Показать только подозрительных</a>{% else %}<a href="?paste=all">Показать всех, у кого есть вставки</a>{% endif %}</p>
+
 <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
     <ul class="list-group list-group-flush">
         {% for row in rows %}
@@ -24,7 +27,7 @@
                 <div>
                     <strong style="color: #1a1a4b;">{{ row.student.full_name }}</strong>
                     <span class="badge bg-secondary ms-1">{{ row.student.school_class }}</span>
-                    <span class="badge bg-warning text-dark ms-1">признаков: {{ row.count }}</span>
+                    {% if row.count %}<span class="badge bg-warning text-dark ms-1">признаков: {{ row.count }}</span>{% endif %}
                     {% if row.blocked %}<span class="badge bg-danger ms-1">Заблокирован{% if row.until %} до {{ row.until|date:"d.m H:i" }}{% else %} без срока{% endif %}</span>{% endif %}
                     <ul class="text-muted small mt-1 mb-0 ps-3">
                         {% for r in row.reasons %}<li>{{ r }}</li>{% endfor %}
@@ -36,6 +39,12 @@
                             {% endfor %}
                             {% if row.fast|length > 12 %}<div class="small">… и ещё {{ row.fast|length|add:"-12" }}</div>{% endif %}
                         </li>{% endif %}
+                        {% if row.pasted %}<li>📋 <strong>Вставленный код</strong>: {{ row.pasted.n }} из {{ row.pasted.solved }} решённых с 1 декабря ({{ row.pasted.pct }}%)
+                            <details class="sus-code"><summary>посмотреть решения</summary>
+                            {% for att, n, k in row.pasted.list %}<details class="sus-code ms-3"><summary>{{ att.submission.task.title }} — {{ att.submitted_at|date:"d.m H:i" }}, знаков {{ n }}, нажатий {{ k }}</summary>
+                                <pre>{{ att.code }}</pre>
+                                <a href="{% url 'grade_submission' att.submission_id %}?back={{ request.path|urlencode }}%23s{{ row.student.id }}" class="small">Открыть проверку →</a></details>{% endfor %}
+                            {% if row.pasted.more %}<div class="small ms-3">… и ещё {{ row.pasted.more }}</div>{% endif %}</details></li>{% endif %}
                         {% if row.ai %}<li>🤖 <strong>Возможен ИИ</strong> — решений с признаками: {{ row.ai|length }}
                             <ul class="ps-3">{% for it in row.ai|slice:":6" %}
                                 <li><a href="{% url 'grade_submission' it.sub.id %}?back={{ request.path|urlencode }}%23s{{ row.student.id }}" class="text-decoration-none">{{ it.sub.task.title }}</a>:
