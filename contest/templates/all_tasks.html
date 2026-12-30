@@ -88,7 +88,7 @@ html.os .tl .tl-t::after{content:"";position:absolute;inset:0}html.os .tl .tl-t{
 {% endspaceless %}
                     {% empty %}
                     <tr>
-                        <td colspan="{% if readonly %}4{% else %}5{% endif %}" class="text-center py-5 text-muted">{% t "Задачи не найдены." %}</td>
+                        <td colspan="{% if readonly %}4{% else %}5{% endif %}" class="text-center py-5 text-muted">{% if current_status == "unsolved" %}🎉 {% if current_tag or current_level %}{% t "Здесь всё решено! Выбери другую тему или уровень." %}{% else %}{% t "Все задачи решены!" %}{% endif %}{% else %}{% t "Задачи не найдены." %}{% endif %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

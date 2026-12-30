@@ -159,12 +159,23 @@
     }
     function head(w) { w.head.textContent = ''; var s = document.createElement('span'); s.textContent = w.title; w.head.append(tile(w), s); w.el.setAttribute('aria-label', w.title); w.fr.title = w.title; }
 
+    // «Мой прогресс» и «Продолжить» на рабочем столе — заново с сервера, без перезагрузки окон
+    function fresh() {
+        fetch('/', {credentials: 'same-origin'}).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+            var d = new DOMParser().parseFromString(t, 'text/html');
+            if (!d.documentElement.classList.contains('os-home') || (d.documentElement.dataset.uid || '') !== uid) return;
+            ['a.pg', 'a.go'].forEach(function (q) { var a = document.querySelector('.hm ' + q), b = d.querySelector('.hm ' + q); if (a && b) { a.innerHTML = b.innerHTML; a.setAttribute('href', b.getAttribute('href')); } });
+        }).catch(function () {});
+    }
+
     function onload(w) {
         var d, L;
         try { d = w.fr.contentDocument; L = w.fr.contentWindow.location; if (!d || L.href === 'about:blank') return; } catch (e) { w.el.classList.remove('load'); return; }
         var h = d.documentElement;
         if (FULL.test(L.pathname)) { if (L.pathname === '/login/') sessionStorage.removeItem(KEY); location.href = L.href; return; }                 // работа, игра или вход — на весь экран
         if (h.classList.contains('os-home')) { if ((h.dataset.uid || '') !== uid) location.reload(); else { w.dirty = false; close(w); } return; }
+        if (w.shown && w.url === L.pathname + L.search && /^\/task\//.test(L.pathname)) fresh();        // задачу отправили: прогресс на главной уже другой
+        w.shown = true;
         w.el.classList.remove('load'); w.dirty = false; w.url = L.pathname + L.search;
         if (w.going) { w.going = false; if (w.hist.length) w.hist[w.hist.length - 1] = w.url; } else if (w.hist[w.hist.length - 1] !== w.url) w.hist.push(w.url);
         w.back.disabled = w.hist.length < 2;
