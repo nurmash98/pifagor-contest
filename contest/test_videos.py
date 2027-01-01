@@ -86,6 +86,23 @@ class VideoTests(TestCase):
         by_tag.tasks.add(t)
         import_module('contest.migrations.0136_first_video_lessons').forward(apps, None)
         self.assertEqual(VideoLesson.objects.filter(bundled=True).count(), 4)
-        self.assertEqual([v.filename for v in self.topic.videos.all()], ['cikl-for.mp4'])
-        self.assertEqual([v.filename for v in by_tag.videos.all()], ['cikl-while.mp4'])
+        self.assertEqual([v.filename for v in self.topic.videos.all()], ['cikl-for-3d.mp4'])
+        self.assertEqual([v.filename for v in by_tag.videos.all()], ['cikl-while-3d.mp4'])
         self.assertFalse(self.foreign.videos.exists())
+
+    def test_new_3d_lessons_replace_old_and_while_topic_appears(self):
+        last = Topic.objects.create(course=self.course, name='Списки', order=self.topic.order + 1)
+        VideoLesson.objects.filter(bundled=True).delete()
+        old = VideoLesson.objects.create(title='старое', filename='cikl-for.mp4', bundled=True)
+        old.topics.add(self.topic)
+        run = import_module('contest.migrations.0137_video_lessons_3d').forward
+        run(apps, None)
+        run(apps, None)                                                # второй запуск ничего не дублирует
+        old.refresh_from_db()
+        self.assertEqual((old.filename, list(old.topics.all())), ('cikl-for-3d.mp4', [self.topic]))
+        self.assertEqual(VideoLesson.objects.filter(bundled=True).count(), 4)
+        self.assertEqual([t.name for t in self.course.topics.order_by('order')], ['Цикл FOR', 'Цикл while', 'Списки'])
+        self.assertEqual([v.filename for v in self.course.topics.get(name='Цикл while').videos.all()], ['cikl-while-3d.mp4'])
+        self.client.force_login(self.pupil)
+        r = self.client.get(reverse('course_detail', args=[self.course.id]))
+        self.assertContains(r, 'cikl-while-3d')

@@ -1,32 +1,63 @@
 [
  {
   "title": "Ввод и вывод данных",
-  "filename": "vvod-i-vyvod.mp4",
+  "filename": "vvod-i-vyvod-3d.mp4",
+  "old": "vvod-i-vyvod.mp4",
   "tag": "input/output",
-  "duration": 214,
+  "duration": 218,
   "chapters": [
    {
-    "t": 8,
-    "title": "Как это работает",
+    "t": 0,
+    "title": "Как работает программа",
     "task": null
    },
    {
-    "t": 58,
-    "title": "Задача: Закуп в Магнуме",
-    "task": "Закуп в Магнуме"
+    "t": 26,
+    "title": "Касса",
+    "task": null
+   },
+   {
+    "t": 47,
+    "title": "Вывод: print",
+    "task": null
+   },
+   {
+    "t": 69,
+    "title": "sep и end",
+    "task": null
+   },
+   {
+    "t": 90,
+    "title": "Переменные",
+    "task": null
+   },
+   {
+    "t": 105,
+    "title": "Ввод: input",
+    "task": null
    },
    {
     "t": 121,
-    "title": "Задача: Минуты в часы и минуты",
-    "task": "Минуты в часы и минуты"
+    "title": "Почему 2 + 3 = 23",
+    "task": null
    },
    {
-    "t": 184,
+    "t": 148,
+    "title": "map и split",
+    "task": null
+   },
+   {
+    "t": 178,
+    "title": "Деление: // и %",
+    "task": null
+   },
+   {
+    "t": 195,
     "title": "Частые ошибки",
     "task": null
    },
    {
-    "t": 200,
+    "t": 209,
     "title": "Итог",
     "task": null
    }
@@ -34,32 +65,58 @@
  },
  {
   "title": "Условный оператор if",
-  "filename": "uslovnyj-operator.mp4",
+  "filename": "uslovnyj-operator-3d.mp4",
+  "old": "uslovnyj-operator.mp4",
   "tag": "if/else",
-  "duration": 205,
+  "duration": 189,
   "chapters": [
    {
-    "t": 7,
-    "title": "Как это работает",
+    "t": 0,
+    "title": "Начало",
     "task": null
    },
    {
-    "t": 52,
-    "title": "Задача: Перевод на Kaspi",
+    "t": 16,
+    "title": "if и else",
+    "task": null
+   },
+   {
+    "t": 42,
+    "title": "Какие бывают вопросы",
+    "task": null
+   },
+   {
+    "t": 60,
+    "title": "Перевод денег",
     "task": "Перевод на Kaspi"
    },
    {
-    "t": 124,
-    "title": "Задача: Оценка по баллам",
+    "t": 73,
+    "title": "Пишем код",
+    "task": null
+   },
+   {
+    "t": 84,
+    "title": "Проверяем",
+    "task": null
+   },
+   {
+    "t": 115,
+    "title": "elif: много вариантов",
     "task": "Оценка по баллам"
    },
    {
-    "t": 181,
+    "t": 145,
+    "title": "and и or",
+    "task": null
+   },
+   {
+    "t": 161,
     "title": "Частые ошибки",
     "task": null
    },
    {
-    "t": 193,
+    "t": 177,
     "title": "Итог",
     "task": null
    }
@@ -67,57 +124,50 @@
  },
  {
   "title": "Цикл for",
-  "filename": "cikl-for.mp4",
+  "filename": "cikl-for-3d.mp4",
+  "old": "cikl-for.mp4",
   "tag": "for",
-  "duration": 199,
+  "duration": 200,
   "chapters": [
    {
-    "t": 7,
-    "title": "Как это работает",
+    "t": 0,
+    "title": "Начало",
     "task": null
    },
    {
-    "t": 40,
-    "title": "Задача: Сумма первых N чисел",
+    "t": 20,
+    "title": "Как записать for",
+    "task": null
+   },
+   {
+    "t": 37,
+    "title": "range",
+    "task": null
+   },
+   {
+    "t": 74,
+    "title": "Задача: сумма чисел",
     "task": "Сумма первых N чисел"
    },
    {
-    "t": 106,
-    "title": "Задача: Морозные дни",
+    "t": 93,
+    "title": "Считаем сумму",
+    "task": null
+   },
+   {
+    "t": 117,
+    "title": "Задача: морозные дни",
     "task": "Морозные дни"
    },
    {
-    "t": 170,
-    "title": "Частые ошибки",
+    "t": 136,
+    "title": "Считаем дни",
     "task": null
    },
    {
-    "t": 185,
-    "title": "Итог",
+    "t": 156,
+    "title": "Самый большой",
     "task": null
-   }
-  ]
- },
- {
-  "title": "Цикл while",
-  "filename": "cikl-while.mp4",
-  "tag": "while",
-  "duration": 205,
-  "chapters": [
-   {
-    "t": 7,
-    "title": "Как это работает",
-    "task": null
-   },
-   {
-    "t": 38,
-    "title": "Задача: Копилка: сколько дней",
-    "task": "Копилка: сколько дней"
-   },
-   {
-    "t": 96,
-    "title": "Задача: Сумма цифр числа",
-    "task": "Сумма цифр числа"
    },
    {
     "t": 173,
@@ -126,6 +176,60 @@
    },
    {
     "t": 189,
+    "title": "Итог",
+    "task": null
+   }
+  ]
+ },
+ {
+  "title": "Цикл while",
+  "filename": "cikl-while-3d.mp4",
+  "old": "cikl-while.mp4",
+  "tag": "while",
+  "duration": 183,
+  "chapters": [
+   {
+    "t": 0,
+    "title": "Начало",
+    "task": null
+   },
+   {
+    "t": 19,
+    "title": "Как работает while",
+    "task": null
+   },
+   {
+    "t": 42,
+    "title": "Задача: копилка",
+    "task": "Копилка: сколько дней"
+   },
+   {
+    "t": 57,
+    "title": "Считаем дни",
+    "task": null
+   },
+   {
+    "t": 84,
+    "title": "Задача: цифры числа",
+    "task": "Сумма цифр числа"
+   },
+   {
+    "t": 106,
+    "title": "Собираем сумму",
+    "task": null
+   },
+   {
+    "t": 128,
+    "title": "break",
+    "task": null
+   },
+   {
+    "t": 140,
+    "title": "Бесконечный цикл",
+    "task": null
+   },
+   {
+    "t": 161,
     "title": "Итог",
     "task": null
    }
