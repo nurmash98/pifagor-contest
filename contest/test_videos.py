@@ -106,3 +106,19 @@ class VideoTests(TestCase):
         self.client.force_login(self.pupil)
         r = self.client.get(reverse('course_detail', args=[self.course.id]))
         self.assertContains(r, 'cikl-while-3d')
+
+    def test_while_topic_gets_tasks_by_steps(self):
+        topic = Topic.objects.create(course=self.course, name='Цикл while', order=9)
+        mine = Task.objects.create(title='моя', level='A', description='d', input_example='1', output_example='1', test_cases=[])
+        topic.tasks.add(mine)
+        run = import_module('contest.migrations.0138_while_topic_tasks').forward
+        run(apps, None)
+        run(apps, None)
+        subs = list(topic.subtopics.order_by('order'))
+        self.assertEqual(len(subs), 7)
+        self.assertEqual(subs[4].tasks.count(), 4)
+        self.assertEqual(list(subs[6].tasks.all()), [mine])
+        self.assertEqual(Task.objects.filter(title='Лифт на 400 кг').count(), 1)
+        self.assertEqual(subs[4].tasks.get(title='Код от сейфа').test_cases[0]['output'], '3')
+        self.client.force_login(self.pupil)
+        self.assertContains(self.client.get(reverse('course_detail', args=[self.course.id])), 'break: выйти из цикла')
